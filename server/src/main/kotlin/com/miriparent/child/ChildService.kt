@@ -10,6 +10,7 @@ import com.miriparent.engine.EventContext
 import com.miriparent.engine.EventRules
 import com.miriparent.engine.PlaceRules
 import com.miriparent.engine.PlaceStatus
+import com.miriparent.engine.Response
 import com.miriparent.engine.inherit
 import org.springframework.http.HttpStatus
 import org.springframework.jdbc.core.simple.JdbcClient
@@ -140,6 +141,24 @@ class ChildService(
         childEventId: Long,
         choiceId: String,
     ): ChildStats {
+        val event = Catalog.events.first { it.id == openEvent(userId, childEventId).eventId }
+        val choice =
+            event.choices.firstOrNull { it.id == choiceId }
+                ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "없는 선택지")
+        return answerWith(userId, childEventId, choice.toResponse(), choiceId, null)
+    }
+
+    data class OpenEvent(
+        val childId: Long,
+        val eventId: String,
+        val date: LocalDate,
+    )
+
+    /** 아직 답하지 않은 오늘 이벤트. 가족이 아니면 403, 이미 답했으면 409 */
+    fun openEvent(
+        userId: Long,
+        childEventId: Long,
+    ): OpenEvent {
         val (childId, eventId, date, status) =
             jdbc
                 .sql("select child_id, event_id, date, status from child_event where id = ? for update")
@@ -148,36 +167,61 @@ class ChildService(
                     listOf(rs.getLong(1), rs.getString(2), rs.getObject(3, LocalDate::class.java), rs.getString(4))
                 }.optional()
                 .orElseThrow { ResponseStatusException(HttpStatus.NOT_FOUND) }
-        childId as Long
-        date as LocalDate
-        val child = repo.find(childId)!!
+        val child = repo.find(childId as Long)!!
         if (!repo.isMember(child.familyId, userId)) throw ResponseStatusException(HttpStatus.FORBIDDEN)
         if (status == "answered") throw ResponseStatusException(HttpStatus.CONFLICT, "이미 답했다")
-        val event = Catalog.events.first { it.id == eventId }
-        val choice =
-            event.choices.firstOrNull { it.id == choiceId }
-                ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "없는 선택지")
+        return OpenEvent(childId, eventId as String, date as LocalDate)
+    }
 
-        val (stats, _) = repo.state(childId, date)!!
+    /** 이벤트에 답한다: 선택지든 분류된 자유 입력이든, 상태 변화는 규칙 엔진(Effects)만 계산한다 */
+    @Transactional
+    fun answerWith(
+        userId: Long,
+        childEventId: Long,
+        response: Response,
+        choiceId: String?,
+        inputText: String?,
+    ): ChildStats {
+        val open = openEvent(userId, childEventId)
+        val next = applyResponse(userId, open.childId, open.date, response, childEventId, open.eventId, choiceId, inputText)
+        jdbc.sql("update child_event set status = 'answered' where id = ?").param(childEventId).update()
+        return next
+    }
+
+    /** 응답 하나를 규칙 엔진으로 적용하고 기록한다 (이벤트 답, 자유 대화 모두 여기로) */
+    @Transactional
+    fun applyResponse(
+        userId: Long,
+        childId: Long,
+        date: LocalDate,
+        response: Response,
+        childEventId: Long? = null,
+        eventId: String? = null,
+        choiceId: String? = null,
+        inputText: String? = null,
+    ): ChildStats {
+        val child = repo.find(childId)!!
+        if (!repo.isMember(child.familyId, userId)) throw ResponseStatusException(HttpStatus.FORBIDDEN)
+        val (stats, _) = repo.state(childId, date) ?: throw ResponseStatusException(HttpStatus.CONFLICT, "오늘 상태가 없다")
         val age = AgeClock.ageAt(ChronoUnit.DAYS.between(child.bornOn, date).toInt())
-        val next = Effects.apply(stats, choice.toResponse(), child.temperament.current, age.years)
+        val next = Effects.apply(stats, response, child.temperament.current, age.years)
         repo.saveState(childId, date, next, grandparentCare = false)
         repo.touchResponse(childId, date)
-        jdbc.sql("update child_event set status = 'answered' where id = ?").param(childEventId).update()
         jdbc
             .sql(
                 """
-                insert into interaction (child_id, user_id, child_event_id, event_id, choice_id, warmth, structure, tags)
-                values (?, ?, ?, ?, ?, ?, ?, cast(? as jsonb))
+                insert into interaction (child_id, user_id, child_event_id, event_id, choice_id, input_text, warmth, structure, tags)
+                values (?, ?, ?, ?, ?, ?, ?, ?, cast(? as jsonb))
                 """,
             ).param(childId)
             .param(userId)
             .param(childEventId)
             .param(eventId)
             .param(choiceId)
-            .param(choice.warmth)
-            .param(choice.structure)
-            .param(choice.tags.joinToString(prefix = "[", postfix = "]") { "\"$it\"" })
+            .param(inputText)
+            .param(response.warmth)
+            .param(response.structure)
+            .param(response.tags.joinToString(prefix = "[", postfix = "]") { "\"$it\"" })
             .update()
         return next
     }

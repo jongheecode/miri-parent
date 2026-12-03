@@ -45,7 +45,12 @@ data class CreateChildRequest(
 )
 
 data class AnswerRequest(
-    val choiceId: String,
+    val choiceId: String? = null,
+    val text: String? = null, // 직접 말하기
+)
+
+data class TalkRequest(
+    val text: String,
 )
 
 data class DeviceRequest(
@@ -127,6 +132,7 @@ class Api(
     private val jdbc: JdbcClient,
     private val repo: ChildRepository,
     private val children: ChildService,
+    private val conversation: Conversation,
     private val clock: Clock,
 ) {
     private fun familyOf(userId: Long): Long? =
@@ -296,12 +302,13 @@ class Api(
         )
     }
 
+    /** 오늘 이벤트에 답한다 (선택지 또는 직접 말하기). 아이의 대답과 보이는 지표 변화를 돌려준다 */
     @PostMapping("/child-events/{id}/answer")
     fun answer(
         @AuthenticationPrincipal jwt: Jwt,
         @PathVariable id: Long,
         @RequestBody body: AnswerRequest,
-    ): Map<String, Any> {
+    ): TalkResult {
         val childId =
             jdbc
                 .sql("select child_id from child_event where id = ?")
@@ -309,16 +316,37 @@ class Api(
                 .query(Long::class.java)
                 .optional()
                 .orElseThrow { ResponseStatusException(HttpStatus.NOT_FOUND) }
-        val date =
-            jdbc
-                .sql("select date from child_event where id = ?")
-                .param(id)
-                .query(LocalDate::class.java)
-                .single()
         requireChild(jwt.userId, childId)
-        val before = repo.state(childId, date)!!.first
-        val after = children.answer(jwt.userId, id, body.choiceId)
-        return mapOf("changes" to topChanges(before, after), "mood" to moodWords(after))
+        return conversation.answerEvent(jwt.userId, id, body.choiceId, body.text)
+    }
+
+    /** 자유 대화 (하루 10턴) */
+    @PostMapping("/children/{id}/talk")
+    fun talk(
+        @AuthenticationPrincipal jwt: Jwt,
+        @PathVariable id: Long,
+        @RequestBody body: TalkRequest,
+    ): TalkResult = conversation.talk(jwt.userId, id, body.text)
+
+    /** 오늘 대화 기록 (안전 안내로 바뀐 말은 빼고) */
+    @GetMapping("/children/{id}/messages")
+    fun messages(
+        @AuthenticationPrincipal jwt: Jwt,
+        @PathVariable id: Long,
+    ): List<Map<String, Any>> {
+        requireChild(jwt.userId, id)
+        return jdbc
+            .sql(
+                "select role, text, created_at from chat_message where child_id = ? and created_at >= ?::date and safety = 'ok' order by id",
+            ).param(id)
+            .param(LocalDate.now(clock))
+            .query { rs, _ ->
+                mapOf(
+                    "role" to rs.getString(1),
+                    "text" to rs.getString(2),
+                    "at" to rs.getObject(3, java.time.OffsetDateTime::class.java).toString(),
+                )
+            }.list()
     }
 
     @PostMapping("/devices")
