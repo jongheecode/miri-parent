@@ -1,12 +1,21 @@
 spring:
   application:
     name: miri-server
+  config:
+    # 레포 루트의 .env를 그대로 읽는다 (없으면 넘어간다)
+    import: optional:file:../.env[.properties]
   datasource:
     url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/miri}
     username: ${POSTGRES_USER:miri}
     password: ${POSTGRES_PASSWORD:miri}
-  jpa:
-    open-in-view: false
+
+miri:
+  dev-tools: ${DEV_TOOLS:false}
+  auth:
+    jwt-secret: ${JWT_SECRET:}
+    dev-login: ${DEV_TOOLS:false}
+    kakao-app-id: ${KAKAO_APP_ID:}
+    google-client-ids: ${GOOGLE_CLIENT_IDS:}
 
 management:
   endpoints:

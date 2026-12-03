@@ -19,11 +19,17 @@
 필요한 것: Node 22.13 이상, Java 17, Docker.
 
 ```bash
-cp .env.example .env
+cp .env.example .env                 # JWT_SECRET에 32자 이상 아무 문자열을 넣는다
 docker compose up -d                 # PostgreSQL
 
 cd server && ./gradlew bootRun       # http://localhost:8080/health
 ./gradlew test spotlessCheck         # 테스트(Testcontainers라 Docker 필요), 린트. 포맷은 spotlessApply
+
+# 배속 모드 (DEV_TOOLS=true일 때): 개발용 로그인 → 0~6세를 한 번에 돌려 1주 단위로 보기
+TOKEN=$(curl -s -X POST localhost:8080/auth/dev -H 'Content-Type: application/json' -d '{"token":"me"}' | sed -E 's/.*"accessToken":"([^"]+)".*/\1/')
+curl -s -X POST localhost:8080/dev/simulate -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"parent1":{"activity":80,"sensitivity":30,"curiosity":85,"persistence":45,"kindness":55},"seed":1,"policy":"WARMEST"}'
+# policy: RANDOM | WARMEST | STRICTEST | NEVER,  parent2를 넣으면 커플
 
 cd apps/mobile && npm install
 npx expo start                       # i: iOS 시뮬레이터, a: 안드로이드 에뮬레이터

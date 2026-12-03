@@ -1,0 +1,89 @@
+[
+  {
+    "id": "infant_night_cry",
+    "type": "DAILY",
+    "condition": { "minAge": 0, "maxAge": 1, "places": ["home"] },
+    "childLine": "으앙… 으앙…",
+    "choices": [
+      { "id": "hold", "label": "안아서 토닥이며 달래기", "warmth": 2, "structure": 0 },
+      { "id": "routine", "label": "늘 하던 수면 순서대로 다시 재우기", "warmth": 1, "structure": 1 },
+      { "id": "wait", "label": "조금 기다렸다가 다시 가 보기", "warmth": 0, "structure": 1 }
+    ]
+  },
+  {
+    "id": "toddler_no_eat",
+    "type": "DAILY",
+    "condition": { "minAge": 2, "maxAge": 4, "places": ["home"] },
+    "childLine": "이거 싫어! 안 먹어!",
+    "choices": [
+      { "id": "one_bite", "label": "한 입만 먹어 볼까? 먹으면 칭찬 도장", "warmth": 1, "structure": 1, "tags": ["작은목표_칭찬"], "extra": { "HEALTH": 1.0 } },
+      { "id": "no_snack", "label": "안 먹으면 간식 없어", "warmth": -1, "structure": 2 },
+      { "id": "skip", "label": "그럼 먹지 마", "warmth": 0, "structure": -2, "extra": { "HEALTH": -1.0 } }
+    ]
+  },
+  {
+    "id": "toddler_tantrum_toy",
+    "type": "DAILY",
+    "condition": { "minAge": 2, "maxAge": 5 },
+    "childLine": "이거 사 줘! 사 줘어!",
+    "choices": [
+      { "id": "name_feeling", "label": "갖고 싶구나. 오늘은 사진만 찍어 갈까?", "warmth": 2, "structure": 1 },
+      { "id": "threat", "label": "계속 울면 혼자 두고 간다", "warmth": -2, "structure": 2 },
+      { "id": "give_in", "label": "알았어, 사 줄게", "warmth": 1, "structure": -2 }
+    ]
+  },
+  {
+    "id": "child_why_sky",
+    "type": "DAILY",
+    "condition": { "minAge": 3, "maxAge": 6 },
+    "childLine": "엄마, 하늘은 왜 파래?",
+    "choices": [
+      { "id": "find_together", "label": "같이 그림책에서 찾아볼까?", "warmth": 2, "structure": 1, "extra": { "LEARNING": 1.0 } },
+      { "id": "dismiss", "label": "그런 건 몰라도 돼", "warmth": -1, "structure": 0, "tags": ["질문_무시"] },
+      { "id": "later", "label": "이따가 이야기하자", "warmth": 0, "structure": 0 }
+    ]
+  },
+  {
+    "id": "playground_one_more",
+    "type": "DAILY",
+    "condition": { "minAge": 3, "maxAge": 6, "places": ["park"] },
+    "childLine": "엄마, 미끄럼틀 한 번만 더 탈래!",
+    "choices": [
+      { "id": "three_more", "label": "세 번만 더 타고 가자", "warmth": 1, "structure": 1, "extra": { "SOCIAL": 0.5 } },
+      { "id": "go_now", "label": "안 돼, 지금 집에 가", "warmth": -1, "structure": 2, "tags": ["외출_제한"] },
+      { "id": "free", "label": "마음껏 타", "warmth": 1, "structure": -2, "extra": { "SOCIAL": 0.5 } }
+    ]
+  },
+  {
+    "id": "first_word",
+    "type": "MILESTONE",
+    "condition": { "minAge": 1, "maxAge": 1 },
+    "childLine": "엄…마!",
+    "choices": [
+      { "id": "hug", "label": "꼭 안아 주며 \"엄마 불렀어?\"", "warmth": 2, "structure": 0, "extra": { "ATTACHMENT": 2.0 } },
+      { "id": "photo", "label": "얼른 영상부터 찍기", "warmth": 1, "structure": 0 }
+    ]
+  },
+  {
+    "id": "kindergarten_first_day",
+    "type": "MILESTONE",
+    "condition": { "minAge": 4, "maxAge": 4 },
+    "childLine": "유치원 안 갈래… 엄마랑 있을래",
+    "choices": [
+      { "id": "promise", "label": "선생님께 같이 인사하고, 끝나면 꼭 데리러 올게", "warmth": 2, "structure": 1, "extra": { "SOCIAL": 1.0 } },
+      { "id": "push_in", "label": "다들 가는 거야. 들어가", "warmth": -1, "structure": 2 },
+      { "id": "stay_home", "label": "그럼 오늘은 집에 있자", "warmth": 1, "structure": -2, "extra": { "SOCIAL": -1.0 } }
+    ]
+  },
+  {
+    "id": "crisis_silent",
+    "type": "CRISIS",
+    "condition": { "minAge": 2, "maxAge": 6, "minStats": { "STRESS": 60.0 } },
+    "childLine": "…몰라. 말 안 해.",
+    "choices": [
+      { "id": "sit_wait", "label": "옆에 앉아서 말할 때까지 기다려 주기", "warmth": 2, "structure": 0, "extra": { "STRESS": -3.0 } },
+      { "id": "demand", "label": "왜 말을 안 해! 대답해", "warmth": -2, "structure": 2 },
+      { "id": "play", "label": "좋아하는 놀이 같이 하자", "warmth": 1, "structure": 0, "extra": { "STRESS": -1.0 } }
+    ]
+  }
+]

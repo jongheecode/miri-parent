@@ -1,0 +1,181 @@
+package com.miriparent.child
+
+import com.miriparent.engine.AgeClock
+import com.miriparent.engine.Catalog
+import com.miriparent.engine.ChildStats
+import com.miriparent.engine.DailyTick
+import com.miriparent.engine.Delivered
+import com.miriparent.engine.Effects
+import com.miriparent.engine.EventContext
+import com.miriparent.engine.EventRules
+import com.miriparent.engine.PlaceRules
+import com.miriparent.engine.PlaceStatus
+import com.miriparent.engine.inherit
+import org.springframework.http.HttpStatus
+import org.springframework.jdbc.core.simple.JdbcClient
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+import org.springframework.web.server.ResponseStatusException
+import java.time.Clock
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
+import java.util.SplittableRandom
+
+data class SentEvent(
+    val childEventId: Long,
+    val eventId: String,
+)
+
+/**
+ * 규칙 엔진(engine 패키지)을 DB에 잇는다. 상태를 바꾸는 계산은 모두 엔진 함수가 하고, 여기서는 읽고 쓰기만 한다.
+ * LLM은 이 서비스에 들어오지 않는다.
+ */
+@Service
+class ChildService(
+    private val repo: ChildRepository,
+    private val jdbc: JdbcClient,
+    private val clock: Clock,
+) {
+    private fun today(): LocalDate = LocalDate.now(clock)
+
+    /** 아이 탄생: 가족 구성원의 성향 설문(1명이면 솔로 모드)으로 기질을 물려받는다 */
+    @Transactional
+    fun create(
+        familyId: Long,
+        name: String,
+        seed: Long = SplittableRandom().nextLong(),
+    ): Long {
+        val parents = repo.parentTraits(familyId)
+        if (parents.isEmpty()) throw ResponseStatusException(HttpStatus.CONFLICT, "성향 설문이 먼저 필요하다")
+        val inherited = inherit(parents[0], parents.getOrNull(1), seed)
+        val doc = TemperamentDoc(inherited.temperament, inherited.temperament, inherited.source)
+        val born = today()
+        val id = repo.insert(familyId, name, seed, born, AgeClock.stageOf(0).name, doc)
+        repo.saveState(id, born, ChildStats.START, grandparentCare = false)
+        repo.savePlaces(id, born, emptyMap(), PlaceRules.update(Catalog.places, 0, emptyMap()))
+        return id
+    }
+
+    /**
+     * 새벽 갱신: 어제 상태에 하루치 변화(스트레스 회복, 기질 이동, 부재 처리)를 더해 오늘 상태를 만들고,
+     * 나이·구간·장소를 갱신한다. 오늘 상태가 이미 있으면 아무것도 하지 않는다.
+     */
+    @Transactional
+    fun dailyTick(
+        childId: Long,
+        date: LocalDate = today(),
+    ) {
+        val child = repo.find(childId) ?: return
+        if (repo.state(childId, date) != null) return
+        val (lastDate, lastStats) = repo.latestState(childId) ?: return
+        var stats = lastStats
+        var doc = child.temperament
+        var care = false
+        // 서버가 며칠 쉬었어도 빠진 날을 하루씩 채운다
+        var d = lastDate.plusDays(1)
+        while (!d.isAfter(date)) {
+            val day = ChronoUnit.DAYS.between(child.bornOn, d).toInt()
+            val away = ChronoUnit.DAYS.between(child.lastResponseOn, d).toInt()
+            val next = DailyTick.tick(stats, doc.current, doc.born, day, away)
+            stats = next.stats
+            doc = doc.copy(current = next.temperament)
+            care = next.grandparentCare
+            d = d.plusDays(1)
+        }
+        val age = AgeClock.ageAt(ChronoUnit.DAYS.between(child.bornOn, date).toInt())
+        repo.saveState(childId, date, stats, care)
+        repo.updateGrowth(childId, age.years, age.stage.name, doc, if (age.ended) "ended" else "growing")
+        val before = repo.places(childId)
+        repo.savePlaces(childId, date, before, PlaceRules.update(Catalog.places, age.years, before))
+    }
+
+    /** 아침 메시지: 오늘 조건에 맞는 이벤트 하나를 고른다. 문장은 Phase 5에서 LLM이 쓰고, 푸시는 Phase 4 */
+    @Transactional
+    fun morning(
+        childId: Long,
+        date: LocalDate = today(),
+    ): SentEvent? {
+        val child = repo.find(childId) ?: return null
+        val (stats, _) = repo.state(childId, date) ?: return null
+        val age = AgeClock.ageAt(ChronoUnit.DAYS.between(child.bornOn, date).toInt())
+        val open = repo.places(childId).filterValues { it == PlaceStatus.OPEN }.keys
+        val history =
+            jdbc
+                .sql("select event_id, date from child_event where child_id = ?")
+                .param(childId)
+                .query { rs, _ ->
+                    Delivered(
+                        rs.getString("event_id"),
+                        ChronoUnit.DAYS.between(rs.getObject("date", LocalDate::class.java), date).toInt(),
+                    )
+                }.list()
+        // 같은 아이·같은 날이면 같은 이벤트 (재실행해도 결과가 같다)
+        val rnd = SplittableRandom(child.seed xor date.toEpochDay())
+        val event =
+            EventRules.pick(Catalog.events, EventContext(age.years, stats, child.temperament.current, open), history, rnd)
+                ?: return null
+        val id =
+            jdbc
+                .sql(
+                    """
+                    insert into child_event (child_id, event_id, date) values (?, ?, ?)
+                    on conflict (child_id, date) do nothing returning id
+                    """,
+                ).param(childId)
+                .param(event.id)
+                .param(date)
+                .query(Long::class.java)
+                .optional()
+                .orElse(null) ?: return null
+        return SentEvent(id, event.id)
+    }
+
+    /** 부모가 선택지로 답한다. W·S·태그는 이벤트 규칙 데이터에 정해져 있다 */
+    @Transactional
+    fun answer(
+        userId: Long,
+        childEventId: Long,
+        choiceId: String,
+    ): ChildStats {
+        val (childId, eventId, date, status) =
+            jdbc
+                .sql("select child_id, event_id, date, status from child_event where id = ? for update")
+                .param(childEventId)
+                .query { rs, _ ->
+                    listOf(rs.getLong(1), rs.getString(2), rs.getObject(3, LocalDate::class.java), rs.getString(4))
+                }.optional()
+                .orElseThrow { ResponseStatusException(HttpStatus.NOT_FOUND) }
+        childId as Long
+        date as LocalDate
+        val child = repo.find(childId)!!
+        if (!repo.isMember(child.familyId, userId)) throw ResponseStatusException(HttpStatus.FORBIDDEN)
+        if (status == "answered") throw ResponseStatusException(HttpStatus.CONFLICT, "이미 답했다")
+        val event = Catalog.events.first { it.id == eventId }
+        val choice =
+            event.choices.firstOrNull { it.id == choiceId }
+                ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "없는 선택지")
+
+        val (stats, _) = repo.state(childId, date)!!
+        val age = AgeClock.ageAt(ChronoUnit.DAYS.between(child.bornOn, date).toInt())
+        val next = Effects.apply(stats, choice.toResponse(), child.temperament.current, age.years)
+        repo.saveState(childId, date, next, grandparentCare = false)
+        repo.touchResponse(childId, date)
+        jdbc.sql("update child_event set status = 'answered' where id = ?").param(childEventId).update()
+        jdbc
+            .sql(
+                """
+                insert into interaction (child_id, user_id, child_event_id, event_id, choice_id, warmth, structure, tags)
+                values (?, ?, ?, ?, ?, ?, ?, cast(? as jsonb))
+                """,
+            ).param(childId)
+            .param(userId)
+            .param(childEventId)
+            .param(eventId)
+            .param(choiceId)
+            .param(choice.warmth)
+            .param(choice.structure)
+            .param(choice.tags.joinToString(prefix = "[", postfix = "]") { "\"$it\"" })
+            .update()
+        return next
+    }
+}

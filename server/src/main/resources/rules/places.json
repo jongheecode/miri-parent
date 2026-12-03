@@ -1,0 +1,9 @@
+[
+  { "id": "home", "type": "BASIC", "minAge": 0 },
+  { "id": "park", "type": "BASIC", "minAge": 0 },
+  { "id": "academy", "type": "OPTIONAL", "minAge": 5 },
+  { "id": "school", "type": "BASIC", "minAge": 7 },
+  { "id": "store", "type": "OPTIONAL", "minAge": 7 },
+  { "id": "pc", "type": "CHILD_LED", "minAge": 10 },
+  { "id": "karaoke", "type": "CHILD_LED", "minAge": 12 }
+]
