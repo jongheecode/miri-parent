@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>도윤이네와 함께 푸는 사건</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&amp;family=Gowun+Dodum&amp;family=Gaegu:wght@700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{text-decoration:none}
+.fr-scroll{scrollbar-width:none}.fr-scroll::-webkit-scrollbar{display:none}
+.c-panel{position:relative;background:#FFFFFF;border-radius:26px;box-shadow:0 6px 0 #F2D5DF,0 16px 30px rgba(110,60,90,0.16);color:#5A4A5E}
+.c-btn{display:flex;align-items:center;justify-content:center;gap:6px;background:#FF8FAB;color:#FFFFFF;border:none;border-radius:999px;box-shadow:0 5px 0 #E06C8C;font-family:'Jua',sans-serif;cursor:pointer;transition:transform .08s ease,box-shadow .08s ease}
+.c-btn:active{transform:translateY(3px);box-shadow:0 2px 0 #E06C8C}
+.c-btn2{display:flex;align-items:center;justify-content:center;gap:6px;background:#FFFFFF;color:#5A4A5E;border:2px solid #F6E1EA;border-radius:999px;box-shadow:0 4px 0 #EBD7E1;font-family:'Jua',sans-serif;cursor:pointer;transition:transform .08s ease,box-shadow .08s ease}
+.c-btn2:active{transform:translateY(3px);box-shadow:0 1px 0 #EBD7E1}
+.c-icon{width:44px;height:44px;box-sizing:border-box;border-radius:22px;background:#FFFFFF;border:none;box-shadow:0 4px 0 #EBD7E1,0 8px 16px rgba(110,60,90,0.18);display:flex;align-items:center;justify-content:center;color:#5A4A5E;cursor:pointer;padding:0}
+.c-chip{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.92);border-radius:999px;color:#5A4A5E;font-family:'Jua',sans-serif;font-size:15px;padding:6px 13px;box-shadow:0 3px 0 rgba(110,60,90,0.12)}
+.c-choice{width:100%;box-sizing:border-box;text-align:left;background:#FFF5F8;border:2px solid #FFE0EA;border-radius:18px;color:#5A4A5E;font-family:'Gowun Dodum',sans-serif;font-size:15px;line-height:1.45;padding:12px 16px;cursor:pointer;transition:background-color .12s ease,border-color .12s ease}
+.c-choice:hover,.c-choice:focus-visible{background:#FFE6EE;border-color:#FF8FAB;outline:none}
+.c-plate{position:absolute;left:16px;top:-15px;font-family:'Jua',sans-serif;font-size:15px;border-radius:999px;padding:3px 14px;white-space:nowrap}
+.c-btn:focus-visible,.c-btn2:focus-visible,.c-icon:focus-visible,.fr-demo:focus-visible{outline:3px solid #8CC8FF;outline-offset:3px}
+@keyframes c-pop{0%{transform:scale(0.7);opacity:0}60%{transform:scale(1.05);opacity:1}100%{transform:scale(1);opacity:1}}
+@keyframes c-dot{0%,80%,100%{transform:translateY(0);opacity:0.35}40%{transform:translateY(-4px);opacity:1}}
+.c-pop{animation:c-pop .4s cubic-bezier(.2,.9,.3,1.25) both}
+.c-pop2{animation:c-pop .4s cubic-bezier(.2,.9,.3,1.25) .15s both}
+.fr-dot{display:inline-block;width:6px;height:6px;border-radius:3px;background:#2E8F6E;animation:c-dot 1.1s ease-in-out infinite}
+.fr-dot2{animation-delay:.15s}.fr-dot3{animation-delay:.3s}
+@media (prefers-reduced-motion:reduce){.c-pop,.c-pop2,.fr-dot{animation:none}}
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;background:#FDE8EE;font-family:'Gowun Dodum',sans-serif;color:#5A4A5E">
+  <img src="../../assets/interiors/park.jpg" alt="" style="position:absolute;left:-46px;top:0;width:482px;height:844px;filter:blur(5px)">
+  <span style="position:absolute;left:0;top:0;width:390px;height:844px;background:rgba(255,236,242,0.62)"></span>
+
+  <div class="fr-scroll" style="position:absolute;left:0;top:0;right:0;bottom:0;overflow-y:auto">
+    <div style="padding:14px 16px 44px">
+      <div style="display:flex;align-items:center;gap:8px">
+        <a href="Main.dc.html" class="c-icon" aria-label="동네 지도로 돌아가기">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+        </a>
+        <span class="c-chip">도윤이네와 함께</span>
+        <span class="c-chip" style="margin-left:auto;font-size:14px">4학년 2반 같은 반</span>
+      </div>
+
+      <div style="margin-top:20px;display:flex;align-items:flex-start;justify-content:center;gap:12px">
+        <div style="width:104px;display:flex;flex-direction:column;align-items:center">
+          <span style="width:68px;height:68px;box-sizing:border-box;border-radius:24px;border:4px solid #FFFFFF;box-shadow:0 5px 0 #F2D5DF,0 10px 18px rgba(110,60,90,0.2);background:linear-gradient(160deg,#FFE3CF,#F7C3A0);display:flex;align-items:center;justify-content:center;font-family:'Jua',sans-serif;font-size:30px;color:#B86A45">하</span>
+          <span style="margin-top:8px;font-family:'Jua',sans-serif;font-size:17px">하린이네</span>
+          <span style="font-size:12px;color:#85758A">우리 집</span>
+        </div>
+        <div style="margin-top:20px;display:flex;flex-direction:column;align-items:center;gap:6px">
+          <span style="font-family:'Jua',sans-serif;font-size:14px;color:#FFFFFF;background:#FF8FAB;border-radius:999px;padding:3px 12px;box-shadow:0 3px 0 #E06C8C">우정 {{level}}단계</span>
+          <span style="width:84px;border-top:3px dashed #FFC2D2"></span>
+        </div>
+        <div style="width:104px;display:flex;flex-direction:column;align-items:center">
+          <span style="width:68px;height:68px;box-sizing:border-box;border-radius:24px;border:4px solid #FFFFFF;box-shadow:0 5px 0 #CDEFE2,0 10px 18px rgba(60,120,100,0.2);background:linear-gradient(160deg,#D8F6EA,#9FE0C8);display:flex;align-items:center;justify-content:center;font-family:'Jua',sans-serif;font-size:30px;color:#2E8F6E">도</span>
+          <span style="margin-top:8px;font-family:'Jua',sans-serif;font-size:17px">도윤이네</span>
+          <span style="font-size:12px;color:#85758A">친구 집</span>
+        </div>
+      </div>
+      <div style="margin:14px 8px 0;display:flex;align-items:center;gap:10px">
+        <span style="font-family:'Jua',sans-serif;font-size:14px;color:#85758A;white-space:nowrap">단짝까지</span>
+        <span style="flex:1;height:14px;border-radius:7px;background:#FFFFFF;overflow:hidden;box-shadow:inset 0 0 0 2px #FFE0EA"><span style="display:block;width:{{bond}}%;height:100%;border-radius:7px;background:linear-gradient(90deg,#FF9EB7,#7FD8BE);transition:width .6s ease"></span></span>
+        <span style="font-family:'Jua',sans-serif;font-size:14px;color:#EE6A8E;white-space:nowrap">{{bondLabel}}</span>
+      </div>
+
+      <section class="c-panel" style="margin-top:30px;padding:24px 16px 18px">
+        <span class="c-plate" style="background:#FFD66B;color:#6B4F1F;box-shadow:0 3px 0 #E8B84A">두 집 공동 사건</span>
+        <h1 style="margin:0;font-family:'Jua',sans-serif;font-size:22px;font-weight:400;color:#5A4A5E">점심시간 다툼, 그 다음 이야기</h1>
+        <p style="margin:6px 0 0;font-size:14px;line-height:1.55;color:#85758A">두 집이 각자 아이와 이야기한 뒤 하나씩 골라요. 두 집의 선택을 합쳐서 아이들 사이가 정해져요.</p>
+
+        <sc-if value="{{stageChoose}}" hint-placeholder-val="{{ true }}">
+          <h2 style="margin:16px 0 8px 2px;font-family:'Jua',sans-serif;font-size:17px;font-weight:400;color:#EE6A8E">우리 집은 어떻게 할까요?</h2>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <sc-for list="{{choices}}" as="c" hint-placeholder-count="3">
+              <button type="button" class="c-choice" onClick="{{c.pick}}">{{c.label}}</button>
+            </sc-for>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{stageWait}}" hint-placeholder-val="{{ false }}">
+          <div class="c-pop" style="margin-top:16px;border-radius:18px;background:#FFF0F4;padding:12px 14px">
+            <div style="font-family:'Jua',sans-serif;font-size:14px;color:#EE6A8E">우리 집 선택</div>
+            <div style="margin-top:2px;font-size:15px;line-height:1.45">{{ourPick}}</div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{showFriendWait}}" hint-placeholder-val="{{ true }}">
+          <div aria-live="polite" style="margin-top:12px;display:flex;align-items:center;gap:8px;border-radius:18px;background:#EFFAF5;padding:10px 14px">
+            <span style="width:28px;height:28px;border-radius:14px;background:#BFEBDB;display:flex;align-items:center;justify-content:center;font-family:'Jua',sans-serif;font-size:14px;color:#2E8F6E">도</span>
+            <span style="font-family:'Jua',sans-serif;font-size:15px;color:#2E8F6E">도윤이네가 고르는 중</span>
+            <span style="display:flex;gap:4px;margin-left:2px"><span class="fr-dot"></span><span class="fr-dot fr-dot2"></span><span class="fr-dot fr-dot3"></span></span>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{stageReveal}}" hint-placeholder-val="{{ false }}">
+          <div style="margin-top:16px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+            <div class="c-pop" style="border-radius:18px;background:#FFF0F4;padding:12px 12px">
+              <div style="font-family:'Jua',sans-serif;font-size:14px;color:#EE6A8E">우리 집</div>
+              <div style="margin-top:3px;font-size:14px;line-height:1.45">{{ourShort}}</div>
+            </div>
+            <div class="c-pop2" style="border-radius:18px;background:#EFFAF5;padding:12px 12px">
+              <div style="font-family:'Jua',sans-serif;font-size:14px;color:#2E8F6E">도윤이네</div>
+              <div style="margin-top:3px;font-size:14px;line-height:1.45">{{friendShort}}</div>
+            </div>
+          </div>
+          <div style="margin-top:10px;display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+            <span style="font-size:12px;color:#A595A9">데모: 도윤이네 선택 바꿔 보기</span>
+            <sc-for list="{{friendOpts}}" as="f" hint-placeholder-count="2">
+              <button type="button" class="fr-demo" onClick="{{f.pick}}" aria-pressed="{{f.pressed}}" style="height:28px;padding:0 11px;border:none;border-radius:999px;background:{{f.bg}};color:{{f.ink}};font-family:'Jua',sans-serif;font-size:13px;cursor:pointer">{{f.label}}</button>
+            </sc-for>
+          </div>
+        </sc-if>
+      </section>
+
+      <sc-if value="{{stageReveal}}" hint-placeholder-val="{{ false }}">
+        <section class="c-panel c-pop" style="margin-top:30px;padding:24px 16px 18px">
+          <span class="c-plate" style="background:#FF8FAB;color:#FFFFFF;box-shadow:0 3px 0 #E06C8C">결과</span>
+          <h2 style="margin:0;font-family:'Jua',sans-serif;font-size:21px;font-weight:400;color:#EE6A8E">{{outTitle}}</h2>
+          <p style="margin:6px 0 0;font-size:14px;line-height:1.6">{{outText}}</p>
+          <div style="margin-top:12px;display:flex;flex-wrap:wrap;gap:8px">
+            <sc-for list="{{rewards}}" as="r" hint-placeholder-count="2">
+              <span style="display:flex;align-items:center;gap:5px;background:{{r.bg}};border-radius:999px;padding:4px 13px;font-family:'Jua',sans-serif;font-size:15px;color:#5A4A5E"><span style="color:{{r.ink}}">{{r.delta}}</span>{{r.stat}}</span>
+            </sc-for>
+          </div>
+          <sc-if value="{{hasKids}}" hint-placeholder-val="{{ true }}">
+            <div style="margin-top:16px;border-radius:18px;background-color:#FFFFFF;background-image:repeating-linear-gradient(180deg,transparent 0,transparent 27px,#FFE0EA 27px,#FFE0EA 28px);box-shadow:inset 0 0 0 2px #FFE0EA;padding:10px 14px 8px">
+              <div style="font-family:'Jua',sans-serif;font-size:14px;color:#A595A9">아이들 대화 엿보기</div>
+              <p style="margin:2px 0 0;font-family:'Gaegu',cursive;font-weight:700;font-size:18px;line-height:28px"><span style="color:#2E8F6E">도윤</span> {{kid1}}</p>
+              <p style="margin:0;font-family:'Gaegu',cursive;font-weight:700;font-size:18px;line-height:28px"><span style="color:#EE6A8E">하린</span> {{kid2}}</p>
+            </div>
+          </sc-if>
+        </section>
+
+        <section class="c-panel" style="margin-top:20px;padding:16px 16px 16px">
+          <h2 style="margin:0;font-family:'Jua',sans-serif;font-size:17px;font-weight:400;color:#5A4A5E">다른 부모들은 이렇게 골랐어요</h2>
+          <ul style="list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:9px">
+            <sc-for list="{{stats}}" as="s" hint-placeholder-count="3">
+              <li>
+                <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px">
+                  <span style="display:flex;align-items:center;gap:6px">{{s.label}}<sc-if value="{{s.mine}}" hint-placeholder-val="{{ false }}"><span style="font-family:'Jua',sans-serif;font-size:12px;color:#FFFFFF;background:#FF8FAB;border-radius:999px;padding:0 8px">우리 선택</span></sc-if></span>
+                  <span style="font-family:'Jua',sans-serif;font-size:14px">{{s.pct}}%</span>
+                </div>
+                <span style="display:block;margin-top:4px;height:10px;border-radius:5px;background:#F7EEF3;overflow:hidden"><span style="display:block;width:{{s.pct}}%;height:100%;border-radius:5px;background:{{s.color}}"></span></span>
+              </li>
+            </sc-for>
+          </ul>
+          <p style="margin:10px 0 0;font-size:12px;color:#A595A9">이번 주 이 사건을 받은 부모 1,284명 기준</p>
+        </section>
+
+        <section class="c-panel" style="margin-top:20px;padding:16px 16px 18px">
+          <header style="display:flex;align-items:center;gap:9px">
+            <span style="width:34px;height:34px;border-radius:17px;background:#D9F3EA;display:flex;align-items:center;justify-content:center;font-family:'Jua',sans-serif;font-size:15px;color:#2E8F6E">도</span>
+            <div style="flex:1"><div style="font-family:'Jua',sans-serif;font-size:16px">도윤 엄마</div><div style="font-size:12px;color:#85758A">친구 집 부모</div></div>
+            <span style="font-size:12px;color:#A595A9">오후 7:12</span>
+          </header>
+          <div style="margin-top:10px;border-radius:6px 18px 18px 18px;background:#EFFAF5;padding:10px 14px;font-size:14px;line-height:1.55">{{parentMsg}}</div>
+          <sc-if value="{{inviteOpen}}" hint-placeholder-val="{{ true }}">
+            <div style="margin-top:12px;display:flex;gap:8px">
+              <button type="button" class="c-btn2" onClick="{{decline}}" style="flex:1;height:46px;font-size:16px">이번 주는 쉴게요</button>
+              <button type="button" class="c-btn" onClick="{{accept}}" style="flex:1;height:46px;font-size:16px">좋아요, 같이 가요</button>
+            </div>
+          </sc-if>
+          <sc-if value="{{declined}}" hint-placeholder-val="{{ false }}">
+            <p class="c-pop" style="margin:12px 0 0;font-family:'Jua',sans-serif;font-size:15px;color:#A595A9">다음 주에 다시 놀자고 답했어요</p>
+          </sc-if>
+        </section>
+
+        <sc-if value="{{accepted}}" hint-placeholder-val="{{ false }}">
+          <section class="c-pop" style="position:relative;margin-top:20px;height:200px;border-radius:26px;overflow:hidden;box-shadow:0 6px 0 #CDEFE2,0 16px 30px rgba(60,120,100,0.2)">
+            <img src="../../assets/interiors/park.jpg" alt="토요일에 두 아이가 만날 아파트 놀이터" style="position:absolute;left:0;top:-360px;width:358px;height:auto">
+            <span style="position:absolute;left:0;top:0;right:0;bottom:0;background:linear-gradient(180deg,rgba(255,255,255,0) 35%,rgba(90,74,94,0.55) 100%)"></span>
+            <span style="position:absolute;left:14px;top:14px;font-family:'Jua',sans-serif;font-size:14px;color:#FFFFFF;background:#7FD8BE;border-radius:999px;padding:3px 12px;box-shadow:0 3px 0 #5BBE9F">공동 이벤트 열림</span>
+            <div style="position:absolute;left:16px;right:16px;bottom:14px;color:#FFFFFF">
+              <div style="font-family:'Jua',sans-serif;font-size:21px">토요일 오후 2시, 놀이터 약속</div>
+              <div style="margin-top:2px;font-size:13px">끝나면 두 아이가 함께 나온 우정 사진이 만들어져요</div>
+            </div>
+          </section>
+        </sc-if>
+
+        <div style="margin-top:22px;display:flex;gap:8px">
+          <button type="button" class="c-btn2" onClick="{{reset}}" style="flex:1;height:48px;font-size:16px">처음부터 다시</button>
+          <a href="Main.dc.html" class="c-btn" style="flex:1;height:48px;font-size:16px">동네로 돌아가기</a>
+        </div>
+      </sc-if>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { stage: 'choose', ours: -1, theirs: 0, invite: 'open' };
+  }
+  componentWillUnmount() {
+    if (this.timer) clearTimeout(this.timer);
+  }
+  renderVals() {
+    const ours = [
+      { label: '하린이 이야기부터 들어 줄래요', short: '하린이 이야기부터 듣기' },
+      { label: '하린이에게 먼저 사과하라고 할래요', short: '하린이가 먼저 사과하기' },
+      { label: '둘 다 잘못했다고 혼낼래요', short: '둘 다 혼내기' }
+    ];
+    const theirs = [
+      { label: '이야기부터', short: '도윤이 이야기부터 듣기' },
+      { label: '사과부터', short: '도윤이가 먼저 사과하기' }
+    ];
+    const outcomes = [
+      [
+        { t: '다음 날, 둘이 먼저 화해했어요', d: '두 집 모두 아이 말부터 들어 주니, 아이들도 서로 사정을 알게 됐어요.', r: [['+2', '우정', 1], ['+1', '하린이 신뢰', 1]], k: ['하린아, 필통 던진 거 미안해', '나도 민 거 미안. 토요일에 놀이터 갈래?'], bond: 76 },
+        { t: '도윤이만 사과해서 조금 어색해요', d: '도윤이는 억울해하고, 하린이는 괜히 미안해해요. 다음 공동 사건에서 다시 가까워질 수 있어요.', r: [['+1', '하린이 신뢰', 1], ['그대로', '우정', 0]], k: null, bond: 58 }
+      ],
+      [
+        { t: '하린이만 사과해서 억울해해요', d: '도윤이네는 이야기부터 들었는데 우리 집만 사과를 시켰어요. 하린이는 나만 혼났다고 느껴요.', r: [['+1', '우정', 1], ['-1', '하린이 신뢰', -1]], k: null, bond: 64 },
+        { t: '둘 다 억지로 사과했어요', d: '사과는 했지만 왜 미안한지는 모른 채 끝났어요. 겉으로는 화해, 속으로는 아직 서먹해요.', r: [['+1', '규칙', 1], ['그대로', '우정', 0]], k: null, bond: 58 }
+      ],
+      [
+        { t: '하린이가 서운해해요', d: '도윤이는 위로받았는데 하린이는 혼났어요. 하린이가 도윤이를 살짝 피하기 시작해요.', r: [['-1', '우정', -1], ['-1', '하린이 신뢰', -1]], k: null, bond: 48 },
+        { t: '두 아이가 한편이 됐어요', d: '둘 다 혼나니까 오히려 같이 투덜대며 가까워졌어요. 우정은 올랐지만 부모 신뢰는 떨어졌어요.', r: [['+2', '우정', 1], ['-1', '하린이 신뢰', -1]], k: ['우리 엄마도 나 혼냈어', '어른들은 진짜 몰라. 내일 같이 집에 가자'], bond: 72 }
+      ]
+    ];
+    const st = this.state;
+    const out = st.ours >= 0 ? outcomes[st.ours][st.theirs] : null;
+    const reveal = st.stage === 'reveal';
+    const bond = reveal && out ? out.bond : 58;
+    const pct = [58, 27, 15];
+    const msgs = [
+      '하린 어머님, 도윤이랑 이야기해 봤어요. 도윤이도 필통 던진 거 미안하대요. 토요일에 애들 놀이터에서 같이 놀게 할까요?',
+      '하린 어머님, 저희도 도윤이한테 사과부터 하라고 했어요. 애들 사이 풀리게 토요일에 놀이터에서 만나게 할까요?'
+    ];
+    return {
+      level: bond >= 70 ? 4 : 3,
+      bond: bond,
+      bondLabel: bond >= 70 ? '1칸 남음' : '2칸 남음',
+      stageChoose: st.stage === 'choose',
+      stageWait: st.stage === 'wait',
+      stageReveal: reveal,
+      showFriendWait: st.stage !== 'reveal',
+      choices: ours.map((o, i) => ({
+        label: o.label,
+        pick: () => {
+          this.setState({ ours: i, stage: 'wait' });
+          if (this.timer) clearTimeout(this.timer);
+          this.timer = setTimeout(() => this.setState({ stage: 'reveal' }), 1600);
+        }
+      })),
+      ourPick: st.ours >= 0 ? ours[st.ours].label : '',
+      ourShort: st.ours >= 0 ? ours[st.ours].short : '',
+      friendShort: theirs[st.theirs].short,
+      friendOpts: theirs.map((t, i) => ({
+        label: t.label,
+        pressed: i === st.theirs ? 'true' : 'false',
+        bg: i === st.theirs ? '#7FD8BE' : '#FFFFFF',
+        ink: i === st.theirs ? '#FFFFFF' : '#2E8F6E',
+        pick: () => this.setState({ theirs: i })
+      })),
+      outTitle: out ? out.t : '',
+      outText: out ? out.d : '',
+      rewards: out ? out.r.map((r) => ({
+        delta: r[0], stat: r[1],
+        ink: r[2] > 0 ? '#2DB88A' : (r[2] < 0 ? '#F0607A' : '#A595A9'),
+        bg: r[2] > 0 ? '#EFFAF5' : (r[2] < 0 ? '#FFF0F2' : '#F7F3F6')
+      })) : [],
+      hasKids: !!(out && out.k),
+      kid1: out && out.k ? out.k[0] : '',
+      kid2: out && out.k ? out.k[1] : '',
+      stats: ours.map((o, i) => ({ label: o.short, pct: pct[i], mine: i === st.ours, color: i === st.ours ? '#FF8FAB' : '#E9DCE5' })),
+      parentMsg: msgs[st.theirs],
+      inviteOpen: st.invite === 'open',
+      accepted: st.invite === 'yes',
+      declined: st.invite === 'no',
+      accept: () => this.setState({ invite: 'yes' }),
+      decline: () => this.setState({ invite: 'no' }),
+      reset: () => { if (this.timer) clearTimeout(this.timer); this.setState({ stage: 'choose', ours: -1, theirs: 0, invite: 'open' }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>새 가족 만들기</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&amp;family=Gowun+Dodum&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{text-decoration:none}
+.c-panel{background:#FFFFFF;border-radius:26px;box-shadow:0 6px 0 #F2D5DF,0 16px 30px rgba(110,60,90,0.2);color:#5A4A5E}
+.c-btn{display:flex;align-items:center;justify-content:center;gap:6px;background:#FF8FAB;color:#FFFFFF;border:none;border-radius:999px;box-shadow:0 5px 0 #E06C8C;font-family:'Jua',sans-serif;cursor:pointer;transition:transform .08s ease,box-shadow .08s ease}
+.c-btn:active{transform:translateY(3px);box-shadow:0 2px 0 #E06C8C}
+.c-btn2{display:flex;align-items:center;justify-content:center;gap:6px;background:#FFFFFF;color:#5A4A5E;border:2px solid #F6E1EA;border-radius:999px;box-shadow:0 4px 0 #EBD7E1;font-family:'Jua',sans-serif;cursor:pointer;transition:transform .08s ease,box-shadow .08s ease}
+.c-btn2:active{transform:translateY(3px);box-shadow:0 1px 0 #EBD7E1}
+.c-chip{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.92);border-radius:999px;color:#5A4A5E;font-family:'Jua',sans-serif;font-size:15px;padding:6px 14px;box-shadow:0 3px 0 rgba(110,60,90,0.12)}
+.c-title{font-family:'Jua',sans-serif;font-weight:400;color:#FFFFFF;text-shadow:2px 0 0 #FF7FA0,-2px 0 0 #FF7FA0,0 2px 0 #FF7FA0,0 -2px 0 #FF7FA0,2px 2px 0 #FF7FA0,-2px 2px 0 #FF7FA0,2px -2px 0 #FF7FA0,-2px -2px 0 #FF7FA0,0 5px 0 #E06C8C}
+.bt-name{background:transparent;border:none;border-bottom:2.5px dashed #FFC2D2;color:#5A4A5E;font-family:'Jua',sans-serif}
+.bt-name:focus{outline:none;border-bottom:2.5px solid #FF8FAB}
+.c-btn:focus-visible,.c-btn2:focus-visible{outline:3px solid #8CC8FF;outline-offset:3px}
+@keyframes c-in{0%{transform:translateY(-10px) scale(0.9);opacity:0}100%{transform:translateY(0) scale(1);opacity:1}}
+.c-in{animation:c-in .5s cubic-bezier(.2,.9,.3,1.25) both}
+@media (prefers-reduced-motion:reduce){.c-in{animation:none}}
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;background:#FDE8EE;font-family:'Gowun Dodum',sans-serif;color:#5A4A5E">
+  <img src="../../assets/interiors/balcony.jpg" alt="해 질 무렵 햇살이 드는 집 베란다. 소파 앞 바닥에 장난감과 그림책이 놓여 있다" style="position:absolute;left:-46px;top:0;width:482px;height:844px">
+  <span style="position:absolute;left:0;top:0;width:390px;height:844px;background:linear-gradient(180deg,rgba(255,236,242,0.55) 0%,rgba(255,236,242,0) 24%,rgba(255,236,242,0) 46%,rgba(255,236,242,0.6) 100%)"></span>
+
+  <h1 class="c-title c-in" style="position:absolute;left:0;right:0;top:38px;margin:0;text-align:center;font-size:36px;line-height:1.2">새 가족이 생겼어요</h1>
+  <div style="position:absolute;left:0;right:0;top:92px;text-align:center"><span class="c-chip">2026년 12월 2일 오후 2시 14분</span></div>
+
+  <section aria-label="아이 이름" class="c-panel" style="position:absolute;left:18px;right:18px;top:142px;padding:14px 14px 16px 18px">
+    <label for="bt-name" style="font-family:'Jua',sans-serif;font-size:15px;color:#EE6A8E">이름을 지어 주세요</label>
+    <div style="margin-top:4px;display:flex;align-items:center;gap:10px">
+      <input id="bt-name" class="bt-name" value="{{name}}" onChange="{{setName}}" maxlength="6" autocomplete="off" style="flex:1;min-width:0;height:44px;padding:0 2px;font-size:32px">
+      <button type="button" class="c-btn2" onClick="{{rollName}}" style="height:40px;padding:0 16px;font-size:16px;flex-shrink:0">이름 추천</button>
+    </div>
+  </section>
+
+  <section aria-labelledby="bt-stats" class="c-panel" style="position:absolute;left:18px;right:18px;top:430px;padding:16px 16px 14px">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h2 id="bt-stats" style="margin:0;font-family:'Jua',sans-serif;font-size:20px;font-weight:400;color:#EE6A8E">물려받은 성향</h2>
+      <div style="display:flex;gap:10px;font-family:'Jua',sans-serif;font-size:14px">
+        <span style="display:flex;align-items:center;gap:5px;color:#C2672E"><span style="width:9px;height:9px;border-radius:5px;background:#FFAA7A"></span>엄마</span>
+        <span style="display:flex;align-items:center;gap:5px;color:#2F79B8"><span style="width:9px;height:9px;border-radius:5px;background:#6EB8F5"></span>아빠</span>
+      </div>
+    </div>
+    <ul style="list-style:none;margin:8px 0 0;padding:0">
+      <sc-for list="{{traits}}" as="t" hint-placeholder-count="5">
+        <li style="height:38px;display:flex;align-items:center;gap:10px">
+          <span style="width:46px;flex-shrink:0;font-family:'Jua',sans-serif;font-size:16px">{{t.label}}</span>
+          <span style="position:relative;flex:1;height:26px">
+            <span style="position:absolute;left:{{t.mom}}%;top:1px;width:8px;height:8px;margin-left:-4px;border-radius:4px;background:#FFAA7A"></span>
+            <span style="position:absolute;left:{{t.dad}}%;top:1px;width:8px;height:8px;margin-left:-4px;border-radius:4px;background:#6EB8F5"></span>
+            <span style="position:absolute;left:0;right:0;top:12px;height:12px;border-radius:6px;background:#F7EEF3;overflow:hidden">
+              <span style="display:block;width:{{t.kid}}%;height:100%;border-radius:6px;background:{{t.color}}"></span>
+            </span>
+          </span>
+          <span style="width:24px;flex-shrink:0;text-align:right;font-family:'Jua',sans-serif;font-size:17px">{{t.kid}}</span>
+          <span style="width:70px;flex-shrink:0;display:flex;justify-content:flex-end">
+            <span style="font-family:'Jua',sans-serif;font-size:13px;color:{{t.tagInk}};background:{{t.tagBg}};border-radius:999px;padding:2px 9px;white-space:nowrap">{{t.tag}}</span>
+          </span>
+        </li>
+      </sc-for>
+    </ul>
+    <p style="margin:8px 0 0;font-size:12px;line-height:1.5;color:#85758A">실제 유전 예측이 아니에요. 두 분이 답한 성향 설문을 반씩 섞고, 나머지는 이 아이만의 모습으로 채웠어요.</p>
+  </section>
+
+  <a href="Main.dc.html" class="c-btn" style="position:absolute;left:18px;right:18px;bottom:30px;height:60px;font-size:23px">{{cta}}</a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { name: '하린', roll: 0 };
+  }
+  renderVals() {
+    const raw = (this.state.name || '').trim();
+    const name = raw || '하린';
+    const last = name.charCodeAt(name.length - 1);
+    const hangul = last >= 0xAC00 && last <= 0xD7A3;
+    const callName = hangul && (last - 0xAC00) % 28 !== 0 ? name + '이' : name;
+    const pool = ['하린', '서아', '지우', '도윤', '이안', '로하', '은우'];
+    const rows = [
+      { label: '활발함', mom: 78, dad: 40, kid: 72, from: 'mom' },
+      { label: '예민함', mom: 34, dad: 70, kid: 66, from: 'dad' },
+      { label: '호기심', mom: 82, dad: 55, kid: 76, from: 'mom' },
+      { label: '끈기', mom: 45, dad: 50, kid: 84, from: 'own' },
+      { label: '다정함', mom: 55, dad: 82, kid: 78, from: 'dad' }
+    ];
+    const tags = {
+      mom: { tag: '엄마 닮음', ink: '#C2672E', bg: '#FFEBDD', color: '#FFB58C' },
+      dad: { tag: '아빠 닮음', ink: '#2F79B8', bg: '#E2F1FF', color: '#86C4F7' },
+      own: { tag: '고유 특성', ink: '#FFFFFF', bg: '#FF8FAB', color: '#FF9EB7' }
+    };
+    return {
+      name: this.state.name,
+      setName: (e) => this.setState({ name: e.target.value }),
+      rollName: () => {
+        const next = (this.state.roll + 1) % pool.length;
+        this.setState({ roll: next, name: pool[next] });
+      },
+      cta: callName + ' 키우기 시작',
+      traits: rows.map((r) => {
+        const t = tags[r.from];
+        return { label: r.label, mom: r.mom, dad: r.dad, kid: r.kid, tag: t.tag, tagInk: t.ink, tagBg: t.bg, color: t.color };
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>

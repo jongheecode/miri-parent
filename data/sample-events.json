@@ -1,0 +1,157 @@
+{
+  "_설명": "데모 화면에 들어간 이벤트 데이터. 결과(능력치 변화, 기억)는 규칙 엔진이 정하고, 문장은 나중에 LLM이 아이 성향에 맞게 다시 쓴다.",
+  "chat_pc_permission": {
+    "age": 10,
+    "place": "academy",
+    "childLine": "엄마 나 오늘 학교 끝나고 민준이랑 피시방 가도 돼?",
+    "proactive": true,
+    "choices": [
+      {
+        "label": "그래, 학원 끝나고 6시까지만 놀고 와",
+        "childReply": "아싸!! 학원 끝나고 바로 가서 6시 전에 들어갈게. 엄마 최고!",
+        "memory": "6시 귀가 약속",
+        "delta": {
+          "trust": 2,
+          "autonomy": 1
+        },
+        "warmth": "high",
+        "structure": "mid"
+      },
+      {
+        "label": "안 돼. 오늘 학원 가는 날이잖아",
+        "childReply": "…알았어. 민준이는 맨날 가는데.",
+        "memory": "오늘은 안 된다고 함",
+        "delta": {
+          "trust": -1,
+          "rules": 2
+        },
+        "warmth": "low",
+        "structure": "high"
+      },
+      {
+        "label": "누구랑 가는데? 숙제는 다 했어?",
+        "childReply": "민준이랑! 숙제는 학원 끝나고 할게, 진짜로.",
+        "memory": "숙제 먼저 하기",
+        "delta": {
+          "trust": 1,
+          "rules": 1
+        },
+        "warmth": "mid",
+        "structure": "high"
+      }
+    ]
+  },
+  "teacher_lunch_fight": {
+    "from": "김선영 선생님 (4학년 2반 담임)",
+    "time": "12:10",
+    "message": "하린 어머님, 안녕하세요. 오늘 점심시간에 하린이가 도윤이와 말다툼을 하다가 서로 밀치는 일이 있었습니다. 도윤이가 넘어졌지만 다친 곳은 없습니다. 두 아이와 이야기를 나누고 화해했는데, 가정에서도 한번 이야기 나눠 주시면 감사하겠습니다.",
+    "teacherView": [
+      "말다툼 끝에 서로 밀침",
+      "도윤이가 넘어짐",
+      "다친 곳은 없음"
+    ],
+    "childView": "걔가 먼저 내 필통 던졌단 말이야. 나도 밀긴 했는데 세게는 안 했어. 넘어질 줄은 몰랐어…",
+    "replies": [
+      {
+        "label": "알려주셔서 감사합니다. 집에서 하린이와 이야기해 볼게요.",
+        "teacherReply": "네 어머님, 감사합니다. 내일 두 아이 모두 다시 살펴보겠습니다.",
+        "delta": {
+          "teacherTrust": 1
+        },
+        "bonusIfAsked": {
+          "childTrust": 1
+        }
+      },
+      {
+        "label": "도윤이가 먼저 필통을 던졌다고 하던데, 그 부분도 확인해 주실 수 있을까요?",
+        "requiresAskedChild": true,
+        "teacherReply": "네, 그 부분도 도윤이와 다시 이야기해 보겠습니다. 말씀 감사합니다.",
+        "delta": {
+          "teacherTrust": 1,
+          "childTrust": 2
+        }
+      }
+    ]
+  },
+  "coop_lunch_fight": {
+    "_설명": "두 집 공동 사건. ours x theirs 조합으로 결과가 정해진다. bond는 0~100 우정 게이지.",
+    "ours": [
+      "하린이 이야기부터 듣기",
+      "하린이가 먼저 사과하기",
+      "둘 다 혼내기"
+    ],
+    "theirs": [
+      "도윤이 이야기부터 듣기",
+      "도윤이가 먼저 사과하기"
+    ],
+    "outcomes": [
+      [
+        {
+          "title": "다음 날, 둘이 먼저 화해했어요",
+          "delta": {
+            "friendship": 2,
+            "childTrust": 1
+          },
+          "bond": 76,
+          "kidsChat": [
+            "하린아, 필통 던진 거 미안해",
+            "나도 민 거 미안. 토요일에 놀이터 갈래?"
+          ]
+        },
+        {
+          "title": "도윤이만 사과해서 조금 어색해요",
+          "delta": {
+            "childTrust": 1
+          },
+          "bond": 58
+        }
+      ],
+      [
+        {
+          "title": "하린이만 사과해서 억울해해요",
+          "delta": {
+            "friendship": 1,
+            "childTrust": -1
+          },
+          "bond": 64
+        },
+        {
+          "title": "둘 다 억지로 사과했어요",
+          "delta": {
+            "rules": 1
+          },
+          "bond": 58
+        }
+      ],
+      [
+        {
+          "title": "하린이가 서운해해요",
+          "delta": {
+            "friendship": -1,
+            "childTrust": -1
+          },
+          "bond": 48
+        },
+        {
+          "title": "두 아이가 한편이 됐어요",
+          "delta": {
+            "friendship": 2,
+            "childTrust": -1
+          },
+          "bond": 72,
+          "kidsChat": [
+            "우리 엄마도 나 혼냈어",
+            "어른들은 진짜 몰라. 내일 같이 집에 가자"
+          ]
+        }
+      ]
+    ],
+    "choiceStatsDemo": [
+      58,
+      27,
+      15
+    ],
+    "timeoutHours": 24,
+    "timeoutRule": "미응답 집은 그 집 양육 성향 좌표로 AI가 대신 고른다"
+  }
+}

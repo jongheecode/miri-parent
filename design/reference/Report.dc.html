@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>1주차 결산</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&amp;family=Gowun+Dodum&amp;family=Gaegu:wght@700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{text-decoration:none}
+.rp-scroll{scrollbar-width:none}.rp-scroll::-webkit-scrollbar{display:none}
+.c-panel{background:#FFFFFF;border-radius:26px;box-shadow:0 6px 0 #F2D5DF,0 16px 30px rgba(110,60,90,0.16);color:#5A4A5E}
+.c-btn{display:flex;align-items:center;justify-content:center;gap:6px;background:#FF8FAB;color:#FFFFFF;border:none;border-radius:999px;box-shadow:0 5px 0 #E06C8C;font-family:'Jua',sans-serif;cursor:pointer;transition:transform .08s ease,box-shadow .08s ease}
+.c-btn:active{transform:translateY(3px);box-shadow:0 2px 0 #E06C8C}
+.c-icon{width:44px;height:44px;box-sizing:border-box;border-radius:22px;background:#FFFFFF;border:none;box-shadow:0 4px 0 #EBD7E1,0 8px 16px rgba(110,60,90,0.18);display:flex;align-items:center;justify-content:center;color:#5A4A5E;cursor:pointer;padding:0}
+.c-title{font-family:'Jua',sans-serif;font-weight:400;color:#FFFFFF;text-shadow:2px 0 0 #FF7FA0,-2px 0 0 #FF7FA0,0 2px 0 #FF7FA0,0 -2px 0 #FF7FA0,2px 2px 0 #FF7FA0,-2px 2px 0 #FF7FA0,2px -2px 0 #FF7FA0,-2px -2px 0 #FF7FA0,0 5px 0 #E06C8C}
+.c-h{margin:0;font-family:'Jua',sans-serif;font-size:19px;font-weight:400;color:#EE6A8E}
+.c-btn:focus-visible,.c-icon:focus-visible,.rp-tab:focus-visible{outline:3px solid #8CC8FF;outline-offset:3px}
+@keyframes c-pop{0%{transform:scale(0.6);opacity:0}60%{transform:scale(1.08);opacity:1}100%{transform:scale(1);opacity:1}}
+@keyframes c-stamp{0%{transform:scale(1.6) rotate(-14deg);opacity:0}70%{transform:scale(0.95) rotate(-8deg);opacity:1}100%{transform:scale(1) rotate(-8deg);opacity:1}}
+.c-stamp{animation:c-stamp .45s cubic-bezier(.2,.9,.3,1.2) .2s both}
+.c-pop{animation:c-pop .35s cubic-bezier(.2,.9,.3,1.3) both}
+@media (prefers-reduced-motion:reduce){.c-stamp,.c-pop{animation:none}}
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;background:#FDE8EE;font-family:'Gowun Dodum',sans-serif;color:#5A4A5E">
+  <img src="../../assets/interiors/home.jpg" alt="" style="position:absolute;left:-46px;top:0;width:482px;height:844px;filter:blur(4px)">
+  <span style="position:absolute;left:0;top:0;width:390px;height:844px;background:rgba(255,236,242,0.62)"></span>
+
+  <div class="rp-scroll" style="position:absolute;left:0;top:0;right:0;bottom:0;overflow-y:auto">
+    <div style="padding:14px 16px 44px">
+      <a href="Main.dc.html" class="c-icon" aria-label="동네 지도로 돌아가기">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+      </a>
+
+      <h1 class="c-title" style="margin:4px 0 0;text-align:center;font-size:42px;line-height:1.15">1주차 결산</h1>
+      <p style="margin:8px 0 0;text-align:center;font-family:'Jua',sans-serif;font-size:16px;color:#7A6A7E">하린이가 10살 2개월이 됐어요</p>
+
+      <div role="tablist" aria-label="결산 보기" style="margin:16px auto 0;width:250px;display:flex;gap:4px;background:#FFFFFF;border-radius:999px;padding:4px;box-shadow:0 4px 0 #EBD7E1">
+        <button type="button" role="tab" aria-selected="{{meSel}}" class="rp-tab" onClick="{{showMe}}" style="flex:1;height:38px;border:none;border-radius:999px;background:{{meBg}};font-family:'Jua',sans-serif;font-size:17px;color:{{meInk}};cursor:pointer">나</button>
+        <button type="button" role="tab" aria-selected="{{coupleSel}}" class="rp-tab" onClick="{{showCouple}}" style="flex:1;height:38px;border:none;border-radius:999px;background:{{coupleBg}};font-family:'Jua',sans-serif;font-size:17px;color:{{coupleInk}};cursor:pointer">우리 두 사람</button>
+      </div>
+
+      <sc-if value="{{isMe}}" hint-placeholder-val="{{ true }}">
+        <section class="c-panel" style="position:relative;margin-top:24px;padding:18px 18px 18px 112px;min-height:86px">
+          <span class="c-stamp" style="position:absolute;left:18px;top:50%;margin-top:-40px;width:80px;height:80px;box-sizing:border-box;border-radius:40px;background:#FFD66B;box-shadow:0 5px 0 #E8B84A;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:'Jua',sans-serif;color:#6B4F1F;line-height:1.1">
+            <span style="font-size:13px">이번 주</span><span style="font-size:22px">칭호</span>
+          </span>
+          <div style="font-family:'Jua',sans-serif;font-size:26px;color:#EE6A8E;line-height:1.2">다정한 규칙쟁이</div>
+          <div style="margin-top:5px;font-size:14px;line-height:1.5">규칙을 정할 때 이유를 설명해 주는 일이 늘었어요.</div>
+        </section>
+      </sc-if>
+
+      <section class="c-panel" style="margin-top:20px;padding:16px 16px 12px">
+        <h2 class="c-h">{{mapTitle}}</h2>
+        <div style="margin-top:10px;position:relative;width:100%;height:190px">
+          <span style="position:absolute;left:0;top:0;width:14px;height:166px;display:flex;align-items:center;justify-content:center"><span style="transform:rotate(-90deg);font-family:'Jua',sans-serif;font-size:13px;color:#A595A9;white-space:nowrap">규칙</span></span>
+          <div style="position:absolute;left:20px;right:0;top:0;height:166px;border-radius:18px;background:#FFF6F9">
+            <span style="position:absolute;left:50%;top:8px;bottom:8px;border-left:2px dashed #F6DCE6"></span>
+            <span style="position:absolute;top:50%;left:8px;right:8px;border-top:2px dashed #F6DCE6"></span>
+            <span style="position:absolute;left:10px;top:8px;font-family:'Jua',sans-serif;font-size:12px;color:#B9AABC">권위주의형</span>
+            <span style="position:absolute;right:10px;top:8px;font-family:'Jua',sans-serif;font-size:13px;color:#EE6A8E">권위 있는 형</span>
+            <span style="position:absolute;left:10px;bottom:8px;font-family:'Jua',sans-serif;font-size:12px;color:#B9AABC">방임형</span>
+            <span style="position:absolute;right:10px;bottom:8px;font-family:'Jua',sans-serif;font-size:12px;color:#B9AABC">허용형</span>
+            <sc-if value="{{isMe}}" hint-placeholder-val="{{ true }}">
+              <svg width="{{plotW}}" height="166" viewBox="0 0 {{plotW}} 166" style="position:absolute;left:0;top:0" aria-hidden="true">
+                <line x1="{{lastX}}" y1="{{lastY}}" x2="{{nowX}}" y2="{{nowY}}" stroke="#FF8FAB" stroke-width="2.5" stroke-dasharray="5 5" stroke-linecap="round"></line>
+              </svg>
+              <span style="position:absolute;left:{{lastX}}px;top:{{lastY}}px;width:16px;height:16px;margin:-8px 0 0 -8px;box-sizing:border-box;border-radius:8px;border:2.5px dashed #D7C6D6;background:#FFFFFF"></span>
+              <span style="position:absolute;left:{{lastX}}px;top:{{lastY}}px;margin:11px 0 0 -16px;font-family:'Jua',sans-serif;font-size:12px;color:#A595A9;white-space:nowrap">지난주</span>
+              <span class="c-pop" style="position:absolute;left:{{nowX}}px;top:{{nowY}}px;width:24px;height:24px;margin:-12px 0 0 -12px;box-sizing:border-box;border-radius:12px;background:#FF8FAB;border:4px solid #FFFFFF;box-shadow:0 3px 0 #E06C8C"></span>
+              <span style="position:absolute;left:{{nowX}}px;top:{{nowY}}px;margin:-34px 0 0 -22px;font-family:'Jua',sans-serif;font-size:14px;color:#EE6A8E;white-space:nowrap">이번 주</span>
+            </sc-if>
+            <sc-if value="{{isCouple}}" hint-placeholder-val="{{ false }}">
+              <span style="position:absolute;left:{{momX}}px;top:{{momY}}px;width:24px;height:24px;margin:-12px 0 0 -12px;box-sizing:border-box;border-radius:12px;background:#FFAA7A;border:4px solid #FFFFFF;box-shadow:0 3px 0 #E88A57"></span>
+              <span style="position:absolute;left:{{momX}}px;top:{{momY}}px;margin:13px 0 0 -13px;font-family:'Jua',sans-serif;font-size:14px;color:#D9783F">엄마</span>
+              <span style="position:absolute;left:{{dadX}}px;top:{{dadY}}px;width:24px;height:24px;margin:-12px 0 0 -12px;box-sizing:border-box;border-radius:12px;background:#6EB8F5;border:4px solid #FFFFFF;box-shadow:0 3px 0 #4A97D6"></span>
+              <span style="position:absolute;left:{{dadX}}px;top:{{dadY}}px;margin:13px 0 0 -13px;font-family:'Jua',sans-serif;font-size:14px;color:#2F79B8">아빠</span>
+            </sc-if>
+          </div>
+          <span style="position:absolute;left:20px;right:0;top:170px;text-align:center;font-family:'Jua',sans-serif;font-size:13px;color:#A595A9">따뜻함</span>
+        </div>
+      </section>
+
+      <sc-if value="{{isMe}}" hint-placeholder-val="{{ true }}">
+        <section class="c-panel" style="margin-top:20px;padding:16px 16px 18px">
+          <h2 class="c-h">능력치 변화</h2>
+          <ul style="list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:12px">
+            <sc-for list="{{stats}}" as="s" hint-placeholder-count="3">
+              <li style="display:flex;align-items:center;gap:10px">
+                <span style="width:80px;flex-shrink:0;font-family:'Jua',sans-serif;font-size:15px">{{s.label}}</span>
+                <span style="flex:1;height:14px;border-radius:7px;background:#F7EEF3;overflow:hidden"><span style="display:block;width:{{s.v}}%;height:100%;border-radius:7px;background:{{s.color}}"></span></span>
+                <span style="width:24px;flex-shrink:0;text-align:right;font-family:'Jua',sans-serif;font-size:16px">{{s.v}}</span>
+                <span style="width:48px;flex-shrink:0;text-align:right;font-family:'Jua',sans-serif;font-size:14px;color:{{s.ink}}">{{s.delta}}</span>
+              </li>
+            </sc-for>
+          </ul>
+        </section>
+
+        <section class="c-panel" style="margin-top:20px;padding:16px 16px 18px">
+          <h2 class="c-h">칭찬 도장판</h2>
+          <ol style="list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px">
+            <sc-for list="{{days}}" as="d" hint-placeholder-count="7">
+              <li style="display:flex;flex-direction:column;align-items:center;gap:5px">
+                <span aria-label="{{d.aria}}" style="width:38px;height:38px;box-sizing:border-box;border-radius:19px;background:{{d.fill}};border:{{d.border}};box-shadow:{{d.shadow}};display:flex;align-items:center;justify-content:center;font-family:'Jua',sans-serif;font-size:10px;line-height:1.05;text-align:center;white-space:pre-line;color:{{d.ink}};transform:rotate({{d.tilt}}deg)">{{d.mark}}</span>
+                <span style="font-family:'Jua',sans-serif;font-size:13px;color:#A595A9">{{d.label}}</span>
+              </li>
+            </sc-for>
+          </ol>
+          <h3 style="margin:16px 0 0;font-family:'Jua',sans-serif;font-size:16px;font-weight:400">놓친 순간 2번</h3>
+          <div style="margin-top:8px;display:flex;flex-direction:column;gap:10px">
+            <div style="display:flex;gap:10px">
+              <span style="width:30px;height:30px;flex-shrink:0;border-radius:15px;background:#FFE6EA;display:flex;align-items:center;justify-content:center;font-family:'Jua',sans-serif;font-size:14px;color:#E05A6C">화</span>
+              <div><div style="font-family:'Jua',sans-serif;font-size:15px">숙제 미룰 때 “당장 해”</div><div style="margin-top:2px;font-size:13px;line-height:1.5;color:#85758A">예민한 편인 하린이에게는 이유 없는 지시가 스트레스로 쌓였어요.</div></div>
+            </div>
+            <div style="display:flex;gap:10px">
+              <span style="width:30px;height:30px;flex-shrink:0;border-radius:15px;background:#FFE6EA;display:flex;align-items:center;justify-content:center;font-family:'Jua',sans-serif;font-size:14px;color:#E05A6C">목</span>
+              <div><div style="font-family:'Jua',sans-serif;font-size:15px">친구 고민에 “응응, 그래”</div><div style="margin-top:2px;font-size:13px;line-height:1.5;color:#85758A">다정한 하린이는 엄마가 대충 들었다고 느꼈어요.</div></div>
+            </div>
+          </div>
+        </section>
+
+        <article style="position:relative;margin:32px 6px 0;background:#FFFFFF;border-radius:22px;box-shadow:0 6px 0 #CDEFE2,0 14px 26px rgba(60,120,100,0.16);padding:24px 18px 16px;transform:rotate(-1.2deg)">
+          <span style="position:absolute;left:16px;top:-15px;font-family:'Jua',sans-serif;font-size:16px;background:#7FD8BE;color:#FFFFFF;border-radius:999px;padding:3px 14px;box-shadow:0 3px 0 #5BBE9F">팁 카드 획득</span>
+          <div style="font-family:'Jua',sans-serif;font-size:21px;color:#2E8F6E">감정 먼저, 규칙은 그다음</div>
+          <p style="margin:6px 0 0;font-size:14px;line-height:1.6">아이의 감정을 먼저 말로 인정해 주면, 뒤따르는 규칙을 덜 반발하며 받아들이는 경우가 많아요.</p>
+          <p style="margin:8px 0 0;font-size:12px;color:#85758A">출처는 전문가 감수를 거쳐 넣을 예정이에요</p>
+        </article>
+      </sc-if>
+
+      <sc-if value="{{isCouple}}" hint-placeholder-val="{{ false }}">
+        <div style="margin-top:20px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+          <section class="c-panel" style="overflow:hidden;box-shadow:0 6px 0 #F7D2BC,0 14px 26px rgba(110,60,90,0.14)">
+            <div style="background:#FFAA7A;padding:8px 14px;font-family:'Jua',sans-serif;font-size:21px;color:#FFFFFF">엄마</div>
+            <div style="padding:10px 14px 14px">
+              <div style="font-family:'Jua',sans-serif;font-size:16px">먼저 들어 주는 편</div>
+              <div style="margin-top:8px;font-size:12px;color:#85758A">따뜻함 70</div>
+              <span style="display:block;margin-top:3px;height:9px;border-radius:5px;background:#F7EEF3;overflow:hidden"><span style="display:block;width:70%;height:100%;border-radius:5px;background:#FFB58C"></span></span>
+              <div style="margin-top:6px;font-size:12px;color:#85758A">규칙 64</div>
+              <span style="display:block;margin-top:3px;height:9px;border-radius:5px;background:#F7EEF3;overflow:hidden"><span style="display:block;width:64%;height:100%;border-radius:5px;background:#FFB58C"></span></span>
+            </div>
+          </section>
+          <section class="c-panel" style="overflow:hidden;box-shadow:0 6px 0 #C9E3F8,0 14px 26px rgba(110,60,90,0.14)">
+            <div style="background:#6EB8F5;padding:8px 14px;font-family:'Jua',sans-serif;font-size:21px;color:#FFFFFF">아빠</div>
+            <div style="padding:10px 14px 14px">
+              <div style="font-family:'Jua',sans-serif;font-size:16px">먼저 정해 주는 편</div>
+              <div style="margin-top:8px;font-size:12px;color:#85758A">따뜻함 38</div>
+              <span style="display:block;margin-top:3px;height:9px;border-radius:5px;background:#F7EEF3;overflow:hidden"><span style="display:block;width:38%;height:100%;border-radius:5px;background:#86C4F7"></span></span>
+              <div style="margin-top:6px;font-size:12px;color:#85758A">규칙 74</div>
+              <span style="display:block;margin-top:3px;height:9px;border-radius:5px;background:#F7EEF3;overflow:hidden"><span style="display:block;width:74%;height:100%;border-radius:5px;background:#86C4F7"></span></span>
+            </div>
+          </section>
+        </div>
+
+        <section class="c-panel" style="margin-top:20px;padding:16px 16px 16px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline">
+            <h2 class="c-h">부부 호흡</h2>
+            <span style="font-family:'Jua',sans-serif;font-size:28px;color:#5A4A5E">68<span style="font-size:15px;color:#A595A9">점</span></span>
+          </div>
+          <span style="display:block;margin-top:6px;height:14px;border-radius:7px;background:#F7EEF3;overflow:hidden"><span style="display:block;width:68%;height:100%;border-radius:7px;background:#7FD8BE"></span></span>
+          <h3 style="margin:16px 0 0;font-family:'Jua',sans-serif;font-size:16px;font-weight:400">의견이 갈린 일 2번</h3>
+          <div style="margin-top:8px;padding:10px 0;border-top:2px dashed #F6DCE6">
+            <div style="font-family:'Jua',sans-serif;font-size:15px">PC방 허락</div>
+            <div style="margin-top:4px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;font-size:13px;line-height:1.5">
+              <div><span style="font-family:'Jua',sans-serif;color:#D9783F">엄마</span> 6시까지 허락</div>
+              <div><span style="font-family:'Jua',sans-serif;color:#2F79B8">아빠</span> 숙제부터</div>
+            </div>
+            <p style="margin:8px 0 0;font-family:'Gaegu',cursive;font-weight:700;font-size:20px;line-height:1.3;color:#EE6A8E">“아빠는 안 된다는데 엄마는 된다고 했잖아”</p>
+          </div>
+          <div style="padding:10px 0 0;border-top:2px dashed #F6DCE6">
+            <div style="font-family:'Jua',sans-serif;font-size:15px">점심시간 다툼</div>
+            <div style="margin-top:4px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;font-size:13px;line-height:1.5">
+              <div><span style="font-family:'Jua',sans-serif;color:#D9783F">엄마</span> 하린이 이야기부터</div>
+              <div><span style="font-family:'Jua',sans-serif;color:#2F79B8">아빠</span> 사과부터</div>
+            </div>
+          </div>
+        </section>
+
+        <article style="position:relative;margin:32px 6px 0;background:#FFF3C7;border-radius:22px;box-shadow:0 6px 0 #F0D78A,0 14px 26px rgba(150,110,30,0.16);padding:24px 18px 18px;color:#5A4A5E">
+          <span style="position:absolute;left:16px;top:-15px;font-family:'Jua',sans-serif;font-size:16px;background:#FFD66B;color:#6B4F1F;border-radius:999px;padding:3px 14px;box-shadow:0 3px 0 #E8B84A">이번 주 함께 할 미션</span>
+          <p style="margin:0;font-family:'Jua',sans-serif;font-size:21px;line-height:1.4">아이가 친구와 다퉜을 때, 우리 집은 무엇부터 물어볼까요?</p>
+          <p style="margin:6px 0 0;font-size:13px;color:#85758A">둘이 같은 답을 정하면 부부 호흡 +5</p>
+          <button type="button" class="c-btn" onClick="{{toggleMission}}" style="margin-top:14px;width:100%;height:50px;font-size:18px;background:{{missionBg}};color:{{missionInk}};box-shadow:0 5px 0 {{missionEdge}}">{{missionLabel}}</button>
+        </article>
+      </sc-if>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { view: 'me', mission: false };
+  }
+  renderVals() {
+    const me = this.state.view === 'me';
+    const W = 306, H = 166;
+    const px = (v) => Math.round(10 + (W - 20) * v / 100);
+    const py = (v) => Math.round(10 + (H - 20) * (1 - v / 100));
+    const dayNames = ['월', '화', '수', '목', '금', '토', '일'];
+    const missed = { 1: true, 3: true };
+    const tilts = [-10, 0, 8, 0, -6, 10, -8];
+    return {
+      isMe: me,
+      isCouple: !me,
+      meSel: me ? 'true' : 'false',
+      coupleSel: me ? 'false' : 'true',
+      meBg: me ? '#FF8FAB' : 'transparent',
+      meInk: me ? '#FFFFFF' : '#85758A',
+      coupleBg: me ? 'transparent' : '#FF8FAB',
+      coupleInk: me ? '#85758A' : '#FFFFFF',
+      mapTitle: me ? '양육 성향 지도' : '두 사람의 성향 지도',
+      plotW: W,
+      lastX: px(54), lastY: py(58), nowX: px(66), nowY: py(72),
+      momX: px(70), momY: py(64), dadX: px(38), dadY: py(74),
+      stats: [
+        { label: '따뜻함', v: 62, color: '#FFB58C', delta: '그대로', ink: '#A595A9' },
+        { label: '규칙과 설명', v: 72, color: '#7FD8BE', delta: '+14', ink: '#2DB88A' },
+        { label: '하린이 신뢰', v: 68, color: '#86C4F7', delta: '+5', ink: '#2DB88A' }
+      ],
+      days: dayNames.map((d, i) => {
+        const miss = !!missed[i];
+        return {
+          label: d,
+          mark: miss ? '' : '참 잘\n했어요',
+          aria: miss ? d + '요일 놓친 순간' : d + '요일 칭찬 도장',
+          fill: miss ? '#FFFFFF' : '#FF8FAB',
+          border: miss ? '2px dashed #F3B8C6' : '3px solid #FFFFFF',
+          shadow: miss ? 'none' : '0 3px 0 #E06C8C',
+          ink: '#FFFFFF',
+          tilt: miss ? 0 : tilts[i]
+        };
+      }),
+      missionBg: this.state.mission ? '#FFFFFF' : '#FF8FAB',
+      missionInk: this.state.mission ? '#EE6A8E' : '#FFFFFF',
+      missionEdge: this.state.mission ? '#EBD7E1' : '#E06C8C',
+      missionLabel: this.state.mission ? '미션을 받았어요' : '미션 받기',
+      toggleMission: () => this.setState({ mission: !this.state.mission }),
+      showMe: () => this.setState({ view: 'me' }),
+      showCouple: () => this.setState({ view: 'couple' })
+    };
+  }
+}
+</script>
+</body>
+</html>

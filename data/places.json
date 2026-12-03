@@ -1,0 +1,301 @@
+{
+  "_설명": "지도 좌표는 지도 이미지 기준 0~1 비율(x,y,w,h). 원본 px가 필요하면 이미지 크기(768x1360)를 곱한다. interiorFrame은 390x844 화면 기준 px: 이미지 표시 크기(w,h)와 위치(l,t), 아이가 서는 바닥 위치(mx,my).",
+  "mapImage": "assets/map/town-map.png",
+  "mapImageSize": {
+    "w": 768,
+    "h": 1360
+  },
+  "coverSign": {
+    "label": "미리마트",
+    "rect": {
+      "x": 0.5262,
+      "y": 0.4277,
+      "w": 0.1468,
+      "h": 0.0237
+    },
+    "note": "원본 이미지의 실제 편의점 상표를 가리는 가상 간판"
+  },
+  "places": [
+    {
+      "id": "home",
+      "short": "집",
+      "name": "집 · 푸른마을 101동",
+      "unlockAge": 0,
+      "hotspot": {
+        "x": 0.0,
+        "y": 0.0509,
+        "w": 0.3836,
+        "h": 0.2026
+      },
+      "labelAnchor": {
+        "x": 0.1887,
+        "y": 0.1777
+      },
+      "zoomCenter": {
+        "x": 0.195,
+        "y": 0.1517
+      },
+      "interior": "assets/interiors/home.jpg",
+      "interiorFrame": {
+        "w": 603,
+        "h": 1055,
+        "l": -162,
+        "t": -211,
+        "mx": 195,
+        "my": 566
+      }
+    },
+    {
+      "id": "park",
+      "short": "놀이터",
+      "name": "놀이터",
+      "unlockAge": 0,
+      "hotspot": {
+        "x": 0.0,
+        "y": 0.5924,
+        "w": 0.5472,
+        "h": 0.1872
+      },
+      "labelAnchor": {
+        "x": 0.3124,
+        "y": 0.6493
+      },
+      "zoomCenter": {
+        "x": 0.2725,
+        "y": 0.686
+      },
+      "interior": "assets/interiors/park.jpg",
+      "interiorFrame": {
+        "w": 603,
+        "h": 1055,
+        "l": -40,
+        "t": -211,
+        "mx": 195,
+        "my": 574
+      }
+    },
+    {
+      "id": "academy",
+      "short": "학원",
+      "name": "학원 · 더높은학원",
+      "unlockAge": 5,
+      "hotspot": {
+        "x": 0.0063,
+        "y": 0.2796,
+        "w": 0.3774,
+        "h": 0.2204
+      },
+      "labelAnchor": {
+        "x": 0.2222,
+        "y": 0.3341
+      },
+      "zoomCenter": {
+        "x": 0.195,
+        "y": 0.3898
+      },
+      "interior": "assets/interiors/academy.jpg",
+      "interiorFrame": {
+        "w": 531,
+        "h": 928,
+        "l": -141,
+        "t": -84,
+        "mx": 219,
+        "my": 579
+      }
+    },
+    {
+      "id": "school",
+      "short": "학교",
+      "name": "햇살초등학교",
+      "unlockAge": 7,
+      "hotspot": {
+        "x": 0.5325,
+        "y": 0.0592,
+        "w": 0.4675,
+        "h": 0.25
+      },
+      "labelAnchor": {
+        "x": 0.8323,
+        "y": 0.1659
+      },
+      "zoomCenter": {
+        "x": 0.7652,
+        "y": 0.1836
+      },
+      "interior": "assets/interiors/school.jpg",
+      "interiorFrame": {
+        "w": 531,
+        "h": 928,
+        "l": -102,
+        "t": -82,
+        "mx": 195,
+        "my": 560
+      }
+    },
+    {
+      "id": "store",
+      "short": "편의점",
+      "name": "편의점 · 미리마트",
+      "unlockAge": 7,
+      "hotspot": {
+        "x": 0.5136,
+        "y": 0.3637,
+        "w": 0.1761,
+        "h": 0.1434
+      },
+      "labelAnchor": {
+        "x": 0.5996,
+        "y": 0.4242
+      },
+      "zoomCenter": {
+        "x": 0.6017,
+        "y": 0.436
+      },
+      "interior": "assets/interiors/store.jpg",
+      "interiorFrame": {
+        "w": 482,
+        "h": 844,
+        "l": -92,
+        "t": 0,
+        "mx": 234,
+        "my": 502
+      }
+    },
+    {
+      "id": "pc",
+      "short": "PC방",
+      "name": "PC방",
+      "unlockAge": 10,
+      "hotspot": {
+        "x": 0.6897,
+        "y": 0.4408,
+        "w": 0.1614,
+        "h": 0.1066
+      },
+      "labelAnchor": {
+        "x": 0.7673,
+        "y": 0.4443
+      },
+      "zoomCenter": {
+        "x": 0.7694,
+        "y": 0.4941
+      },
+      "interior": "assets/interiors/pc.jpg",
+      "interiorFrame": {
+        "w": 531,
+        "h": 928,
+        "l": -141,
+        "t": -48,
+        "mx": 246,
+        "my": 560
+      }
+    },
+    {
+      "id": "karaoke",
+      "short": "노래방",
+      "name": "노래방",
+      "unlockAge": 12,
+      "hotspot": {
+        "x": 0.8512,
+        "y": 0.3969,
+        "w": 0.1488,
+        "h": 0.1908
+      },
+      "labelAnchor": {
+        "x": 0.8805,
+        "y": 0.4147
+      },
+      "zoomCenter": {
+        "x": 0.9245,
+        "y": 0.4917
+      },
+      "interior": "assets/interiors/karaoke.jpg",
+      "interiorFrame": {
+        "w": 531,
+        "h": 928,
+        "l": -33,
+        "t": -62,
+        "mx": 195,
+        "my": 560
+      }
+    }
+  ],
+  "demoChildByAge": [
+    {
+      "age": 2,
+      "place": "home",
+      "pos": {
+        "x": 0.3145,
+        "y": 0.2547
+      },
+      "say": "엄마 맘마! 배고파",
+      "title": "집 · 낮잠에서 깼어요"
+    },
+    {
+      "age": 5,
+      "place": "park",
+      "pos": {
+        "x": 0.2096,
+        "y": 0.6706
+      },
+      "say": "엄마 미끄럼틀 한 번만 더 탈래!",
+      "title": "놀이터 · 엄마랑 노는 중"
+    },
+    {
+      "age": 7,
+      "place": "school",
+      "pos": {
+        "x": 0.7589,
+        "y": 0.2796
+      },
+      "say": "엄마! 나 받아쓰기 100점 맞았어",
+      "title": "학교 · 1학년 3반 수업 중"
+    },
+    {
+      "age": 10,
+      "place": "academy",
+      "pos": {
+        "x": 0.26,
+        "y": 0.4775
+      },
+      "say": "엄마! 끝나고 민준이랑 PC방 가도 돼?",
+      "title": "학원 · 수학 수업 중"
+    },
+    {
+      "age": 12,
+      "place": "academy",
+      "pos": {
+        "x": 0.26,
+        "y": 0.4775
+      },
+      "say": "엄마 주말에 친구들이랑 노래방 가도 돼?",
+      "title": "학원 · 영어 수업 중"
+    }
+  ],
+  "demoRouteAcademyToPc": [
+    {
+      "x": 0.26,
+      "y": 0.4775
+    },
+    {
+      "x": 0.3375,
+      "y": 0.5142
+    },
+    {
+      "x": 0.4298,
+      "y": 0.5438
+    },
+    {
+      "x": 0.5597,
+      "y": 0.5699
+    },
+    {
+      "x": 0.6771,
+      "y": 0.5806
+    },
+    {
+      "x": 0.761,
+      "y": 0.564
+    }
+  ]
+}

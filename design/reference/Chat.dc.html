@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>하린이와 대화</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&amp;family=Gowun+Dodum&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{text-decoration:none}
+.c-panel{background:#FFFFFF;border-radius:26px;box-shadow:0 6px 0 #F2D5DF,0 16px 30px rgba(110,60,90,0.22);color:#5A4A5E}
+.c-btn{display:flex;align-items:center;justify-content:center;gap:6px;background:#FF8FAB;color:#FFFFFF;border:none;border-radius:999px;box-shadow:0 5px 0 #E06C8C;font-family:'Jua',sans-serif;cursor:pointer;transition:transform .08s ease,box-shadow .08s ease}
+.c-btn:active{transform:translateY(3px);box-shadow:0 2px 0 #E06C8C}
+.c-btn2{display:flex;align-items:center;justify-content:center;gap:6px;background:#FFFFFF;color:#5A4A5E;border:2px solid #F6E1EA;border-radius:999px;box-shadow:0 4px 0 #EBD7E1;font-family:'Jua',sans-serif;cursor:pointer;transition:transform .08s ease,box-shadow .08s ease}
+.c-btn2:active{transform:translateY(3px);box-shadow:0 1px 0 #EBD7E1}
+.c-icon{width:44px;height:44px;box-sizing:border-box;border-radius:22px;background:#FFFFFF;border:none;box-shadow:0 4px 0 #EBD7E1,0 8px 16px rgba(110,60,90,0.18);display:flex;align-items:center;justify-content:center;color:#5A4A5E;cursor:pointer;padding:0}
+.c-chip{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,0.92);border-radius:999px;color:#5A4A5E;font-family:'Jua',sans-serif;font-size:15px;padding:6px 13px;box-shadow:0 3px 0 rgba(110,60,90,0.12)}
+.c-choice{width:100%;box-sizing:border-box;text-align:left;background:#FFF5F8;border:2px solid #FFE0EA;border-radius:18px;color:#5A4A5E;font-family:'Gowun Dodum',sans-serif;font-size:15px;line-height:1.45;padding:12px 16px;cursor:pointer;transition:background-color .12s ease,border-color .12s ease}
+.c-choice:hover,.c-choice:focus-visible{background:#FFE6EE;border-color:#FF8FAB;outline:none}
+.c-btn:focus-visible,.c-btn2:focus-visible,.c-icon:focus-visible,.c-chip:focus-visible{outline:3px solid #8CC8FF;outline-offset:3px}
+@keyframes c-pop{0%{transform:scale(0.6);opacity:0}60%{transform:scale(1.08);opacity:1}100%{transform:scale(1);opacity:1}}
+@keyframes c-blink{0%,100%{opacity:1}50%{opacity:0.35}}
+.c-pop{animation:c-pop .35s cubic-bezier(.2,.9,.3,1.3) both}
+.c-pop2{animation:c-pop .35s cubic-bezier(.2,.9,.3,1.3) .18s both}
+.c-pop3{animation:c-pop .35s cubic-bezier(.2,.9,.3,1.3) .36s both}
+.c-blink{animation:c-blink 1.2s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.c-pop,.c-pop2,.c-pop3,.c-blink{animation:none}}
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;background:#FDE8EE;font-family:'Gowun Dodum',sans-serif;color:#5A4A5E">
+  <img src="../../assets/interiors/academy.jpg" alt="하린이가 수업 중인 학원 강의실. 긴 책상과 화이트보드가 있다" style="position:absolute;left:-46px;top:0;width:482px;height:844px">
+  <span style="position:absolute;left:0;top:0;width:390px;height:844px;background:linear-gradient(180deg,rgba(255,236,242,0.35) 0%,rgba(255,236,242,0) 20%,rgba(255,236,242,0) 50%,rgba(255,228,238,0.65) 100%)"></span>
+
+  <div style="position:absolute;left:14px;right:14px;top:14px;display:flex;align-items:center;gap:8px">
+    <a href="Main.dc.html" class="c-icon" aria-label="동네 지도로 돌아가기">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+    </a>
+    <span class="c-chip">더높은학원</span>
+    <span class="c-chip">오후 1:40</span>
+    <button type="button" class="c-icon" onClick="{{openLog}}" aria-label="오늘 대화 기록 보기" style="margin-left:auto">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h9"></path></svg>
+    </button>
+  </div>
+
+  <a href="Teacher.dc.html" class="c-chip" style="position:absolute;left:14px;top:72px;font-size:14px">
+    <span style="width:8px;height:8px;border-radius:4px;background:#FF6F86"></span>담임 선생님 문자가 와 있어요
+  </a>
+
+  <sc-if value="{{stageChoose}}" hint-placeholder-val="{{ true }}">
+    <section aria-label="답 고르기" class="c-panel c-pop" style="position:absolute;left:16px;right:16px;top:248px;padding:16px 14px 16px">
+      <h2 style="margin:0 0 10px 4px;font-family:'Jua',sans-serif;font-size:19px;font-weight:400;color:#EE6A8E">어떻게 답할까요?</h2>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <sc-for list="{{choices}}" as="c" hint-placeholder-count="3">
+          <button type="button" class="c-choice" onClick="{{c.pick}}">{{c.label}}</button>
+        </sc-for>
+      </div>
+    </section>
+  </sc-if>
+
+  <sc-if value="{{stageReply}}" hint-placeholder-val="{{ false }}">
+    <div style="position:absolute;left:0;right:0;top:160px;display:flex;flex-direction:column;align-items:center;gap:8px">
+      <sc-for list="{{rewards}}" as="r" hint-placeholder-count="2">
+        <span class="{{r.cls}}" style="display:flex;align-items:center;gap:6px;background:#FFFFFF;border-radius:999px;box-shadow:0 4px 0 #EBD7E1,0 8px 16px rgba(110,60,90,0.18);padding:5px 16px;font-family:'Jua',sans-serif;font-size:18px;color:#5A4A5E"><span style="color:{{r.ink}}">{{r.delta}}</span>{{r.stat}}</span>
+      </sc-for>
+      <span class="c-pop3" style="margin-top:4px;background:#FFD66B;border-radius:14px;box-shadow:0 4px 0 #E8B84A;padding:6px 14px;font-family:'Jua',sans-serif;font-size:16px;color:#6B4F1F;transform:rotate(-2deg)">{{note}}</span>
+    </div>
+  </sc-if>
+
+  <div class="c-panel" style="position:absolute;left:14px;right:14px;top:612px;height:200px;box-sizing:border-box;padding:30px 18px 16px">
+    <span style="position:absolute;left:116px;top:-15px;font-family:'Jua',sans-serif;font-size:17px;background:{{plateBg}};color:#FFFFFF;border-radius:999px;padding:3px 16px;box-shadow:0 3px 0 {{plateEdge}}">{{speaker}}</span>
+    <sc-if value="{{stageChoose}}" hint-placeholder-val="{{ true }}">
+      <span style="position:absolute;right:16px;top:10px;font-family:'Jua',sans-serif;font-size:13px;color:#EE6A8E">먼저 말을 걸었어요</span>
+    </sc-if>
+    <p aria-live="polite" style="margin:0;font-size:17px;line-height:1.6;color:#5A4A5E">{{line}}</p>
+    <sc-if value="{{stageSaid}}" hint-placeholder-val="{{ false }}">
+      <button type="button" onClick="{{advance}}" aria-label="다음 대사 보기" style="position:absolute;left:0;top:0;width:100%;height:100%;border:none;border-radius:26px;background:transparent;cursor:pointer;padding:0">
+        <span class="c-blink" style="position:absolute;right:18px;bottom:14px;font-family:'Jua',sans-serif;font-size:14px;color:#EE6A8E">눌러서 계속</span>
+      </button>
+    </sc-if>
+    <sc-if value="{{stageReply}}" hint-placeholder-val="{{ false }}">
+      <div style="position:absolute;left:18px;right:18px;bottom:18px;display:flex;gap:8px">
+        <button type="button" class="c-btn2" onClick="{{reset}}" style="flex:1;height:46px;font-size:17px">다시 고르기</button>
+        <a href="Main.dc.html" class="c-btn" style="flex:1;height:46px;font-size:17px">동네로 돌아가기</a>
+      </div>
+    </sc-if>
+  </div>
+
+  <div aria-hidden="true" style="position:absolute;left:22px;top:518px;width:92px;height:92px;box-sizing:border-box;border-radius:30px;border:4px solid #FFFFFF;box-shadow:0 5px 0 #F2D5DF,0 10px 20px rgba(110,60,90,0.25);background:linear-gradient(160deg,#FFE3CF,#F7C3A0);display:flex;align-items:center;justify-content:center;font-family:'Jua',sans-serif;font-size:42px;color:#B86A45;opacity:{{portraitOpacity}};transition:opacity .2s ease">하</div>
+
+  <sc-if value="{{logOpen}}" hint-placeholder-val="{{ false }}">
+    <div style="position:absolute;left:0;top:0;width:390px;height:844px;background:rgba(90,74,94,0.45)">
+      <section aria-label="오늘 대화 기록" class="c-panel c-pop" style="position:absolute;left:16px;right:16px;top:110px;padding:18px 18px 20px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <h2 style="margin:0;font-family:'Jua',sans-serif;font-size:20px;font-weight:400;color:#EE6A8E">오늘 대화 기록</h2>
+          <button type="button" class="c-icon" onClick="{{closeLog}}" aria-label="닫기" style="width:38px;height:38px">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+          </button>
+        </div>
+        <ol style="list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:12px">
+          <li><div style="font-family:'Jua',sans-serif;font-size:14px;color:#EE6A8E">하린 <span style="color:#A595A9">오전 8:31</span></div><div style="margin-top:2px;font-size:15px;line-height:1.5">엄마 나 체육복 안 챙겼어ㅠㅠ</div></li>
+          <li><div style="font-family:'Jua',sans-serif;font-size:14px;color:#D9783F">엄마 <span style="color:#A595A9">오전 8:35</span></div><div style="margin-top:2px;font-size:15px;line-height:1.5">선생님께 말씀드리고 오늘은 그냥 해. 다음엔 전날 밤에 챙기자</div></li>
+          <li><div style="font-family:'Jua',sans-serif;font-size:14px;color:#EE6A8E">하린 <span style="color:#A595A9">오후 1:40</span></div><div style="margin-top:2px;font-size:15px;line-height:1.5">엄마 나 오늘 학교 끝나고 민준이랑 피시방 가도 돼?</div></li>
+        </ol>
+      </section>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { picked: -1, stage: 'choose', log: false };
+  }
+  renderVals() {
+    const options = [
+      { label: '그래, 학원 끝나고 6시까지만 놀고 와', child: '아싸!! 학원 끝나고 바로 가서 6시 전에 들어갈게. 엄마 최고!', note: '기억했어요: 6시 귀가 약속', rewards: [['+2', '신뢰', '#2DB88A'], ['+1', '자율', '#2DB88A']] },
+      { label: '안 돼. 오늘 학원 가는 날이잖아', child: '…알았어. 민준이는 맨날 가는데.', note: '기억했어요: 오늘은 안 된다고 함', rewards: [['-1', '신뢰', '#F0607A'], ['+2', '규칙', '#2DB88A']] },
+      { label: '누구랑 가는데? 숙제는 다 했어?', child: '민준이랑! 숙제는 학원 끝나고 할게, 진짜로.', note: '기억했어요: 숙제 먼저 하기', rewards: [['+1', '신뢰', '#2DB88A'], ['+1', '규칙', '#2DB88A']] }
+    ];
+    const st = this.state;
+    const cur = st.picked >= 0 ? options[st.picked] : null;
+    const choose = st.stage === 'choose';
+    const said = st.stage === 'said';
+    const reply = st.stage === 'reply';
+    return {
+      choices: options.map((o, i) => ({ label: o.label, pick: () => this.setState({ picked: i, stage: 'said' }) })),
+      stageChoose: choose,
+      stageSaid: said,
+      stageReply: reply,
+      speaker: said ? '엄마' : '하린',
+      plateBg: said ? '#FFAA7A' : '#FF8FAB',
+      plateEdge: said ? '#E88A57' : '#E06C8C',
+      portraitOpacity: said ? 0.55 : 1,
+      line: choose ? '엄마 나 오늘 학교 끝나고 민준이랑 피시방 가도 돼?' : (said ? cur.label : cur.child),
+      advance: () => { if (this.state.stage === 'said') this.setState({ stage: 'reply' }); },
+      rewards: reply ? cur.rewards.map((r, i) => ({ delta: r[0], stat: r[1], ink: r[2], cls: i === 0 ? 'c-pop' : 'c-pop2' })) : [],
+      note: cur ? cur.note : '',
+      reset: () => this.setState({ picked: -1, stage: 'choose' }),
+      logOpen: st.log,
+      openLog: () => this.setState({ log: true }),
+      closeLog: () => this.setState({ log: false })
+    };
+  }
+}
+</script>
+</body>
+</html>

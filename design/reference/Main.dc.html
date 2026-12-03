@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>홈 · 동네 지도</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&amp;family=Gowun+Dodum&amp;family=Noto+Sans+KR:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2F5D4B;text-decoration:none}a:hover{color:#234638}
+.mp-scroll{scrollbar-width:none}.mp-scroll::-webkit-scrollbar{display:none}
+.g-light{background:rgba(255,250,242,0.8);backdrop-filter:blur(16px) saturate(1.5);-webkit-backdrop-filter:blur(16px) saturate(1.5);border:1px solid rgba(255,255,255,0.6);box-shadow:0 6px 18px rgba(40,25,10,0.22)}
+.g-dark{background:rgba(255,255,255,0.95);box-shadow:0 3px 0 rgba(110,60,90,0.16),0 4px 10px rgba(110,60,90,0.18)}
+.mp-fog{position:absolute;left:-8px;top:-8px;right:-8px;bottom:-8px;border-radius:40%;background:rgba(250,240,226,0.3);backdrop-filter:blur(5px) grayscale(0.9) brightness(1.04);-webkit-backdrop-filter:blur(5px) grayscale(0.9) brightness(1.04);-webkit-mask-image:radial-gradient(ellipse at center,#000 52%,transparent 78%);mask-image:radial-gradient(ellipse at center,#000 52%,transparent 78%);animation:mp-drift 6s ease-in-out infinite alternate}
+@keyframes mp-walk{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes mp-ring{0%{transform:scale(0.6);opacity:0.9}100%{transform:scale(1.8);opacity:0}}
+@keyframes mp-drift{0%{transform:translateX(-3px)}100%{transform:translateX(3px)}}
+@keyframes mp-pop{0%{transform:translateY(6px);opacity:0}100%{transform:translateY(0);opacity:1}}
+.mp-walking{animation:mp-walk .32s ease-in-out infinite}
+.mp-ring{animation:mp-ring 1.8s ease-out infinite}
+.mp-pop{animation:mp-pop .35s ease-out}
+.g-panel{background:#FFFFFF;border-radius:26px;box-shadow:0 6px 0 #F2D5DF,0 16px 30px rgba(110,60,90,0.22);color:#5A4A5E}
+.g-btn{display:flex;align-items:center;justify-content:center;gap:6px;background:#FF8FAB;color:#FFFFFF;border:none;border-radius:999px;box-shadow:0 5px 0 #E06C8C;font-family:'Jua',sans-serif;cursor:pointer;transition:transform .08s ease,box-shadow .08s ease}
+.g-btn:active{transform:translateY(3px);box-shadow:0 2px 0 #E06C8C}
+.g-btn2{display:flex;align-items:center;justify-content:center;gap:6px;background:#FFFFFF;color:#5A4A5E;border:2px solid #F6E1EA;border-radius:999px;box-shadow:0 4px 0 #EBD7E1;font-family:'Jua',sans-serif;cursor:pointer;transition:transform .08s ease,box-shadow .08s ease}
+.g-btn2:active{transform:translateY(3px);box-shadow:0 1px 0 #EBD7E1}
+.g-icon{width:44px;height:44px;box-sizing:border-box;border-radius:22px;background:#FFFFFF;border:none;box-shadow:0 4px 0 #EBD7E1,0 8px 16px rgba(110,60,90,0.18);display:flex;align-items:center;justify-content:center;color:#5A4A5E;cursor:pointer;padding:0}
+.g-btn:focus-visible,.g-btn2:focus-visible,.g-icon:focus-visible{outline:3px solid #8CC8FF;outline-offset:3px}
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;font-family:'Gowun Dodum',sans-serif;color:#5A4A5E;background:#FDE8EE;letter-spacing:-0.2px">
+
+  <div ref="{{mapRef}}" class="mp-scroll" onPointerDown="{{mapDown}}" onPointerMove="{{mapMove}}" onPointerUp="{{mapUp}}" onPointerLeave="{{mapUp}}" style="position:absolute;left:0;top:0;width:390px;height:844px;overflow-x:{{overflowX}};overflow-y:hidden;cursor:{{mapCursor}};user-select:none;-webkit-user-select:none">
+    <div style="position:relative;width:477px;height:844px;overflow:hidden">
+      <div style="position:absolute;left:0;top:0;width:477px;height:844px;transform-origin:0 0;transition:transform .55s cubic-bezier(.4,0,.2,1);transform:{{zoomTransform}}">
+        <img src="../../assets/map/town-map.png" alt="하린이네 동네 지도: 푸른마을 아파트, 햇살초등학교와 운동장, 더높은학원, 편의점, PC방, 노래방, 놀이터" draggable="false" style="position:absolute;left:0;top:0;width:477px;height:844px;display:block;pointer-events:none">
+        <div style="position:absolute;left:251px;top:361px;width:70px;height:20px;background:#1F6B47;border-radius:2px;box-shadow:inset 0 -2px 0 rgba(0,0,0,0.18),0 1px 2px rgba(0,0,0,0.35);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#F4FFF8;letter-spacing:0.6px">미리마트</div>
+
+        <sc-if value="{{outside}}" hint-placeholder-val="{{ true }}">
+          <button type="button" onClick="{{tapHome}}" aria-label="집" style="position:absolute;left:0;top:43px;width:183px;height:171px;border:none;background:transparent;padding:0;cursor:pointer">
+            <sc-if value="{{lblHome}}" hint-placeholder-val="{{ true }}"><span style="position:absolute;left:90px;top:107px;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;pointer-events:none"><span class="g-dark" style="font-family:'Jua',sans-serif;font-size:13px;color:#5A4A5E;border-radius:12px;padding:3px 10px;white-space:nowrap">집</span><span style="width:1.5px;height:12px;background:rgba(255,255,255,0.85)"></span><span style="width:6px;height:6px;border-radius:3px;background:#FFFFFF;box-shadow:0 1px 3px rgba(0,0,0,0.5)"></span></span></sc-if>
+          </button>
+          <button type="button" onClick="{{tapPark}}" aria-label="놀이터" style="position:absolute;left:0;top:500px;width:261px;height:158px;border:none;background:transparent;padding:0;cursor:pointer">
+            <sc-if value="{{lblPark}}" hint-placeholder-val="{{ true }}"><span style="position:absolute;left:149px;top:48px;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;pointer-events:none"><span class="g-dark" style="font-family:'Jua',sans-serif;font-size:13px;color:#5A4A5E;border-radius:12px;padding:3px 10px;white-space:nowrap">놀이터</span><span style="width:1.5px;height:12px;background:rgba(255,255,255,0.85)"></span><span style="width:6px;height:6px;border-radius:3px;background:#FFFFFF;box-shadow:0 1px 3px rgba(0,0,0,0.5)"></span></span></sc-if>
+          </button>
+          <button type="button" onClick="{{tapAcademy}}" aria-label="학원" style="position:absolute;left:3px;top:236px;width:180px;height:186px;border:none;background:transparent;padding:0;cursor:pointer">
+            <sc-if value="{{lockAcademy}}" hint-placeholder-val="{{ false }}"><span class="mp-fog"></span></sc-if>
+            <sc-if value="{{lblAcademy}}" hint-placeholder-val="{{ true }}"><span style="position:absolute;left:103px;top:46px;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;pointer-events:none"><span class="g-dark" style="font-family:'Jua',sans-serif;font-size:13px;color:#5A4A5E;border-radius:12px;padding:3px 10px;white-space:nowrap">학원</span><span style="width:1.5px;height:12px;background:rgba(255,255,255,0.85)"></span><span style="width:6px;height:6px;border-radius:3px;background:#FFFFFF;box-shadow:0 1px 3px rgba(0,0,0,0.5)"></span></span></sc-if>
+            <sc-if value="{{lockAcademy}}" hint-placeholder-val="{{ false }}"><span class="g-dark" style="position:absolute;left:103px;top:93px;transform:translate(-50%,-50%);display:flex;align-items:center;gap:4px;font-family:'Jua',sans-serif;font-size:12px;color:#E0668A;border-radius:12px;padding:3px 9px;white-space:nowrap;pointer-events:none">5살부터</span></sc-if>
+          </button>
+          <button type="button" onClick="{{tapSchool}}" aria-label="학교" style="position:absolute;left:254px;top:50px;width:223px;height:211px;border:none;background:transparent;padding:0;cursor:pointer">
+            <sc-if value="{{lockSchool}}" hint-placeholder-val="{{ false }}"><span class="mp-fog"></span></sc-if>
+            <sc-if value="{{lblSchool}}" hint-placeholder-val="{{ true }}"><span style="position:absolute;left:143px;top:90px;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;pointer-events:none"><span class="g-dark" style="font-family:'Jua',sans-serif;font-size:13px;color:#5A4A5E;border-radius:12px;padding:3px 10px;white-space:nowrap">학교</span><span style="width:1.5px;height:12px;background:rgba(255,255,255,0.85)"></span><span style="width:6px;height:6px;border-radius:3px;background:#FFFFFF;box-shadow:0 1px 3px rgba(0,0,0,0.5)"></span></span></sc-if>
+            <sc-if value="{{lockSchool}}" hint-placeholder-val="{{ false }}"><span class="g-dark" style="position:absolute;left:125px;top:110px;transform:translate(-50%,-50%);display:flex;align-items:center;gap:4px;font-family:'Jua',sans-serif;font-size:12px;color:#E0668A;border-radius:12px;padding:3px 9px;white-space:nowrap;pointer-events:none">7살부터</span></sc-if>
+          </button>
+          <button type="button" onClick="{{tapStore}}" aria-label="편의점" style="position:absolute;left:245px;top:307px;width:84px;height:121px;border:none;background:transparent;padding:0;cursor:pointer">
+            <sc-if value="{{lockStore}}" hint-placeholder-val="{{ false }}"><span class="mp-fog"></span></sc-if>
+            <sc-if value="{{lblStore}}" hint-placeholder-val="{{ true }}"><span style="position:absolute;left:41px;top:51px;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;pointer-events:none"><span class="g-dark" style="font-family:'Jua',sans-serif;font-size:13px;color:#5A4A5E;border-radius:12px;padding:3px 10px;white-space:nowrap">편의점</span><span style="width:1.5px;height:12px;background:rgba(255,255,255,0.85)"></span><span style="width:6px;height:6px;border-radius:3px;background:#FFFFFF;box-shadow:0 1px 3px rgba(0,0,0,0.5)"></span></span></sc-if>
+            <sc-if value="{{lockStore}}" hint-placeholder-val="{{ false }}"><span class="g-dark" style="position:absolute;left:42px;top:84px;transform:translate(-50%,-50%);display:flex;align-items:center;gap:4px;font-family:'Jua',sans-serif;font-size:12px;color:#E0668A;border-radius:12px;padding:3px 9px;white-space:nowrap;pointer-events:none">7살부터</span></sc-if>
+          </button>
+          <button type="button" onClick="{{tapPc}}" aria-label="PC방" style="position:absolute;left:329px;top:372px;width:77px;height:90px;border:none;background:transparent;padding:0;cursor:pointer">
+            <sc-if value="{{lockPc}}" hint-placeholder-val="{{ false }}"><span class="mp-fog"></span></sc-if>
+            <sc-if value="{{lblPc}}" hint-placeholder-val="{{ true }}"><span style="position:absolute;left:37px;top:3px;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;pointer-events:none"><span class="g-dark" style="font-family:'Jua',sans-serif;font-size:13px;color:#5A4A5E;border-radius:12px;padding:3px 10px;white-space:nowrap">{{pcLabel}}</span><span style="width:1.5px;height:12px;background:rgba(255,255,255,0.85)"></span><span style="width:6px;height:6px;border-radius:3px;background:#FFFFFF;box-shadow:0 1px 3px rgba(0,0,0,0.5)"></span></span></sc-if>
+            <sc-if value="{{lockPc}}" hint-placeholder-val="{{ false }}"><span class="g-dark" style="position:absolute;left:38px;top:46px;transform:translate(-50%,-50%);display:flex;align-items:center;gap:4px;font-family:'Jua',sans-serif;font-size:12px;color:#E0668A;border-radius:12px;padding:3px 9px;white-space:nowrap;pointer-events:none">10살부터</span></sc-if>
+          </button>
+          <button type="button" onClick="{{tapKaraoke}}" aria-label="노래방" style="position:absolute;left:406px;top:335px;width:71px;height:161px;border:none;background:transparent;padding:0;cursor:pointer">
+            <sc-if value="{{lockKaraoke}}" hint-placeholder-val="{{ true }}"><span class="mp-fog"></span></sc-if>
+            <sc-if value="{{lblKaraoke}}" hint-placeholder-val="{{ false }}"><span style="position:absolute;left:14px;top:15px;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;pointer-events:none"><span class="g-dark" style="font-family:'Jua',sans-serif;font-size:13px;color:#5A4A5E;border-radius:12px;padding:3px 10px;white-space:nowrap">노래방</span><span style="width:1.5px;height:12px;background:rgba(255,255,255,0.85)"></span><span style="width:6px;height:6px;border-radius:3px;background:#FFFFFF;box-shadow:0 1px 3px rgba(0,0,0,0.5)"></span></span></sc-if>
+            <sc-if value="{{lockKaraoke}}" hint-placeholder-val="{{ true }}"><span class="g-dark" style="position:absolute;left:16px;top:80px;transform:translate(-50%,-50%);display:flex;align-items:center;gap:4px;font-family:'Jua',sans-serif;font-size:12px;color:#E0668A;border-radius:12px;padding:3px 9px;white-space:nowrap;pointer-events:none">12살</span></sc-if>
+          </button>
+
+          <sc-if value="{{arrived}}" hint-placeholder-val="{{ false }}">
+            <div class="mp-pop" style="position:absolute;left:388px;top:440px;width:34px;height:34px;box-sizing:border-box;border-radius:17px;border:2.5px solid #FFFFFF;background:linear-gradient(150deg,#D8E2EC,#A9B9CA);box-shadow:0 5px 12px rgba(20,12,4,0.45);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#344558">민</div>
+          </sc-if>
+
+          <div style="position:absolute;left:{{markerLeft}}px;top:{{markerTop}}px;width:60px;height:80px;transition:left .6s linear, top .6s linear;pointer-events:none">
+            <span style="position:absolute;left:16px;top:70px;width:28px;height:9px;border-radius:50%;background:rgba(20,12,4,0.42);filter:blur(1.5px)"></span>
+            <sc-if value="{{showRing}}" hint-placeholder-val="{{ true }}">
+              <span class="mp-ring" style="position:absolute;left:6px;top:66px;width:48px;height:16px;box-sizing:border-box;border-radius:50%;border:2px solid rgba(255,255,255,0.95)"></span>
+            </sc-if>
+            <div class="{{walkClass}}" style="position:absolute;left:7px;top:6px;width:46px;height:58px">
+              <span style="position:absolute;left:18px;top:42px;width:10px;height:10px;background:#FFFFFF;transform:rotate(45deg);box-shadow:2px 2px 4px rgba(20,12,4,0.25)"></span>
+              <span style="position:absolute;left:0;top:0;width:46px;height:46px;box-sizing:border-box;border-radius:23px;border:3px solid #FFFFFF;background:linear-gradient(150deg,#F6DDBF,#DDAF84);box-shadow:0 6px 14px rgba(20,12,4,0.45);display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700;color:#6A4223">하</span>
+            </div>
+          </div>
+
+          <sc-if value="{{showBubble}}" hint-placeholder-val="{{ true }}">
+            <div style="position:absolute;left:{{bubbleLeft}}px;top:{{bubbleBottom}}px;width:170px;transform:translateY(-100%)">
+              <div class="mp-pop" style="position:relative;box-sizing:border-box;background:#FFFFFF;border-radius:16px;box-shadow:0 4px 0 #EBD7E1,0 8px 18px rgba(110,60,90,0.24);padding:6px 10px 8px">
+                <div style="display:flex;justify-content:space-between;align-items:center">
+                  <span style="font-family:'Jua',sans-serif;font-size:14px;color:#EE6A8E">하린</span>
+                  <a href="Chat.dc.html" style="font-family:'Jua',sans-serif;font-size:13px;color:#FFFFFF;background:#FF8FAB;border-radius:999px;padding:1px 9px">답하기</a>
+                </div>
+                <div style="margin-top:3px;font-family:'Jua',sans-serif;font-size:14px;line-height:1.4;color:#5A4A5E">{{bubbleText}}</div>
+                <span style="position:absolute;left:{{tailLeft}}px;bottom:-5px;width:11px;height:11px;box-sizing:border-box;background:#FFFFFF;transform:rotate(45deg)"></span>
+              </div>
+            </div>
+          </sc-if>
+        </sc-if>
+      </div>
+    </div>
+  </div>
+
+  <div aria-hidden="{{interiorHidden}}" style="position:absolute;left:0;top:0;width:390px;height:844px;overflow:hidden;opacity:{{interiorOpacity}};transform:scale({{interiorScale}});transition:{{interiorTransition}};pointer-events:{{interiorPointer}};background:#2B2118">
+    <sc-if value="{{hasInterior}}" hint-placeholder-val="{{ true }}">
+      <img src="{{interiorSrc}}" alt="{{interiorAlt}}" draggable="false" style="position:absolute;left:{{inL}}px;top:{{inT}}px;width:{{inW}}px;height:{{inH}}px;max-width:none">
+    </sc-if>
+    <sc-if value="{{noInterior}}" hint-placeholder-val="{{ false }}">
+      <img src="../../assets/map/town-map.png" alt="" draggable="false" style="position:absolute;left:0;top:0;width:477px;height:844px;transform-origin:0 0;transform:{{interiorZoom}};filter:blur(3px) saturate(0.9) brightness(0.8)">
+      <div style="position:absolute;left:50%;top:300px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 18px;border-radius:16px;white-space:nowrap" class="g-dark">
+        <span style="font-size:13px;font-weight:700;color:#FFFFFF">{{placeShort}} 실내 사진 자리</span>
+        <span style="font-size:11px;color:rgba(255,255,255,0.78)">미드저니 실내 이미지를 넣으면 이 배경이 바뀌어요</span>
+      </div>
+    </sc-if>
+    <span style="position:absolute;left:0;top:0;width:390px;height:844px;background:linear-gradient(180deg,rgba(20,12,4,0.38) 0%,rgba(20,12,4,0) 20%,rgba(20,12,4,0) 62%,rgba(20,12,4,0.3) 100%)"></span>
+    <sc-if value="{{childHere}}" hint-placeholder-val="{{ true }}">
+      <div style="position:absolute;left:{{inMx}}px;top:{{inMy}}px;width:240px;transform:translate(-50%,-100%)">
+        <div class="mp-pop" style="display:flex;flex-direction:column;align-items:center">
+          <div style="box-sizing:border-box;max-width:220px;background:#FFFFFF;border-radius:16px;box-shadow:0 4px 0 #EBD7E1,0 8px 18px rgba(110,60,90,0.24);padding:7px 13px;font-family:'Jua',sans-serif;font-size:14px;line-height:1.4;text-align:center;color:#5A4A5E">{{insideSay}}</div>
+          <span style="margin-top:8px;width:60px;height:60px;box-sizing:border-box;border-radius:30px;border:3px solid #FFFFFF;background:linear-gradient(150deg,#F6DDBF,#DDAF84);box-shadow:0 8px 18px rgba(20,12,4,0.5);display:flex;align-items:center;justify-content:center;font-size:21px;font-weight:700;color:#6A4223">하</span>
+          <span style="margin-top:2px;width:10px;height:10px;background:#FFFFFF;transform:translateY(-8px) rotate(45deg)"></span>
+          <span style="margin-top:-2px;width:36px;height:10px;border-radius:50%;background:rgba(20,12,4,0.45);filter:blur(2px)"></span>
+        </div>
+      </div>
+    </sc-if>
+  </div>
+
+  <header style="position:absolute;left:12px;right:12px;top:14px;display:flex;align-items:center;gap:6px">
+    <div style="flex:1;min-width:0;display:flex;align-items:center;gap:8px;background:#FFFFFF;border-radius:999px;box-shadow:0 4px 0 #EBD7E1,0 8px 16px rgba(110,60,90,0.18);padding:3px 12px 3px 3px">
+      <span style="width:36px;height:36px;flex-shrink:0;box-sizing:border-box;border-radius:18px;border:none;background:linear-gradient(160deg,#FFE3CF,#F7C3A0);display:flex;align-items:center;justify-content:center;font-family:'Jua',sans-serif;font-size:17px;color:#B86A45">하</span>
+      <div style="min-width:0">
+        <div style="display:flex;align-items:center;gap:5px;font-family:'Jua',sans-serif;font-size:18px;line-height:1.1;color:#5A4A5E">하린 <span style="font-size:13px;background:#FF8FAB;color:#FFFFFF;border-radius:999px;padding:1px 8px">{{badge}}</span></div>
+        <div style="font-size:11px;color:#85758A;white-space:nowrap">{{sub}}</div>
+      </div>
+    </div>
+    <div style="font-family:'Jua',sans-serif;font-size:16px;color:#5A4A5E;background:#FFFFFF;box-shadow:0 4px 0 #EBD7E1,0 8px 16px rgba(110,60,90,0.18);border-radius:999px;padding:10px 12px;white-space:nowrap">{{timeLabel}}</div>
+    <a href="Teacher.dc.html" class="g-icon" aria-label="알림 1개, 담임 선생님 문자" style="position:relative;flex-shrink:0">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path></svg>
+      <span style="position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;box-sizing:border-box;border-radius:10px;background:#FF6F86;border:2px solid #FFFFFF;color:#FFFFFF;font-family:'Jua',sans-serif;font-size:13px;display:flex;align-items:center;justify-content:center">1</span>
+    </a>
+    <a href="Report.dc.html" class="g-icon" aria-label="1주차 결산" style="flex-shrink:0">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V12M12 20V5M19 20v-9"></path></svg>
+    </a>
+  </header>
+
+  <sc-if value="{{inside}}" hint-placeholder-val="{{ false }}">
+    <div class="mp-pop" style="position:absolute;left:12px;top:70px;display:flex;gap:8px;align-items:center">
+      <button type="button" onClick="{{exitPlace}}" class="g-btn2" style="height:40px;padding:0 12px 0 8px;font-size:16px">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>동네로
+      </button>
+      <span style="font-family:'Jua',sans-serif;font-size:17px;color:#FFFFFF;background:#FF8FAB;border-radius:999px;box-shadow:0 4px 0 #E06C8C;padding:7px 15px">{{placeFull}}</span>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{hasToast}}" hint-placeholder-val="{{ false }}">
+    <div class="mp-pop" style="position:absolute;left:50%;top:570px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;font-family:'Jua',sans-serif;font-size:16px;color:#5A4A5E;background:#FFFFFF;box-shadow:0 4px 0 #EBD7E1,0 8px 16px rgba(110,60,90,0.2);border-radius:999px;padding:8px 18px;white-space:nowrap">
+      {{toast}}
+    </div>
+  </sc-if>
+
+  <section aria-label="하린이 정보" class="g-panel" style="position:absolute;left:10px;right:10px;top:626px;bottom:16px;box-sizing:border-box;padding:12px 14px 14px;display:flex;flex-direction:column">
+    <sc-if value="{{panelNow}}" hint-placeholder-val="{{ true }}">
+      <div style="display:flex;align-items:center;gap:8px">
+        <span style="font-family:'Jua',sans-serif;font-size:13px;color:#A595A9;white-space:nowrap">데모 나이</span>
+        <div style="flex:1;display:flex;gap:3px;background:#FFF0F4;border-radius:999px;padding:3px">
+          <sc-for list="{{ageButtons}}" as="a" hint-placeholder-count="5">
+            <button type="button" onClick="{{a.pick}}" style="flex:1;height:28px;border:none;border-radius:999px;background:{{a.bg}};box-shadow:{{a.shadow}};color:{{a.ink}};font-family:'Jua',sans-serif;font-size:14px;cursor:pointer">{{a.label}}</button>
+          </sc-for>
+        </div>
+      </div>
+      <div style="margin-top:10px;display:flex;align-items:center;gap:8px"><span style="width:10px;height:10px;box-sizing:border-box;border-radius:5px;background:#FF8FAB;border:2px solid #FFE0EA"></span><span style="font-family:'Jua',sans-serif;font-size:20px;color:#5A4A5E">{{nowTitle}}</span></div>
+      <p style="margin:3px 0 0;font-size:13px;color:#85758A;line-height:1.45">{{nowText}}</p>
+      <div style="margin-top:5px;display:flex;gap:6px;font-family:'Jua',sans-serif;font-size:13px">
+        <span style="display:flex;align-items:center;gap:4px;background:#FFF5F8;border-radius:999px;padding:2px 9px;color:#7A6A7E"><span style="width:7px;height:7px;border-radius:4px;background:#FFB58C"></span>기분 좋음</span>
+        <span style="display:flex;align-items:center;gap:4px;background:#FFF5F8;border-radius:999px;padding:2px 9px;color:#7A6A7E"><span style="width:7px;height:7px;border-radius:4px;background:#FF8FAB"></span>애착 안정</span>
+        <span style="display:flex;align-items:center;gap:4px;background:#FFF5F8;border-radius:999px;padding:2px 9px;color:#7A6A7E"><span style="width:7px;height:7px;border-radius:4px;background:#7FD8BE"></span>스트레스 낮음</span>
+      </div>
+      <div style="margin-top:auto;display:flex;gap:8px">
+        <sc-if value="{{canFast}}" hint-placeholder-val="{{ true }}">
+          <button type="button" class="g-btn2" onClick="{{fastForward}}" style="flex:1;height:44px;font-size:16px">16:00으로 빨리 감기</button>
+        </sc-if>
+        <a href="Chat.dc.html" class="g-btn" style="flex:1;height:44px;font-size:18px">대화하기 <span style="min-width:20px;height:20px;box-sizing:border-box;border-radius:10px;background:#FFFFFF;color:#FF6F86;font-size:13px;display:flex;align-items:center;justify-content:center">1</span></a>
+      </div>
+    </sc-if>
+    <sc-if value="{{panelInside}}" hint-placeholder-val="{{ false }}">
+      <div class="mp-pop" style="display:flex;flex-direction:column;flex:1">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+          <span style="font-family:'Jua',sans-serif;font-size:20px;color:#5A4A5E">{{placeFull}}</span>
+          <span style="font-family:'Jua',sans-serif;font-size:13px;color:{{hereInk}};background:{{hereBg}};border:{{hereBorder}};border-radius:999px;padding:2px 10px;white-space:nowrap">{{hereLabel}}</span>
+        </div>
+        <ul style="list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:3px">
+          <sc-for list="{{entries}}" as="e" hint-placeholder-count="2">
+            <li style="font-size:13px;line-height:1.5;color:#85758A">{{e.text}}</li>
+          </sc-for>
+        </ul>
+        <div style="margin-top:auto;display:flex;gap:8px">
+          <button type="button" class="g-btn2" onClick="{{exitPlace}}" style="flex:1;height:44px;font-size:16px">동네로 나가기</button>
+          <sc-if value="{{childHere}}" hint-placeholder-val="{{ true }}">
+            <a href="Chat.dc.html" class="g-btn" style="flex:1;height:44px;font-size:17px">하린이에게 말 걸기</a>
+          </sc-if>
+        </div>
+      </div>
+    </sc-if>
+    <sc-if value="{{panelMoving}}" hint-placeholder-val="{{ false }}">
+      <div style="display:flex;align-items:center;gap:8px"><span style="width:10px;height:10px;box-sizing:border-box;border-radius:5px;background:#FFAA7A;border:2px solid #FFE8DA"></span><span style="font-family:'Jua',sans-serif;font-size:20px;color:#5A4A5E">이동 중: 학원에서 PC방으로</span></div>
+      <p style="margin:6px 0 0;font-size:13px;color:#85758A">수업 끝! 횡단보도를 건너 민준이를 만나러 가고 있어요.</p>
+    </sc-if>
+    <sc-if value="{{panelArrived}}" hint-placeholder-val="{{ false }}">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div style="display:flex;align-items:center;gap:8px"><span style="width:10px;height:10px;box-sizing:border-box;border-radius:5px;background:#FFAA7A;border:2px solid #FFE8DA"></span><span style="font-family:'Jua',sans-serif;font-size:20px;color:#5A4A5E">PC방 도착</span></div>
+        <span style="font-family:'Jua',sans-serif;font-size:13px;color:#6B4F1F;background:#FFD66B;border-radius:999px;padding:2px 10px">6시까지 약속</span>
+      </div>
+      <p style="margin:4px 0 0;font-size:13px;color:#85758A;line-height:1.45">16:05 민준이랑 게임을 시작했어요. 6시까지 들어올지는 하린이의 끈기와 엄마와의 약속에 달려 있어요.</p>
+      <div style="margin-top:auto;display:flex;gap:8px">
+        <button type="button" class="g-btn2" onClick="{{backToNow}}" style="flex:1;height:44px;font-size:16px">지금으로 돌아가기</button>
+        <a href="Chat.dc.html" class="g-btn" style="flex:1;height:44px;font-size:18px">대화하기</a>
+      </div>
+    </sc-if>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#FF8FAB","options":["#FF8FAB","#7FD8BE","#6EB8F5"]},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { age: 10, inside: null, sim: 'now', step: 0, toast: '' };
+    this.route = [[124, 403], [161, 434], [205, 459], [267, 481], [323, 490], [363, 476]];
+    this.scroll0 = 60;
+  }
+  componentWillUnmount() {
+    if (this.timer) clearInterval(this.timer);
+    if (this.toastTimer) clearTimeout(this.toastTimer);
+  }
+  renderVals() {
+    // 실내 이미지: 미드저니 이미지를 올리면 여기에 주소를 넣는다 
+    // 실내 이미지(미드저니) · w/h/l/t = 화면 안 배치, mx/my = 아이가 서는 바닥 위치
+    const interiors = {
+      home: { src: '../../assets/interiors/home.jpg', w: 603, h: 1055, l: -162, t: -211, mx: 195, my: 566 },
+      school: { src: '../../assets/interiors/school.jpg', w: 531, h: 928, l: -102, t: -82, mx: 195, my: 560 },
+      academy: { src: '../../assets/interiors/academy.jpg', w: 531, h: 928, l: -141, t: -84, mx: 219, my: 579 },
+      store: { src: '../../assets/interiors/store.jpg', w: 482, h: 844, l: -92, t: 0, mx: 234, my: 502 },
+      pc: { src: '../../assets/interiors/pc.jpg', w: 531, h: 928, l: -141, t: -48, mx: 246, my: 560 },
+      karaoke: { src: '../../assets/interiors/karaoke.jpg', w: 531, h: 928, l: -33, t: -62, mx: 195, my: 560 },
+      park: { src: '../../assets/interiors/park.jpg', w: 603, h: 1055, l: -40, t: -211, mx: 195, my: 574 }
+    };
+    const places = {
+      home: { full: '집 · 푸른마을 101동', short: '집', lock: 0, c: [93, 128] },
+      school: { full: '햇살초등학교', short: '학교', lock: 7, c: [365, 155] },
+      academy: { full: '학원 · 더높은학원', short: '학원', lock: 5, c: [93, 329] },
+      store: { full: '편의점 · 미리마트', short: '편의점', lock: 7, c: [287, 368] },
+      pc: { full: 'PC방', short: 'PC방', lock: 10, c: [367, 417] },
+      karaoke: { full: '노래방', short: '노래방', lock: 12, c: [441, 415] },
+      park: { full: '놀이터', short: '놀이터', lock: 0, c: [130, 579] }
+    };
+    const ages = {
+      2: { sub: '집에서 지내요', badge: '2살', at: 'home', pt: [150, 215], say: '엄마 맘마! 배고파', title: '집 · 낮잠에서 깼어요', text: '간식 먹을 시간이에요. 놀이터에 나가자고 조를지도 몰라요.', time: '오후 2:52' },
+      5: { sub: '유치원 다녀요', badge: '5살', at: 'park', pt: [100, 566], say: '엄마 미끄럼틀 한 번만 더 탈래!', title: '놀이터 · 엄마랑 노는 중', text: '유치원 끝나고 놀이터에 왔어요. 4시엔 학원 미술 수업이 있어요.', time: '오후 2:52' },
+      7: { sub: '초등학교 1학년', badge: '7살', at: 'school', pt: [362, 236], say: '엄마! 나 받아쓰기 100점 맞았어', title: '학교 · 1학년 3반 수업 중', text: '오늘 받아쓰기 시험이 있었어요. 1시 반에 끝나요.', time: '오후 12:40' },
+      10: { sub: '초등학교 4학년', badge: '10살', at: 'academy', pt: [124, 403], say: '엄마! 끝나고 민준이랑 PC방 가도 돼?', title: '학원 · 수학 수업 중', text: '끝나면 민준이랑 PC방에 가기로 했어요 · 18:00까지', time: '오후 2:52' },
+      12: { sub: '초등학교 6학년', badge: '12살', at: 'academy', pt: [124, 403], say: '엄마 주말에 친구들이랑 노래방 가도 돼?', title: '학원 · 영어 수업 중', text: '노래방이 열렸어요. 친구들이 주말에 같이 가자고 했대요.', time: '오후 2:52' }
+    };
+    const log10 = {
+      home: ['07:40 집을 나섰어요', '19:00 가족 저녁 예정'],
+      school: ['08:20 등교', '12:10 점심시간에 도윤이와 다툼 · 선생님 문자'],
+      academy: ['14:30~16:00 수학 수업', '오늘 단원평가가 있어요'],
+      store: ['13:45 하굣길에 젤리를 샀어요 · 1,500원'],
+      pc: ['16:00 민준이랑 오기로 했어요 · 18:00까지 약속'],
+      park: ['오늘은 아직 안 갔어요'],
+      karaoke: ['12살부터 열려요']
+    };
+    const st = this.state;
+    const cfg = ages[st.age];
+    const accent = this.props.accent ?? '#FF8FAB';
+    const inside = st.inside;
+    const s0 = this.scroll0;
+    const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+    const pt = st.sim === 'now' ? cfg.pt : this.route[st.step];
+    const here = st.sim === 'now' ? cfg.at : (st.sim === 'arrived' ? 'pc' : '');
+
+    let zoom = 'translate(0px, 0px) scale(1)';
+    let innerZoom = 'translate(0px, 0px) scale(3.4)';
+    if (inside) {
+      const c = places[inside].c;
+      zoom = 'translate(' + clamp(s0 + 195 - 2 * c[0], s0 + 390 - 954, s0) + 'px, ' + clamp(380 - 2 * c[1], -844, 0) + 'px) scale(2)';
+      innerZoom = 'translate(' + clamp(195 - 3.4 * c[0], 390 - 1622, 0) + 'px, ' + clamp(380 - 3.4 * c[1], 844 - 2870, 0) + 'px) scale(3.4)';
+    }
+    const bubbleLeft = clamp(pt[0] - 85, s0 + 8, s0 + 390 - 8 - 170);
+
+    const entriesFor = (p) => {
+      if (p === cfg.at) return [cfg.text];
+      if (p === 'karaoke' && st.age >= 12) return ['주말에 친구들이랑 가자고 했대요'];
+      if (st.age === 10) return log10[p];
+      if (p === 'home') return ['아침에 함께 집을 나섰어요'];
+      return ['오늘은 아직 기록이 없어요'];
+    };
+    const showToast = (msg) => {
+      if (this.toastTimer) clearTimeout(this.toastTimer);
+      this.setState({ toast: msg });
+      this.toastTimer = setTimeout(() => this.setState({ toast: '' }), 1800);
+    };
+    const tap = (p) => () => {
+      if (this.justDragged) { this.justDragged = false; return; }
+      if (this.state.sim !== 'now') return;
+      if (this.state.age < places[p].lock) { showToast(places[p].short + ' · ' + places[p].lock + '살부터 열려요'); return; }
+      if (this.mapEl) this.mapEl.scrollLeft = s0;
+      this.setState({ inside: p });
+    };
+    const childHere = !!inside && inside === cfg.at && st.sim === 'now';
+    const room = inside ? interiors[inside] : null;
+    const src = room ? room.src : '';
+    const vals = {
+      accent: accent,
+      mapRef: (el) => { this.mapEl = el; if (el && !this.scrolled) { el.scrollLeft = s0; this.scrolled = true; } },
+      overflowX: inside ? 'hidden' : 'auto',
+      mapCursor: inside ? 'default' : 'grab',
+      mapDown: (e) => { this.justDragged = false; if (this.state.inside || e.pointerType !== 'mouse' || !this.mapEl) return; this.drag = { x: e.clientX, sl: this.mapEl.scrollLeft, moved: false }; },
+      mapMove: (e) => { if (!this.drag || !this.mapEl) return; const dx = e.clientX - this.drag.x; if (Math.abs(dx) > 4) this.drag.moved = true; if (this.drag.moved) this.mapEl.scrollLeft = this.drag.sl - dx; },
+      mapUp: () => { if (this.drag && this.drag.moved) this.justDragged = true; this.drag = null; },
+      zoomTransform: zoom,
+      outside: !inside,
+      inside: !!inside,
+      interiorOpacity: inside ? 1 : 0,
+      interiorScale: inside ? 1 : 1.06,
+      interiorTransition: inside ? 'opacity .45s ease .3s, transform .9s cubic-bezier(.2,.7,.2,1) .3s' : 'opacity .25s ease, transform .25s ease',
+      interiorPointer: inside ? 'auto' : 'none',
+      interiorHidden: inside ? 'false' : 'true',
+      hasInterior: !!src,
+      noInterior: !src,
+      interiorSrc: src,
+      inL: room ? room.l : 0,
+      inT: room ? room.t : 0,
+      inW: room ? room.w : 390,
+      inH: room ? room.h : 844,
+      inMx: room ? room.mx : 195,
+      inMy: room ? room.my : 560,
+      interiorAlt: inside ? places[inside].full + ' 실내' : '',
+      interiorZoom: innerZoom,
+      placeShort: inside ? places[inside].short : '',
+      insideSay: cfg.say,
+      sub: cfg.sub,
+      badge: cfg.badge,
+      timeLabel: st.sim === 'now' ? cfg.time : (st.sim === 'moving' ? '오후 4:01' : '오후 4:05'),
+      markerLeft: pt[0] - 30,
+      markerTop: pt[1] - 76,
+      walkClass: st.sim === 'moving' ? 'mp-walking' : '',
+      showRing: st.sim === 'now',
+      showBubble: st.sim === 'now',
+      bubbleLeft: bubbleLeft,
+      bubbleBottom: pt[1] - 80,
+      tailLeft: pt[0] - bubbleLeft - 5,
+      bubbleText: cfg.say,
+      arrived: st.sim === 'arrived',
+      pcLabel: st.age === 10 && st.sim === 'now' ? 'PC방 · 16:00 약속' : 'PC방',
+      hasToast: st.toast !== '',
+      toast: st.toast,
+      panelNow: !inside && st.sim === 'now',
+      panelInside: !!inside,
+      panelMoving: st.sim === 'moving',
+      panelArrived: st.sim === 'arrived',
+      nowTitle: cfg.title,
+      nowText: cfg.text,
+      canFast: st.age === 10,
+      placeFull: inside ? places[inside].full : '',
+      entries: inside ? entriesFor(inside).map((t) => ({ text: t })) : [],
+      childHere: childHere,
+      hereLabel: childHere ? '하린이 여기 있어요' : '지금은 여기 없어요',
+      hereBg: childHere ? '#FF8FAB' : '#FFF0F4',
+      hereInk: childHere ? '#FFFFFF' : '#A595A9',
+      hereBorder: 'none',
+      exitPlace: () => this.setState({ inside: null }),
+      backToNow: () => { if (this.timer) clearInterval(this.timer); this.setState({ sim: 'now', step: 0, inside: null }); },
+      fastForward: () => {
+        if (this.state.sim !== 'now' || this.state.age !== 10) return;
+        this.setState({ sim: 'moving', step: 0, inside: null });
+        this.timer = setInterval(() => {
+          const next = this.state.step + 1;
+          if (next >= this.route.length - 1) { clearInterval(this.timer); this.setState({ step: this.route.length - 1, sim: 'arrived' }); }
+          else { this.setState({ step: next }); }
+        }, 650);
+      },
+      ageButtons: [2, 5, 7, 10, 12].map((a) => ({
+        label: a + '살',
+        bg: a === st.age ? '#FF8FAB' : 'transparent',
+        shadow: a === st.age ? '0 2px 0 #E06C8C' : 'none',
+        ink: a === st.age ? '#FFFFFF' : '#A595A9',
+        pick: () => { if (this.timer) clearInterval(this.timer); this.setState({ age: a, inside: null, sim: 'now', step: 0 }); }
+      }))
+    };
+    [['Home', 'home'], ['Park', 'park'], ['Academy', 'academy'], ['School', 'school'], ['Store', 'store'], ['Pc', 'pc'], ['Karaoke', 'karaoke']].forEach((k) => {
+      const locked = st.age < places[k[1]].lock;
+      vals['lock' + k[0]] = locked;
+      vals['lbl' + k[0]] = !locked && here !== k[1];
+      vals['tap' + k[0]] = tap(k[1]);
+    });
+    return vals;
+  }
+}
+</script>
+</body>
+</html>

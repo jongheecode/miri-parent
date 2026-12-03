@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>사건 발생: 담임 선생님 문자</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&amp;family=Gowun+Dodum&amp;family=Gaegu:wght@700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{text-decoration:none}
+.c-panel{background:#FFFFFF;border-radius:24px;box-shadow:0 6px 0 #F2D5DF,0 16px 30px rgba(110,60,90,0.22);color:#5A4A5E}
+.c-btn{display:flex;align-items:center;justify-content:center;gap:6px;background:#FF8FAB;color:#FFFFFF;border:none;border-radius:999px;box-shadow:0 5px 0 #E06C8C;font-family:'Jua',sans-serif;cursor:pointer;transition:transform .08s ease,box-shadow .08s ease}
+.c-btn:active{transform:translateY(3px);box-shadow:0 2px 0 #E06C8C}
+.c-btn2{display:flex;align-items:center;justify-content:center;gap:6px;background:#FFFFFF;color:#5A4A5E;border:2px solid #F6E1EA;border-radius:999px;box-shadow:0 4px 0 #EBD7E1;font-family:'Jua',sans-serif;cursor:pointer;transition:transform .08s ease,box-shadow .08s ease}
+.c-btn2:active{transform:translateY(3px);box-shadow:0 1px 0 #EBD7E1}
+.c-icon{width:44px;height:44px;box-sizing:border-box;border-radius:22px;background:#FFFFFF;border:none;box-shadow:0 4px 0 #EBD7E1,0 8px 16px rgba(110,60,90,0.18);display:flex;align-items:center;justify-content:center;color:#5A4A5E;cursor:pointer;padding:0}
+.c-chip{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,0.92);border-radius:999px;color:#5A4A5E;font-family:'Jua',sans-serif;font-size:15px;padding:6px 14px;box-shadow:0 3px 0 rgba(110,60,90,0.12)}
+.c-choice{width:100%;box-sizing:border-box;text-align:left;background:#FFF5F8;border:2px solid #FFE0EA;border-radius:18px;color:#5A4A5E;font-family:'Gowun Dodum',sans-serif;font-size:14px;line-height:1.45;padding:11px 15px;cursor:pointer;transition:background-color .12s ease,border-color .12s ease}
+.c-choice:hover,.c-choice:focus-visible{background:#FFE6EE;border-color:#FF8FAB;outline:none}
+.c-choice:disabled{cursor:not-allowed;background:#FAF7F9;border:2px dashed #E9DDE5;color:#B3A6B6}
+.c-title{font-family:'Jua',sans-serif;font-weight:400;color:#FFFFFF;text-shadow:2px 0 0 #FF7FA0,-2px 0 0 #FF7FA0,0 2px 0 #FF7FA0,0 -2px 0 #FF7FA0,2px 2px 0 #FF7FA0,-2px 2px 0 #FF7FA0,2px -2px 0 #FF7FA0,-2px -2px 0 #FF7FA0,0 4px 0 #E06C8C}
+.c-btn:focus-visible,.c-btn2:focus-visible,.c-icon:focus-visible,.tc-flip:focus-visible{outline:3px solid #8CC8FF;outline-offset:3px}
+@keyframes c-pop{0%{transform:scale(0.6);opacity:0}60%{transform:scale(1.08);opacity:1}100%{transform:scale(1);opacity:1}}
+@keyframes c-drop{0%{transform:translateY(-14px) rotate(-4deg);opacity:0}100%{transform:translateY(0) rotate(-2deg);opacity:1}}
+.c-pop{animation:c-pop .35s cubic-bezier(.2,.9,.3,1.3) both}
+.c-pop2{animation:c-pop .35s cubic-bezier(.2,.9,.3,1.3) .2s both}
+.c-drop{animation:c-drop .45s cubic-bezier(.2,.9,.3,1.2) both}
+@media (prefers-reduced-motion:reduce){.c-pop,.c-pop2,.c-drop{animation:none}.tc-card{transition:none !important}}
+</style>
+</helmet>
+<div style="width:390px;height:844px;position:relative;overflow:hidden;background:#FDE8EE;font-family:'Gowun Dodum',sans-serif;color:#5A4A5E">
+  <img src="../../assets/interiors/school.jpg" alt="하린이네 4학년 2반 교실" style="position:absolute;left:-46px;top:0;width:482px;height:844px">
+  <span style="position:absolute;left:0;top:0;width:390px;height:844px;background:rgba(255,232,240,0.38)"></span>
+
+  <a href="Main.dc.html" class="c-icon" aria-label="동네 지도로 돌아가기" style="position:absolute;left:14px;top:14px">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>
+  </a>
+
+  <div class="c-drop" style="position:absolute;left:50%;top:22px;margin-left:-104px;width:208px;height:56px;display:flex;align-items:center;justify-content:center;background:#FF7A8A;border-radius:18px;box-shadow:0 5px 0 #E05A6C;transform:rotate(-2deg)">
+    <h1 style="margin:0;font-family:'Jua',sans-serif;font-size:30px;font-weight:400;color:#FFFFFF">사건 발생!</h1>
+  </div>
+  <div style="position:absolute;left:0;right:0;top:90px;text-align:center"><span class="c-chip" style="font-size:14px;padding:4px 12px">점심시간, 4학년 2반 교실에서</span></div>
+
+  <article class="c-panel" style="position:absolute;left:16px;right:16px;top:128px;padding:13px 16px 14px">
+    <header style="display:flex;align-items:center;gap:9px">
+      <span style="width:34px;height:34px;border-radius:17px;background:#D9F3EA;display:flex;align-items:center;justify-content:center;font-family:'Jua',sans-serif;font-size:16px;color:#2E8F6E">김</span>
+      <div style="flex:1;min-width:0"><div style="font-family:'Jua',sans-serif;font-size:16px">김선영 선생님</div><div style="font-size:12px;color:#85758A">4학년 2반 담임</div></div>
+      <span style="font-size:12px;color:#85758A">오후 12:10</span>
+    </header>
+    <p style="margin:8px 0 0;font-size:13.5px;line-height:1.5">하린 어머님, 안녕하세요. 오늘 점심시간에 하린이가 도윤이와 말다툼을 하다가 서로 밀치는 일이 있었습니다. 도윤이가 넘어졌지만 다친 곳은 없습니다. 두 아이와 이야기를 나누고 화해했는데, 가정에서도 한번 이야기 나눠 주시면 감사하겠습니다.</p>
+  </article>
+
+  <h2 class="c-title" style="position:absolute;left:18px;top:352px;margin:0;font-size:21px">증언 카드</h2>
+  <div style="position:absolute;left:16px;right:16px;top:386px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+    <div class="c-panel" style="height:176px;box-sizing:border-box;padding:14px 12px 10px">
+      <span style="font-family:'Jua',sans-serif;font-size:14px;background:#D9F3EA;color:#2E8F6E;border-radius:999px;padding:3px 10px">선생님이 본 일</span>
+      <ul style="margin:12px 0 0;padding:0 0 0 16px;font-size:13px;line-height:1.75">
+        <li>말다툼 끝에 서로 밀침</li>
+        <li>도윤이가 넘어짐</li>
+        <li>다친 곳은 없음</li>
+      </ul>
+    </div>
+    <div style="height:176px;perspective:900px">
+      <div class="tc-card" style="position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.3,.8,.3,1);transform:rotateY({{cardTurn}}deg)">
+        <button type="button" class="tc-flip" onClick="{{ask}}" aria-label="하린이에게 물어보고 이야기 카드 뒤집기" style="position:absolute;left:0;top:0;width:100%;height:100%;box-sizing:border-box;backface-visibility:hidden;-webkit-backface-visibility:hidden;border:4px solid #FFFFFF;border-radius:24px;box-shadow:0 6px 0 #E06C8C,0 14px 26px rgba(110,60,90,0.25);background:linear-gradient(160deg,#FFC4D3,#FF94AE);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-family:'Jua',sans-serif;color:#FFFFFF;padding:0">
+          <span style="font-size:54px;line-height:1">?</span>
+          <span style="font-size:18px">하린이의 이야기</span>
+          <span style="font-size:13px;opacity:0.9">눌러서 물어보기</span>
+        </button>
+        <figure style="position:absolute;left:0;top:0;width:100%;height:100%;box-sizing:border-box;margin:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;transform:rotateY(180deg);border-radius:24px;box-shadow:0 6px 0 #F2D5DF,0 14px 26px rgba(110,60,90,0.22);background-color:#FFFFFF;background-image:repeating-linear-gradient(180deg,transparent 0,transparent 23px,#FFE0EA 23px,#FFE0EA 24px);padding:10px 12px;overflow:hidden">
+          <figcaption style="font-family:'Jua',sans-serif;font-size:14px;color:#EE6A8E">하린이의 이야기</figcaption>
+          <blockquote style="margin:2px 0 0;font-family:'Gaegu',cursive;font-weight:700;font-size:17px;line-height:24px;color:#5A4A5E">걔가 먼저 내 필통 던졌단 말이야. 나도 밀긴 했는데 세게는 안 했어. 넘어질 줄은 몰랐어…</blockquote>
+        </figure>
+      </div>
+    </div>
+  </div>
+
+  <section aria-label="선생님께 답장" class="c-panel" style="position:absolute;left:14px;right:14px;top:580px;bottom:18px;box-sizing:border-box;padding:16px 14px 14px">
+    <h2 style="margin:0 0 0 4px;font-family:'Jua',sans-serif;font-size:19px;font-weight:400;color:#EE6A8E">선생님께 답장 보내기</h2>
+    <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px">
+      <button type="button" class="c-choice" onClick="{{pick0}}">알려주셔서 감사합니다. 집에서 하린이와 이야기해 볼게요.</button>
+      <button type="button" class="c-choice" onClick="{{pick1}}" disabled="{{lock1}}">도윤이가 먼저 필통을 던졌다고 하던데, 그 부분도 확인해 주실 수 있을까요?</button>
+    </div>
+    <sc-if value="{{notAsked}}" hint-placeholder-val="{{ true }}">
+      <p style="margin:8px 0 0 4px;font-family:'Jua',sans-serif;font-size:13px;color:#B3A6B6">하린이 카드를 뒤집으면 두 번째 답장이 열려요</p>
+    </sc-if>
+  </section>
+
+  <sc-if value="{{replied}}" hint-placeholder-val="{{ false }}">
+    <div style="position:absolute;left:0;top:0;width:390px;height:844px;background:rgba(90,74,94,0.45)">
+      <section aria-label="사건 결과" class="c-panel c-pop" style="position:absolute;left:18px;right:18px;top:160px;padding:32px 18px 20px">
+        <span style="position:absolute;left:50%;top:-18px;transform:translateX(-50%);font-family:'Jua',sans-serif;font-size:20px;background:#FFD66B;color:#6B4F1F;border-radius:999px;padding:4px 20px;box-shadow:0 4px 0 #E8B84A;white-space:nowrap">사건 해결</span>
+        <div style="font-family:'Jua',sans-serif;font-size:14px;color:#D9783F">내가 보낸 답장</div>
+        <p style="margin:3px 0 0;font-size:14px;line-height:1.55">{{replyText}}</p>
+        <div style="margin-top:12px;font-family:'Jua',sans-serif;font-size:14px;color:#2E8F6E">김선영 선생님</div>
+        <p style="margin:3px 0 0;font-size:14px;line-height:1.55">{{teacherText}}</p>
+        <div style="margin-top:16px;display:flex;flex-wrap:wrap;gap:8px">
+          <sc-for list="{{rewards}}" as="r" hint-placeholder-count="2">
+            <span class="{{r.cls}}" style="display:flex;align-items:center;gap:6px;background:#EFFAF5;border-radius:999px;padding:4px 14px;font-family:'Jua',sans-serif;font-size:16px;color:#5A4A5E"><span style="color:#2DB88A">{{r.delta}}</span>{{r.stat}}</span>
+          </sc-for>
+        </div>
+        <sc-if value="{{hasBonus}}" hint-placeholder-val="{{ false }}">
+          <p style="margin:10px 0 0;font-family:'Jua',sans-serif;font-size:15px;color:#EE6A8E">아이 말을 먼저 들어 준 보너스</p>
+        </sc-if>
+        <div style="margin-top:18px;display:flex;gap:8px">
+          <button type="button" class="c-btn2" onClick="{{reset}}" style="flex:1;height:48px;font-size:17px">다시 해보기</button>
+          <a href="Main.dc.html" class="c-btn" style="flex:1;height:48px;font-size:17px">동네로 돌아가기</a>
+        </div>
+        <a href="Friend.dc.html" style="margin-top:14px;display:flex;align-items:center;justify-content:center;height:46px;border-radius:999px;background:#EFFAF5;font-family:'Jua',sans-serif;font-size:16px;color:#2E8F6E">도윤이네와 이어서 풀기</a>
+      </section>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { asked: false, reply: -1 };
+  }
+  renderVals() {
+    const options = [
+      { label: '알려주셔서 감사합니다. 집에서 하린이와 이야기해 볼게요.', teacher: '네 어머님, 감사합니다. 내일 두 아이 모두 다시 살펴보겠습니다.' },
+      { label: '도윤이가 먼저 필통을 던졌다고 하던데, 그 부분도 확인해 주실 수 있을까요?', teacher: '네, 그 부분도 도윤이와 다시 이야기해 보겠습니다. 말씀 감사합니다.' }
+    ];
+    const st = this.state;
+    const cur = st.reply >= 0 ? options[st.reply] : null;
+    let rewards = [];
+    if (st.reply === 0) rewards = st.asked ? [['+1', '선생님 신뢰'], ['+1', '하린이 신뢰']] : [['+1', '선생님 신뢰']];
+    if (st.reply === 1) rewards = [['+1', '선생님 신뢰'], ['+2', '하린이 신뢰']];
+    return {
+      asked: st.asked,
+      notAsked: !st.asked,
+      cardTurn: st.asked ? 180 : 0,
+      ask: () => this.setState({ asked: true }),
+      lock1: !st.asked,
+      pick0: () => this.setState({ reply: 0 }),
+      pick1: () => { if (this.state.asked) this.setState({ reply: 1 }); },
+      replied: st.reply >= 0,
+      replyText: cur ? cur.label : '',
+      teacherText: cur ? cur.teacher : '',
+      rewards: rewards.map((r, i) => ({ delta: r[0], stat: r[1], cls: i === 0 ? 'c-pop' : 'c-pop2' })),
+      hasBonus: st.asked && st.reply >= 0,
+      reset: () => this.setState({ asked: false, reply: -1 })
+    };
+  }
+}
+</script>
+</body>
+</html>
