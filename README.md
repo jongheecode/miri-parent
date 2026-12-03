@@ -13,3 +13,19 @@
 | `data/` | 지도 좌표·장소 해금, 데모 이벤트 데이터 (JSON) |
 
 기획서 원본은 Claude 문서에 계속 있다. 원본을 고치면 문서 메뉴에서 마크다운으로 다시 내보내 `docs/PRD.md`를 바꿔 준다.
+
+## 로컬 실행
+
+필요한 것: Node 22.13 이상, Java 17, Docker.
+
+```bash
+cp .env.example .env
+docker compose up -d                 # PostgreSQL
+
+cd server && ./gradlew bootRun       # http://localhost:8080/health
+./gradlew test spotlessCheck         # 테스트(Testcontainers라 Docker 필요), 린트. 포맷은 spotlessApply
+
+cd apps/mobile && npm install
+npx expo start                       # i: iOS 시뮬레이터, a: 안드로이드 에뮬레이터
+npm run typecheck && npm run lint
+```

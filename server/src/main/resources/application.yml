@@ -1,0 +1,16 @@
+spring:
+  application:
+    name: miri-server
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/miri}
+    username: ${POSTGRES_USER:miri}
+    password: ${POSTGRES_PASSWORD:miri}
+  jpa:
+    open-in-view: false
+
+management:
+  endpoints:
+    web:
+      base-path: /
+      path-mapping:
+        health: health
