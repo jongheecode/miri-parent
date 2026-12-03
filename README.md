@@ -27,5 +27,6 @@ cd server && ./gradlew bootRun       # http://localhost:8080/health
 
 cd apps/mobile && npm install
 npx expo start                       # i: iOS 시뮬레이터, a: 안드로이드 에뮬레이터
-npm run typecheck && npm run lint
+npm run typecheck && npm run lint && npm test
+# 컴포넌트 모아 보기: npx expo start --web 후 http://localhost:8081/dev
 ```
