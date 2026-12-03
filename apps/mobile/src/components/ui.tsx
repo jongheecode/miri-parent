@@ -1,5 +1,14 @@
-import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { useId, type ReactNode } from 'react';
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type StyleProp,
+  type TextStyle,
+  type ViewStyle,
+} from 'react-native';
+import Animated, { ZoomIn } from 'react-native-reanimated';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { colors, fonts } from '@/theme';
@@ -7,8 +16,20 @@ import { Icon, type IconName } from './icons';
 
 type Style = StyleProp<ViewStyle>;
 
-export function Panel({ children, style }: { children: ReactNode; style?: Style }) {
-  return <View style={[s.panel, style]}>{children}</View>;
+export function Panel({
+  children,
+  style,
+  accessibilityLabel,
+}: {
+  children: ReactNode;
+  style?: Style;
+  accessibilityLabel?: string;
+}) {
+  return (
+    <View accessibilityLabel={accessibilityLabel} style={[s.panel, style]}>
+      {children}
+    </View>
+  );
 }
 
 type ButtonProps = {
@@ -17,6 +38,8 @@ type ButtonProps = {
   height?: number;
   fontSize?: number;
   disabled?: boolean;
+  icon?: IconName;
+  textColor?: string;
   style?: Style;
 };
 
@@ -26,6 +49,8 @@ export function PrimaryButton({
   height = 48,
   fontSize = 17,
   disabled,
+  icon,
+  textColor = '#FFFFFF',
   style,
 }: ButtonProps) {
   return (
@@ -41,7 +66,8 @@ export function PrimaryButton({
         style,
       ]}
     >
-      <Text style={[s.btnText, { fontSize }]}>{label}</Text>
+      {icon && <Icon name={icon} size={18} strokeWidth={3} color={textColor} />}
+      <Text style={[s.btnText, { fontSize, color: textColor }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -52,6 +78,7 @@ export function SecondaryButton({
   height = 48,
   fontSize = 17,
   disabled,
+  icon,
   style,
 }: ButtonProps) {
   return (
@@ -67,6 +94,7 @@ export function SecondaryButton({
         style,
       ]}
     >
+      {icon && <Icon name={icon} size={18} strokeWidth={3} color={colors.ink} />}
       <Text style={[s.btn2Text, { fontSize }]}>{label}</Text>
     </Pressable>
   );
@@ -76,11 +104,15 @@ export function IconButton({
   icon,
   label,
   onPress,
+  badge,
+  size = 44,
   style,
 }: {
   icon: IconName;
   label: string;
   onPress?: () => void;
+  badge?: string;
+  size?: number;
   style?: Style;
 }) {
   return (
@@ -88,17 +120,38 @@ export function IconButton({
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      style={[s.icon, style]}
+      style={[s.icon, { width: size, height: size, borderRadius: size / 2 }, style]}
     >
-      <Icon name={icon} size={icon === 'back' ? 22 : 20} />
+      <Icon
+        name={icon}
+        size={icon === 'back' ? 22 : icon === 'close' ? 16 : 20}
+        strokeWidth={icon === 'back' ? 2.8 : icon === 'close' ? 3 : 2.5}
+      />
+      {badge && (
+        <View style={s.badge}>
+          <Text style={s.badgeText}>{badge}</Text>
+        </View>
+      )}
     </Pressable>
   );
 }
 
-export function Chip({ children, style }: { children: ReactNode; style?: Style }) {
+export function Chip({
+  children,
+  style,
+  textStyle,
+}: {
+  children: ReactNode;
+  style?: Style;
+  textStyle?: StyleProp<TextStyle>;
+}) {
   return (
     <View style={[s.chip, style]}>
-      {typeof children === 'string' ? <Text style={s.chipText}>{children}</Text> : children}
+      {typeof children === 'string' ? (
+        <Text style={[s.chipText, textStyle]}>{children}</Text>
+      ) : (
+        children
+      )}
     </View>
   );
 }
@@ -134,15 +187,127 @@ export function Choice({
 const plateTones = {
   pink: { bg: colors.pink, ink: '#FFFFFF', edge: colors.pinkEdge },
   butter: { bg: colors.butter, ink: colors.butterInk, edge: colors.butterEdge },
+  mom: { bg: colors.mom, ink: '#FFFFFF', edge: '#E88A57' },
+  mint: { bg: colors.mint, ink: '#FFFFFF', edge: '#5BBE9F' },
 };
 
 // Panel 안에 넣으면 위쪽 모서리에 걸린다
-export function Plate({ label, tone = 'pink' }: { label: string; tone?: keyof typeof plateTones }) {
+export function Plate({
+  label,
+  tone = 'pink',
+  style,
+  textStyle,
+}: {
+  label: string;
+  tone?: keyof typeof plateTones;
+  style?: Style;
+  textStyle?: StyleProp<TextStyle>;
+}) {
   const t = plateTones[tone];
   return (
-    <View style={[s.plate, { backgroundColor: t.bg, boxShadow: `0 3px 0 ${t.edge}` }]}>
-      <Text style={[s.plateText, { color: t.ink }]}>{label}</Text>
+    <View style={[s.plate, { backgroundColor: t.bg, boxShadow: `0 3px 0 ${t.edge}` }, style]}>
+      <Text style={[s.plateText, { color: t.ink }, textStyle]}>{label}</Text>
     </View>
+  );
+}
+
+// CSS linear-gradient(각도, 색들)을 SVG로. 부모 크기에 꽉 찬다
+export function Gradient({
+  colors: stops,
+  angle = 180,
+  positions,
+  style,
+}: {
+  colors: string[];
+  angle?: number;
+  positions?: number[];
+  style?: Style;
+}) {
+  const id = useId().replace(/:/g, '');
+  const rad = (angle * Math.PI) / 180;
+  const dx = Math.sin(rad) / 2;
+  const dy = -Math.cos(rad) / 2;
+  return (
+    <Svg width="100%" height="100%" style={[StyleSheet.absoluteFill, style]} pointerEvents="none">
+      <Defs>
+        <LinearGradient id={id} x1={0.5 - dx} y1={0.5 - dy} x2={0.5 + dx} y2={0.5 + dy}>
+          {stops.map((c, i) => (
+            <Stop
+              key={i}
+              offset={positions ? positions[i] : i / Math.max(1, stops.length - 1)}
+              stopColor={c}
+            />
+          ))}
+        </LinearGradient>
+      </Defs>
+      <Rect width="100%" height="100%" fill={`url(#${id})`} />
+    </Svg>
+  );
+}
+
+// 흰 글자에 분홍 외곽선과 아래 그림자 (.c-title). RN은 text-shadow를 하나만 그려서 겹쳐 그린다
+const outline = [
+  [2, 0],
+  [-2, 0],
+  [0, 2],
+  [0, -2],
+  [2, 2],
+  [-2, 2],
+  [2, -2],
+  [-2, -2],
+];
+export function OutlineTitle({
+  children,
+  size,
+  drop = 5,
+  style,
+}: {
+  children: string;
+  size: number;
+  drop?: number;
+  style?: Style;
+}) {
+  const base: TextStyle = { fontFamily: fonts.title, fontSize: size, lineHeight: size * 1.2 };
+  return (
+    <View style={style} accessibilityRole="header">
+      <Text
+        aria-hidden
+        style={[base, { color: colors.pinkEdge, transform: [{ translateY: drop }] }]}
+      >
+        {children}
+      </Text>
+      {outline.map(([x, y]) => (
+        <Text
+          key={`${x},${y}`}
+          aria-hidden
+          style={[
+            base,
+            StyleSheet.absoluteFill,
+            { color: '#FF7FA0', transform: [{ translateX: x }, { translateY: y }] },
+          ]}
+        >
+          {children}
+        </Text>
+      ))}
+      <Text style={[base, StyleSheet.absoluteFill, { color: '#FFFFFF' }]}>{children}</Text>
+    </View>
+  );
+}
+
+// 누른 것에 대한 반응으로 튀어나오는 등장 (.c-pop). 움직임 줄이기 설정이면 Reanimated가 끈다
+export function Pop({
+  children,
+  delay = 0,
+  style,
+}: {
+  children: ReactNode;
+  delay?: number;
+  style?: Style;
+}) {
+  return (
+    <Animated.View entering={ZoomIn.duration(350).delay(delay).springify()} style={style}>
+      {children}
+    </Animated.View>
   );
 }
 
@@ -182,45 +347,63 @@ export function Gauge({
 }
 
 // 지금은 이니셜. 나중에 AI 실사 얼굴 이미지로 바꾼다
+const avatarTones = {
+  child: { colors: ['#FFE3CF', '#F7C3A0'], ink: '#B86A45', edge: '#F2D5DF', angle: 160 },
+  friend: { colors: ['#D8F6EA', '#9FE0C8'], ink: '#2E8F6E', edge: '#CDEFE2', angle: 160 },
+  // 지도·실내 위 아이 핀 (사진 위라 진한 색)
+  pin: { colors: ['#F6DDBF', '#DDAF84'], ink: '#6A4223', edge: '', angle: 150 },
+  pinFriend: { colors: ['#D8E2EC', '#A9B9CA'], ink: '#344558', edge: '', angle: 150 },
+};
+
 export function ChildAvatar({
   initial,
   size = 68,
   shape = 'rounded',
   border = true,
+  borderWidth = 4,
+  tone = 'child',
+  style,
 }: {
   initial: string;
   size?: number;
   shape?: 'rounded' | 'circle';
   border?: boolean;
+  borderWidth?: number;
+  tone?: keyof typeof avatarTones;
+  style?: Style;
 }) {
+  const t = avatarTones[tone];
   const radius = shape === 'circle' ? size / 2 : Math.round(size * 0.34);
-  const bw = border ? 4 : 0;
+  const pin = tone === 'pin' || tone === 'pinFriend';
+  const shadow = !border
+    ? undefined
+    : pin
+      ? '0 6px 14px rgba(20,12,4,0.45)'
+      : `0 5px 0 ${t.edge}, 0 10px 18px rgba(110,60,90,0.2)`;
   return (
     <View
-      style={{
-        width: size,
-        height: size,
-        borderRadius: radius,
-        borderWidth: bw,
-        borderColor: '#FFFFFF',
-        overflow: 'hidden',
-        alignItems: 'center',
-        justifyContent: 'center',
-        boxShadow: border ? '0 5px 0 #F2D5DF, 0 10px 18px rgba(110,60,90,0.2)' : undefined,
-      }}
+      style={[
+        {
+          width: size,
+          height: size,
+          borderRadius: radius,
+          borderWidth: border ? borderWidth : 0,
+          borderColor: '#FFFFFF',
+          overflow: 'hidden',
+          alignItems: 'center',
+          justifyContent: 'center',
+          boxShadow: shadow,
+        },
+        style,
+      ]}
     >
-      <Svg style={StyleSheet.absoluteFill}>
-        <Defs>
-          {/* CSS linear-gradient(160deg, #FFE3CF, #F7C3A0) */}
-          <LinearGradient id="avatar" x1="0.33" y1="0" x2="0.67" y2="1">
-            <Stop offset="0" stopColor="#FFE3CF" />
-            <Stop offset="1" stopColor="#F7C3A0" />
-          </LinearGradient>
-        </Defs>
-        <Rect width="100%" height="100%" fill="url(#avatar)" />
-      </Svg>
+      <Gradient colors={t.colors} angle={t.angle} />
       <Text
-        style={{ fontFamily: fonts.title, fontSize: Math.round(size * 0.45), color: '#B86A45' }}
+        style={
+          pin
+            ? { fontSize: Math.round(size * 0.37), fontWeight: '700', color: t.ink }
+            : { fontFamily: fonts.title, fontSize: Math.round(size * 0.45), color: t.ink }
+        }
       >
         {initial}
       </Text>
@@ -270,6 +453,20 @@ const s = StyleSheet.create({
     justifyContent: 'center',
     boxShadow: `0 4px 0 ${colors.btn2Edge}, 0 8px 16px rgba(110,60,90,0.18)`,
   },
+  badge: {
+    position: 'absolute',
+    top: -6,
+    right: -6,
+    minWidth: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: '#FF6F86',
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badgeText: { fontFamily: fonts.title, fontSize: 13, color: '#FFFFFF' },
   chip: {
     flexDirection: 'row',
     alignSelf: 'flex-start',

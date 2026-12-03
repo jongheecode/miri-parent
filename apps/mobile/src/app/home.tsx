@@ -1,0 +1,836 @@
+import { Image } from 'expo-image';
+import { router } from 'expo-router';
+import React, { useEffect, useRef, useState } from 'react';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+import Animated, {
+  Easing,
+  FadeInDown,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withTiming,
+} from 'react-native-reanimated';
+
+import { STAGE_H, STAGE_W, Stage } from '@/components/screen';
+import { AnchorBottom, ChildPin, PlaceSpot } from '@/components/town-map';
+import {
+  ChildAvatar,
+  Gradient,
+  IconButton,
+  Panel,
+  PrimaryButton,
+  SecondaryButton,
+} from '@/components/ui';
+import {
+  MAP_H,
+  MAP_SCROLL0 as S0,
+  MAP_W,
+  coverSign,
+  demoAges,
+  interiorImages,
+  mapImage,
+  placeById,
+  placeEntries,
+  places,
+  routeAcademyToPc,
+  type PlaceId,
+  ZOOM,
+  clamp,
+  zoomFor,
+} from '@/data';
+import { colors, fonts } from '@/theme';
+
+// Main.dc.html: 홈 동네 지도
+const ease = Easing.bezier(0.4, 0, 0.2, 1);
+const lightShadow = '0 4px 0 #EBD7E1, 0 8px 16px rgba(110,60,90,0.18)';
+
+type Sim = 'now' | 'moving' | 'arrived';
+
+function StatusPill({ dot, text }: { dot: string; text: string }) {
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 4,
+        backgroundColor: '#FFF5F8',
+        borderRadius: 999,
+        paddingVertical: 2,
+        paddingHorizontal: 9,
+      }}
+    >
+      <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: dot }} />
+      <Text style={{ fontFamily: fonts.title, fontSize: 13, color: '#7A6A7E' }}>{text}</Text>
+    </View>
+  );
+}
+
+function TitleRow({ dot, ring, text }: { dot: string; ring: string; text: string }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <View
+        style={{
+          width: 10,
+          height: 10,
+          borderRadius: 5,
+          backgroundColor: dot,
+          borderWidth: 2,
+          borderColor: ring,
+        }}
+      />
+      <Text style={{ fontFamily: fonts.title, fontSize: 20, color: colors.ink }}>{text}</Text>
+    </View>
+  );
+}
+
+export default function Home() {
+  const [age, setAge] = useState(10);
+  const [inside, setInside] = useState<PlaceId | null>(null);
+  const [shown, setShown] = useState<PlaceId | null>(null); // 실내가 사라지는 동안에도 사진을 남긴다
+  const [sim, setSim] = useState<Sim>('now');
+  const [step, setStep] = useState(0);
+  const [toast, setToast] = useState('');
+  const mapRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const timer = useRef<ReturnType<typeof setInterval>>(undefined);
+  const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  const cfg = demoAges.find((d) => d.age === age)!;
+  const pt = sim === 'now' ? cfg.pt : routeAcademyToPc[step];
+  const here: PlaceId | '' = sim === 'now' ? cfg.at : sim === 'arrived' ? 'pc' : '';
+  const childHere = !!inside && inside === cfg.at && sim === 'now';
+
+  // 지도 확대와 실내 전환
+  const tx = useSharedValue(0);
+  const ty = useSharedValue(0);
+  const sc = useSharedValue(1);
+  const inOpacity = useSharedValue(0);
+  const inScale = useSharedValue(1.06);
+  useEffect(() => {
+    if (inside) {
+      const z = zoomFor(placeById[inside].zoom);
+      tx.value = withTiming(z.x, { duration: 550, easing: ease });
+      ty.value = withTiming(z.y, { duration: 550, easing: ease });
+      sc.value = withTiming(ZOOM, { duration: 550, easing: ease });
+      inOpacity.value = withDelay(300, withTiming(1, { duration: 450 }));
+      inScale.value = withDelay(
+        300,
+        withTiming(1, { duration: 900, easing: Easing.bezier(0.2, 0.7, 0.2, 1) }),
+      );
+    } else {
+      tx.value = withTiming(0, { duration: 550, easing: ease });
+      ty.value = withTiming(0, { duration: 550, easing: ease });
+      sc.value = withTiming(1, { duration: 550, easing: ease });
+      inOpacity.value = withTiming(0, { duration: 250 });
+      inScale.value = withTiming(1.06, { duration: 250 });
+    }
+  }, [inside, tx, ty, sc, inOpacity, inScale]);
+  const zoomStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: tx.value }, { translateY: ty.value }, { scale: sc.value }],
+  }));
+  const interiorStyle = useAnimatedStyle(() => ({
+    opacity: inOpacity.value,
+    transform: [{ scale: inScale.value }],
+  }));
+
+  useEffect(
+    () => () => {
+      clearInterval(timer.current);
+      clearTimeout(toastTimer.current);
+    },
+    [],
+  );
+
+  const showToast = (msg: string) => {
+    clearTimeout(toastTimer.current);
+    setToast(msg);
+    toastTimer.current = setTimeout(() => setToast(''), 1800);
+  };
+  const tap = (id: PlaceId) => {
+    if (sim !== 'now') return;
+    const p = placeById[id];
+    if (age < p.unlockAge) return showToast(`${p.short} · ${p.unlockAge}살부터 열려요`);
+    mapRef.current?.scrollTo({ x: S0, animated: false });
+    setShown(id);
+    setInside(id);
+  };
+  const exitPlace = () => setInside(null);
+  const pickAge = (a: number) => {
+    clearInterval(timer.current);
+    setAge(a);
+    setInside(null);
+    setSim('now');
+    setStep(0);
+  };
+  const fastForward = () => {
+    if (sim !== 'now' || age !== 10) return;
+    setSim('moving');
+    setStep(0);
+    setInside(null);
+    let s = 0;
+    clearInterval(timer.current);
+    timer.current = setInterval(() => {
+      s += 1;
+      if (s >= routeAcademyToPc.length - 1) {
+        clearInterval(timer.current);
+        setStep(routeAcademyToPc.length - 1);
+        setSim('arrived');
+      } else setStep(s);
+    }, 650);
+  };
+  const backToNow = () => pickAge(age);
+
+  const bubbleLeft = clamp(pt.x - 85, S0 + 8, S0 + STAGE_W - 8 - 170);
+  const room = shown ? placeById[shown].frame : null;
+
+  return (
+    <Stage>
+      {/* 지도: 좌우로 끌어 보기 */}
+      <ScrollView
+        ref={mapRef}
+        horizontal
+        scrollEnabled={!inside}
+        showsHorizontalScrollIndicator={false}
+        bounces={false}
+        onLayout={() => mapRef.current?.scrollTo({ x: S0, animated: false })}
+        style={{ position: 'absolute', left: 0, top: 0, width: STAGE_W, height: STAGE_H }}
+      >
+        <View style={{ width: MAP_W, height: MAP_H, overflow: 'hidden' }}>
+          <Animated.View
+            style={[{ width: MAP_W, height: MAP_H, transformOrigin: 'left top' }, zoomStyle]}
+          >
+            <Image
+              source={mapImage}
+              accessibilityLabel="하린이네 동네 지도: 푸른마을 아파트, 햇살초등학교와 운동장, 더높은학원, 편의점, PC방, 노래방, 놀이터"
+              style={{ position: 'absolute', left: 0, top: 0, width: MAP_W, height: MAP_H }}
+            />
+            {/* 이미지 속 실제 편의점 상표를 가리는 가상 간판 */}
+            <View
+              style={{
+                position: 'absolute',
+                left: coverSign.x,
+                top: coverSign.y,
+                width: coverSign.w,
+                height: coverSign.h,
+                backgroundColor: '#1F6B47',
+                borderRadius: 2,
+                boxShadow: '0 1px 2px rgba(0,0,0,0.35)',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Text
+                style={{ fontSize: 10, fontWeight: '700', color: '#F4FFF8', letterSpacing: 0.6 }}
+              >
+                {coverSign.label}
+              </Text>
+            </View>
+
+            {!inside && (
+              <>
+                {places.map((p) => (
+                  <PlaceSpot
+                    key={p.id}
+                    place={p}
+                    locked={age < p.unlockAge}
+                    showLabel={age >= p.unlockAge && here !== p.id}
+                    labelText={
+                      p.id === 'pc' && age === 10 && sim === 'now' ? 'PC방 · 16:00 약속' : p.short
+                    }
+                    onPress={() => tap(p.id)}
+                  />
+                ))}
+                {sim === 'arrived' && (
+                  <Animated.View
+                    entering={FadeInDown.duration(350)}
+                    style={{ position: 'absolute', left: 388, top: 440 }}
+                  >
+                    <ChildAvatar
+                      initial="민"
+                      size={34}
+                      shape="circle"
+                      borderWidth={2.5}
+                      tone="pinFriend"
+                    />
+                  </Animated.View>
+                )}
+                <ChildPin pt={pt} waiting={sim === 'now'} walking={sim === 'moving'} />
+                {sim === 'now' && (
+                  <View
+                    style={{
+                      position: 'absolute',
+                      left: bubbleLeft,
+                      top: pt.y - 80 - 300,
+                      width: 170,
+                      height: 300,
+                      justifyContent: 'flex-end',
+                    }}
+                    pointerEvents="box-none"
+                  >
+                    <Animated.View
+                      entering={FadeInDown.duration(350)}
+                      style={{
+                        backgroundColor: '#FFFFFF',
+                        borderRadius: 16,
+                        boxShadow: '0 4px 0 #EBD7E1, 0 8px 18px rgba(110,60,90,0.24)',
+                        paddingTop: 6,
+                        paddingHorizontal: 10,
+                        paddingBottom: 8,
+                      }}
+                    >
+                      <View
+                        style={{
+                          flexDirection: 'row',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                        }}
+                      >
+                        <Text
+                          style={{ fontFamily: fonts.title, fontSize: 14, color: colors.pinkInk }}
+                        >
+                          하린
+                        </Text>
+                        <Pressable accessibilityRole="link" onPress={() => router.push('/chat')}>
+                          <Text
+                            style={{
+                              fontFamily: fonts.title,
+                              fontSize: 13,
+                              color: '#FFFFFF',
+                              backgroundColor: colors.pink,
+                              borderRadius: 999,
+                              overflow: 'hidden',
+                              paddingVertical: 1,
+                              paddingHorizontal: 9,
+                            }}
+                          >
+                            답하기
+                          </Text>
+                        </Pressable>
+                      </View>
+                      <Text
+                        style={{
+                          marginTop: 3,
+                          fontFamily: fonts.title,
+                          fontSize: 14,
+                          lineHeight: 19.6,
+                          color: colors.ink,
+                        }}
+                      >
+                        {cfg.say}
+                      </Text>
+                      <View
+                        style={{
+                          position: 'absolute',
+                          left: pt.x - bubbleLeft - 5,
+                          bottom: -5,
+                          width: 11,
+                          height: 11,
+                          backgroundColor: '#FFFFFF',
+                          transform: [{ rotate: '45deg' }],
+                        }}
+                      />
+                    </Animated.View>
+                  </View>
+                )}
+              </>
+            )}
+          </Animated.View>
+        </View>
+      </ScrollView>
+
+      {/* 장소 실내 */}
+      <Animated.View
+        pointerEvents={inside ? 'auto' : 'none'}
+        accessibilityElementsHidden={!inside}
+        style={[
+          {
+            position: 'absolute',
+            left: 0,
+            top: 0,
+            width: STAGE_W,
+            height: STAGE_H,
+            overflow: 'hidden',
+            backgroundColor: '#2B2118',
+          },
+          interiorStyle,
+        ]}
+      >
+        {shown && room && (
+          <Image
+            source={interiorImages[shown]}
+            accessibilityLabel={`${placeById[shown].name} 실내`}
+            style={{
+              position: 'absolute',
+              left: room.l,
+              top: room.t,
+              width: room.w,
+              height: room.h,
+            }}
+          />
+        )}
+        <Gradient
+          colors={['rgba(20,12,4,0.38)', 'rgba(20,12,4,0)', 'rgba(20,12,4,0)', 'rgba(20,12,4,0.3)']}
+          positions={[0, 0.2, 0.62, 1]}
+        />
+        {childHere && room && (
+          <AnchorBottom x={room.mx} y={room.my} width={240}>
+            <Animated.View
+              entering={FadeInDown.delay(300).duration(350)}
+              style={{ alignItems: 'center' }}
+            >
+              <Text
+                style={{
+                  maxWidth: 220,
+                  backgroundColor: '#FFFFFF',
+                  borderRadius: 16,
+                  overflow: 'hidden',
+                  boxShadow: '0 4px 0 #EBD7E1, 0 8px 18px rgba(110,60,90,0.24)',
+                  paddingVertical: 7,
+                  paddingHorizontal: 13,
+                  fontFamily: fonts.title,
+                  fontSize: 14,
+                  lineHeight: 19.6,
+                  textAlign: 'center',
+                  color: colors.ink,
+                }}
+              >
+                {cfg.say}
+              </Text>
+              <ChildAvatar
+                initial="하"
+                size={60}
+                shape="circle"
+                borderWidth={3}
+                tone="pin"
+                style={{ marginTop: 8, boxShadow: '0 8px 18px rgba(20,12,4,0.5)' }}
+              />
+              <View
+                style={{
+                  marginTop: 2,
+                  width: 10,
+                  height: 10,
+                  backgroundColor: '#FFFFFF',
+                  transform: [{ translateY: -8 }, { rotate: '45deg' }],
+                }}
+              />
+              <View
+                style={{
+                  marginTop: -2,
+                  width: 36,
+                  height: 10,
+                  borderRadius: 18,
+                  backgroundColor: 'rgba(20,12,4,0.35)',
+                }}
+              />
+            </Animated.View>
+          </AnchorBottom>
+        )}
+      </Animated.View>
+
+      {/* 위쪽 머리 */}
+      <View
+        style={{
+          position: 'absolute',
+          left: 12,
+          right: 12,
+          top: 14,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 6,
+        }}
+      >
+        <View
+          style={{
+            flex: 1,
+            minWidth: 0,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 8,
+            backgroundColor: '#FFFFFF',
+            borderRadius: 999,
+            boxShadow: lightShadow,
+            paddingVertical: 3,
+            paddingLeft: 3,
+            paddingRight: 12,
+          }}
+        >
+          <ChildAvatar initial="하" size={36} shape="circle" border={false} />
+          <View style={{ minWidth: 0 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+              <Text
+                style={{ fontFamily: fonts.title, fontSize: 18, lineHeight: 20, color: colors.ink }}
+              >
+                하린
+              </Text>
+              <Text
+                style={{
+                  fontFamily: fonts.title,
+                  fontSize: 13,
+                  backgroundColor: colors.pink,
+                  color: '#FFFFFF',
+                  borderRadius: 999,
+                  overflow: 'hidden',
+                  paddingVertical: 1,
+                  paddingHorizontal: 8,
+                }}
+              >
+                {age}살
+              </Text>
+            </View>
+            <Text
+              numberOfLines={1}
+              style={{ fontFamily: fonts.body, fontSize: 11, color: colors.ink2 }}
+            >
+              {cfg.sub}
+            </Text>
+          </View>
+        </View>
+        <Text
+          style={{
+            fontFamily: fonts.title,
+            fontSize: 16,
+            color: colors.ink,
+            backgroundColor: '#FFFFFF',
+            boxShadow: lightShadow,
+            borderRadius: 999,
+            overflow: 'hidden',
+            paddingVertical: 10,
+            paddingHorizontal: 12,
+          }}
+        >
+          {sim === 'now' ? cfg.time : sim === 'moving' ? '오후 4:01' : '오후 4:05'}
+        </Text>
+        <IconButton
+          icon="bell"
+          label="알림 1개, 담임 선생님 문자"
+          badge="1"
+          onPress={() => router.push('/teacher')}
+        />
+        <IconButton icon="report" label="1주차 결산" onPress={() => router.push('/report')} />
+      </View>
+
+      {inside && (
+        <Animated.View
+          entering={FadeInDown.duration(350)}
+          style={{
+            position: 'absolute',
+            left: 12,
+            top: 70,
+            flexDirection: 'row',
+            gap: 8,
+            alignItems: 'center',
+          }}
+        >
+          <SecondaryButton
+            label="동네로"
+            icon="back"
+            height={40}
+            fontSize={16}
+            onPress={exitPlace}
+            style={{ paddingLeft: 8, paddingRight: 12, gap: 2 }}
+          />
+          <Text
+            style={{
+              fontFamily: fonts.title,
+              fontSize: 17,
+              color: '#FFFFFF',
+              backgroundColor: colors.pink,
+              borderRadius: 999,
+              overflow: 'hidden',
+              boxShadow: `0 4px 0 ${colors.pinkEdge}`,
+              paddingVertical: 7,
+              paddingHorizontal: 15,
+            }}
+          >
+            {placeById[inside].name}
+          </Text>
+        </Animated.View>
+      )}
+
+      {toast !== '' && (
+        <View
+          pointerEvents="none"
+          style={{ position: 'absolute', left: 0, right: 0, top: 570, alignItems: 'center' }}
+        >
+          <Animated.Text
+            entering={FadeInDown.duration(350)}
+            accessibilityLiveRegion="polite"
+            style={{
+              fontFamily: fonts.title,
+              fontSize: 16,
+              color: colors.ink,
+              backgroundColor: '#FFFFFF',
+              boxShadow: '0 4px 0 #EBD7E1, 0 8px 16px rgba(110,60,90,0.2)',
+              borderRadius: 999,
+              overflow: 'hidden',
+              paddingVertical: 8,
+              paddingHorizontal: 18,
+            }}
+          >
+            {toast}
+          </Animated.Text>
+        </View>
+      )}
+
+      {/* 아래 정보 패널 */}
+      <Panel
+        accessibilityLabel="하린이 정보"
+        style={{
+          position: 'absolute',
+          left: 10,
+          right: 10,
+          top: 626,
+          bottom: 16,
+          paddingTop: 12,
+          paddingHorizontal: 14,
+          paddingBottom: 14,
+          boxShadow: `0 6px 0 ${colors.panelEdge}, 0 16px 30px rgba(110,60,90,0.22)`,
+        }}
+      >
+        {!inside && sim === 'now' && (
+          <>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Text style={{ fontFamily: fonts.title, fontSize: 13, color: colors.ink3 }}>
+                데모 나이
+              </Text>
+              <View
+                style={{
+                  flex: 1,
+                  flexDirection: 'row',
+                  gap: 3,
+                  backgroundColor: '#FFF0F4',
+                  borderRadius: 999,
+                  padding: 3,
+                }}
+              >
+                {demoAges.map((d) => {
+                  const on = d.age === age;
+                  return (
+                    <Pressable
+                      key={d.age}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: on }}
+                      onPress={() => pickAge(d.age)}
+                      style={{
+                        flex: 1,
+                        height: 28,
+                        borderRadius: 999,
+                        backgroundColor: on ? colors.pink : 'transparent',
+                        boxShadow: on ? `0 2px 0 ${colors.pinkEdge}` : undefined,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <Text
+                        style={{
+                          fontFamily: fonts.title,
+                          fontSize: 14,
+                          color: on ? '#FFFFFF' : colors.ink3,
+                        }}
+                      >
+                        {d.age}살
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+            <View style={{ marginTop: 10 }}>
+              <TitleRow dot={colors.pink} ring="#FFE0EA" text={cfg.title} />
+            </View>
+            <Text
+              style={{
+                marginTop: 3,
+                fontFamily: fonts.body,
+                fontSize: 13,
+                lineHeight: 18.85,
+                color: colors.ink2,
+              }}
+            >
+              {cfg.text}
+            </Text>
+            <View style={{ marginTop: 5, flexDirection: 'row', gap: 6 }}>
+              <StatusPill dot="#FFB58C" text="기분 좋음" />
+              <StatusPill dot={colors.pink} text="애착 안정" />
+              <StatusPill dot={colors.mint} text="스트레스 낮음" />
+            </View>
+            <View style={{ marginTop: 'auto', flexDirection: 'row', gap: 8 }}>
+              {age === 10 && (
+                <SecondaryButton
+                  label="16:00으로 빨리 감기"
+                  height={44}
+                  fontSize={16}
+                  onPress={fastForward}
+                  style={{ flex: 1 }}
+                />
+              )}
+              <Pressable
+                accessibilityRole="link"
+                onPress={() => router.push('/chat')}
+                style={({ pressed }) => [
+                  {
+                    flex: 1,
+                    height: 44,
+                    borderRadius: 999,
+                    backgroundColor: colors.pink,
+                    boxShadow: `0 ${pressed ? 2 : 5}px 0 ${colors.pinkEdge}`,
+                    transform: [{ translateY: pressed ? 3 : 0 }],
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 6,
+                  },
+                ]}
+              >
+                <Text style={{ fontFamily: fonts.title, fontSize: 18, color: '#FFFFFF' }}>
+                  대화하기
+                </Text>
+                <View
+                  style={{
+                    minWidth: 20,
+                    height: 20,
+                    borderRadius: 10,
+                    backgroundColor: '#FFFFFF',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Text style={{ fontFamily: fonts.title, fontSize: 13, color: '#FF6F86' }}>1</Text>
+                </View>
+              </Pressable>
+            </View>
+          </>
+        )}
+
+        {inside && (
+          <Animated.View entering={FadeInDown.duration(350)} style={{ flex: 1 }}>
+            <View
+              style={{
+                flexDirection: 'row',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: 8,
+              }}
+            >
+              <Text style={{ fontFamily: fonts.title, fontSize: 20, color: colors.ink }}>
+                {placeById[inside].name}
+              </Text>
+              <Text
+                style={{
+                  fontFamily: fonts.title,
+                  fontSize: 13,
+                  color: childHere ? '#FFFFFF' : colors.ink3,
+                  backgroundColor: childHere ? colors.pink : '#FFF0F4',
+                  borderRadius: 999,
+                  overflow: 'hidden',
+                  paddingVertical: 2,
+                  paddingHorizontal: 10,
+                }}
+              >
+                {childHere ? '하린이 여기 있어요' : '지금은 여기 없어요'}
+              </Text>
+            </View>
+            <View style={{ marginTop: 8, gap: 3 }}>
+              {placeEntries(inside, cfg).map((t) => (
+                <Text
+                  key={t}
+                  style={{
+                    fontFamily: fonts.body,
+                    fontSize: 13,
+                    lineHeight: 19.5,
+                    color: colors.ink2,
+                  }}
+                >
+                  {t}
+                </Text>
+              ))}
+            </View>
+            <View style={{ marginTop: 'auto', flexDirection: 'row', gap: 8 }}>
+              <SecondaryButton
+                label="동네로 나가기"
+                height={44}
+                fontSize={16}
+                onPress={exitPlace}
+                style={{ flex: 1 }}
+              />
+              {childHere && (
+                <PrimaryButton
+                  label="하린이에게 말 걸기"
+                  height={44}
+                  onPress={() => router.push('/chat')}
+                  style={{ flex: 1 }}
+                />
+              )}
+            </View>
+          </Animated.View>
+        )}
+
+        {sim === 'moving' && (
+          <>
+            <TitleRow dot={colors.mom} ring="#FFE8DA" text="이동 중: 학원에서 PC방으로" />
+            <Text
+              style={{ marginTop: 6, fontFamily: fonts.body, fontSize: 13, color: colors.ink2 }}
+            >
+              수업 끝! 횡단보도를 건너 민준이를 만나러 가고 있어요.
+            </Text>
+          </>
+        )}
+
+        {sim === 'arrived' && (
+          <>
+            <View
+              style={{
+                flexDirection: 'row',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+              }}
+            >
+              <TitleRow dot={colors.mom} ring="#FFE8DA" text="PC방 도착" />
+              <Text
+                style={{
+                  fontFamily: fonts.title,
+                  fontSize: 13,
+                  color: colors.butterInk,
+                  backgroundColor: colors.butter,
+                  borderRadius: 999,
+                  overflow: 'hidden',
+                  paddingVertical: 2,
+                  paddingHorizontal: 10,
+                }}
+              >
+                6시까지 약속
+              </Text>
+            </View>
+            <Text
+              style={{
+                marginTop: 4,
+                fontFamily: fonts.body,
+                fontSize: 13,
+                lineHeight: 18.85,
+                color: colors.ink2,
+              }}
+            >
+              16:05 민준이랑 게임을 시작했어요. 6시까지 들어올지는 하린이의 끈기와 엄마와의 약속에
+              달려 있어요.
+            </Text>
+            <View style={{ marginTop: 'auto', flexDirection: 'row', gap: 8 }}>
+              <SecondaryButton
+                label="지금으로 돌아가기"
+                height={44}
+                fontSize={16}
+                onPress={backToNow}
+                style={{ flex: 1 }}
+              />
+              <PrimaryButton
+                label="대화하기"
+                height={44}
+                fontSize={18}
+                onPress={() => router.push('/chat')}
+                style={{ flex: 1 }}
+              />
+            </View>
+          </>
+        )}
+      </Panel>
+    </Stage>
+  );
+}
