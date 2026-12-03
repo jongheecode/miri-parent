@@ -1,0 +1,154 @@
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { beforeEach, describe, expect, jest, test } from '@jest/globals';
+import { router } from 'expo-router';
+
+import { api, type ChildView } from '@/api';
+import Birth from '@/app/birth';
+import Chat from '@/app/chat';
+import Survey from '@/app/survey';
+import { toRealChild } from '@/components/home-screen';
+import { surveyItems } from '@/survey';
+
+jest.mock('expo-router', () => ({
+  router: { push: jest.fn(), replace: jest.fn(), dismissTo: jest.fn(), back: jest.fn() },
+}));
+jest.mock(
+  'react-native-safe-area-context',
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  () => require('react-native-safe-area-context/jest/mock').default,
+);
+jest.mock('@/api', () => ({
+  ...(jest.requireActual('@/api') as object),
+  api: {
+    me: jest.fn(),
+    survey: jest.fn(),
+    createFamily: jest.fn(),
+    birthPreview: jest.fn(),
+    createChild: jest.fn(),
+    child: jest.fn(),
+    answer: jest.fn(),
+  },
+}));
+const mocked = api as unknown as Record<string, jest.Mock<(...a: unknown[]) => Promise<unknown>>>;
+
+const child: ChildView = {
+  id: 1,
+  name: '하린',
+  ageYears: 0,
+  stage: 'INFANT',
+  daysOld: 0,
+  temperament: { ACTIVITY: 50, SENSITIVITY: 50, CURIOSITY: 50, PERSISTENCE: 50, KINDNESS: 50 },
+  source: {
+    ACTIVITY: 'PARENT1',
+    SENSITIVITY: 'OWN',
+    CURIOSITY: 'OWN',
+    PERSISTENCE: 'OWN',
+    KINDNESS: 'OWN',
+  },
+  mood: ['기분 좋음', '애착 보통', '마음 보통'],
+  place: 'home',
+  places: { home: 'OPEN' },
+  today: {
+    childEventId: 9,
+    eventId: 'infant_night_cry',
+    answered: false,
+    childLine: '으앙… 으앙…',
+    choices: [
+      { id: 'hold', label: '안아서 토닥이며 달래기' },
+      { id: 'wait', label: '조금 기다렸다가 다시 가 보기' },
+    ],
+  },
+  grandparentCare: false,
+};
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mocked.me.mockResolvedValue({ userId: 1, hasTraits: true, familyId: 1, childId: 1 });
+  mocked.child.mockResolvedValue(child);
+});
+
+describe('성향 설문', () => {
+  test('20문항에 답하면 서버에 보내고 가족을 만든 뒤 탄생 화면으로 간다', async () => {
+    mocked.survey.mockResolvedValue({});
+    mocked.createFamily.mockResolvedValue({ familyId: 1 });
+    await render(<Survey />);
+    expect(screen.getByText(surveyItems[0])).toBeTruthy();
+    for (let i = 0; i < surveyItems.length; i++) {
+      await fireEvent.press(screen.getByText('그런 편이다'));
+    }
+    expect(mocked.survey).toHaveBeenCalledWith(Array(20).fill(4));
+    expect(router.replace).toHaveBeenCalledWith('/birth');
+  });
+
+  test('뒤로 가면 직전 답을 지운다', async () => {
+    await render(<Survey />);
+    await fireEvent.press(screen.getByText('매우 그렇다'));
+    expect(screen.getByText(surveyItems[1])).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('이전 문항'));
+    expect(screen.getByText(surveyItems[0])).toBeTruthy();
+  });
+});
+
+describe('아이 탄생', () => {
+  test('서버가 계산한 기질을 보여 주고, 같은 시드로 아이를 만든다', async () => {
+    mocked.birthPreview.mockResolvedValue({
+      temperament: { activity: 72, sensitivity: 66, curiosity: 76, persistence: 84, kindness: 78 },
+      source: {
+        ACTIVITY: 'PARENT1',
+        SENSITIVITY: 'PARENT2',
+        CURIOSITY: 'OWN',
+        PERSISTENCE: 'OWN',
+        KINDNESS: 'OWN',
+      },
+      parents: [{ activity: 80, sensitivity: 30, curiosity: 85, persistence: 45, kindness: 55 }],
+    });
+    mocked.createChild.mockResolvedValue({ childId: 1 });
+    await render(<Birth />);
+    expect(await screen.findByText('84')).toBeTruthy();
+    expect(screen.getByText('나 닮음')).toBeTruthy();
+    // 혼자 시작하면 가상 파트너 쪽 닮음도 고유 특성으로 보인다
+    expect(screen.queryByText('상대 닮음')).toBeNull();
+    expect(screen.getByText(/실제 유전 예측이 아니에요/)).toBeTruthy();
+
+    await fireEvent.press(screen.getByText('이름 추천'));
+    await fireEvent.press(screen.getByText('서아 키우기 시작'));
+    const seed = mocked.birthPreview.mock.calls[0][0];
+    expect(mocked.createChild).toHaveBeenCalledWith('서아', seed);
+    expect(router.replace).toHaveBeenCalledWith('/home');
+  });
+});
+
+describe('홈 (실제 아이)', () => {
+  test('오늘 답할 이벤트가 있으면 말풍선과 안내를, 다 답했으면 쉬는 안내를 보여 준다', () => {
+    const open = toRealChild(child);
+    expect(open.say).toBe('으앙… 으앙…');
+    expect(open.unanswered).toBe(true);
+    expect(open.title).toBe('집 · 태어난 지 1일째');
+    const done = toRealChild({ ...child, today: { ...child.today!, answered: true } });
+    expect(done.say).toBe('');
+    expect(done.text).toContain('내일 아침');
+    const away = toRealChild({ ...child, grandparentCare: true });
+    expect(away.text).toContain('할머니 댁');
+  });
+});
+
+describe('대화 (실제 아이)', () => {
+  test('아이가 먼저 한 말 → 선택 → 보내기 → 지표 변화', async () => {
+    mocked.answer.mockResolvedValue({ changes: [{ stat: '애착', delta: 5 }], mood: [] });
+    await render(<Chat />);
+    expect(await screen.findByText('으앙… 으앙…')).toBeTruthy();
+    await fireEvent.press(screen.getByText('안아서 토닥이며 달래기'));
+    await act(async () => {
+      await fireEvent.press(screen.getByLabelText('답 보내기'));
+    });
+    expect(mocked.answer).toHaveBeenCalledWith(9, 'hold');
+    expect(screen.getByText('+5')).toBeTruthy();
+    expect(screen.getByText('애착')).toBeTruthy();
+  });
+
+  test('오늘 이미 답했으면 끝났다고 알려 준다', async () => {
+    mocked.child.mockResolvedValue({ ...child, today: { ...child.today!, answered: true } });
+    await render(<Chat />);
+    expect(await screen.findByText(/오늘 하린이와 나눈 이야기는 끝났어요/)).toBeTruthy();
+  });
+});

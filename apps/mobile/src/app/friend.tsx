@@ -120,7 +120,7 @@ export default function Friend() {
           <IconButton
             icon="back"
             label="동네 지도로 돌아가기"
-            onPress={() => router.navigate('/home')}
+            onPress={() => router.dismissTo('/home')}
           />
           <Chip>도윤이네와 함께</Chip>
           <Chip style={{ marginLeft: 'auto', paddingHorizontal: 13 }} textStyle={{ fontSize: 14 }}>
@@ -677,7 +677,7 @@ export default function Friend() {
               <PrimaryButton
                 label="동네로 돌아가기"
                 fontSize={16}
-                onPress={() => router.navigate('/home')}
+                onPress={() => router.dismissTo('/home')}
                 style={{ flex: 1 }}
               />
             </View>

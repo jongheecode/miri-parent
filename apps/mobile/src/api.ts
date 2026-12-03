@@ -1,0 +1,128 @@
+// 서버 REST API (server/src/main/kotlin/com/miriparent/api/Api.kt)
+import * as SecureStore from 'expo-secure-store';
+import { Platform } from 'react-native';
+
+// 실기기에서는 .env의 EXPO_PUBLIC_API_URL에 컴퓨터의 LAN 주소를 넣는다 (예: http://192.168.0.10:8080)
+const BASE =
+  process.env.EXPO_PUBLIC_API_URL ??
+  (Platform.OS === 'android' ? 'http://10.0.2.2:8080' : 'http://localhost:8080');
+
+const KEY = 'miri.accessToken';
+// 웹에는 SecureStore가 없어서 localStorage를 쓴다 (웹은 개발 미리보기용)
+const store = {
+  get: () =>
+    Platform.OS === 'web'
+      ? Promise.resolve(globalThis.localStorage?.getItem(KEY) ?? null)
+      : SecureStore.getItemAsync(KEY),
+  set: (v: string) =>
+    Platform.OS === 'web'
+      ? Promise.resolve(globalThis.localStorage?.setItem(KEY, v))
+      : SecureStore.setItemAsync(KEY, v),
+  clear: () =>
+    Platform.OS === 'web'
+      ? Promise.resolve(globalThis.localStorage?.removeItem(KEY))
+      : SecureStore.deleteItemAsync(KEY),
+};
+
+export class ApiError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+async function call<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> {
+  const token = await store.get();
+  const res = await fetch(BASE + path, {
+    method,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  if (res.status === 401) await store.clear();
+  if (!res.ok) throw new ApiError(res.status, await res.text());
+  const text = await res.text();
+  return (text ? JSON.parse(text) : undefined) as T;
+}
+
+export type Axis = 'ACTIVITY' | 'SENSITIVITY' | 'CURIOSITY' | 'PERSISTENCE' | 'KINDNESS';
+export type Source = 'PARENT1' | 'PARENT2' | 'OWN';
+export type Temperament = {
+  activity: number;
+  sensitivity: number;
+  curiosity: number;
+  persistence: number;
+  kindness: number;
+};
+export type Me = {
+  userId: number;
+  hasTraits: boolean;
+  familyId: number | null;
+  childId: number | null;
+};
+export type TodayEvent = {
+  childEventId: number;
+  eventId: string;
+  answered: boolean;
+  childLine: string;
+  choices: { id: string; label: string }[];
+};
+export type ChildView = {
+  id: number;
+  name: string;
+  ageYears: number;
+  stage: 'INFANT' | 'TODDLER' | 'SCHOOL' | 'TEEN';
+  daysOld: number;
+  temperament: Record<Axis, number>;
+  source: Record<Axis, Source>;
+  mood: string[];
+  place: string;
+  places: Record<string, 'LOCKED' | 'AVAILABLE' | 'OPEN' | 'CLOSED'>;
+  today: TodayEvent | null;
+  grandparentCare: boolean;
+};
+export type Change = { stat: string; delta: number };
+
+export const api = {
+  hasToken: async () => !!(await store.get()),
+  logout: () => store.clear(),
+  devLogin: async (name: string) => {
+    const r = await call<{ accessToken: string }>('POST', '/auth/dev', { token: name });
+    await store.set(r.accessToken);
+  },
+  me: () => call<Me>('GET', '/me'),
+  survey: (answers: number[]) => call<Record<string, number>>('POST', '/me/survey', { answers }),
+  createFamily: () => call<{ familyId: number }>('POST', '/families'),
+  birthPreview: (seed: number) =>
+    call<{ temperament: Temperament; source: Record<Axis, Source>; parents: Temperament[] }>(
+      'GET',
+      `/families/me/birth-preview?seed=${seed}`,
+    ),
+  createChild: (name: string, seed: number) =>
+    call<{ childId: number }>('POST', '/children', { name, seed }),
+  child: (id: number) => call<ChildView>('GET', `/children/${id}`),
+  answer: (childEventId: number, choiceId: string) =>
+    call<{ changes: Change[]; mood: string[] }>('POST', `/child-events/${childEventId}/answer`, {
+      choiceId,
+    }),
+  registerDevice: (token: string) => call<void>('POST', '/devices', { token }),
+  devNextDay: (childId: number) => call<void>('POST', `/dev/children/${childId}/next-day`),
+};
+
+/** 로그인 상태에 따라 처음 갈 화면 */
+export async function startRoute(): Promise<'/login' | '/survey' | '/birth' | '/home'> {
+  if (!(await api.hasToken())) return '/login';
+  try {
+    const me = await api.me();
+    if (!me.hasTraits) return '/survey';
+    if (!me.childId) return '/birth';
+    return '/home';
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 401) return '/login';
+    throw e;
+  }
+}

@@ -156,7 +156,7 @@ export default function Teacher() {
       <IconButton
         icon="back"
         label="동네 지도로 돌아가기"
-        onPress={() => router.navigate('/home')}
+        onPress={() => router.dismissTo('/home')}
         style={{ position: 'absolute', left: 14, top: 14 }}
       />
 
@@ -454,7 +454,7 @@ export default function Teacher() {
                 />
                 <PrimaryButton
                   label="동네로 돌아가기"
-                  onPress={() => router.navigate('/home')}
+                  onPress={() => router.dismissTo('/home')}
                   style={{ flex: 1 }}
                 />
               </View>

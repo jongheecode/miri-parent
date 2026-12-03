@@ -28,6 +28,7 @@ data class AuthProperties(
     val kakaoAppId: Long? = null,
     val googleClientIds: List<String> = emptyList(),
     val devLogin: Boolean = false,
+    val corsOrigins: List<String> = listOf("http://localhost:8081"),
 )
 
 /** 카카오 액세스 토큰: 우리 앱(app_id)에서 발급된 토큰인지 확인한다 */

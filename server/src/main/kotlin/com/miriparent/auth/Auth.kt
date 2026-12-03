@@ -7,7 +7,6 @@ import org.springframework.http.HttpStatus
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
 import org.springframework.security.config.http.SessionCreationPolicy
-import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm
 import org.springframework.security.oauth2.jwt.JwsHeader
 import org.springframework.security.oauth2.jwt.Jwt
@@ -20,7 +19,6 @@ import org.springframework.security.oauth2.jwt.NimbusJwtEncoder
 import org.springframework.security.web.SecurityFilterChain
 import org.springframework.stereotype.Service
 import org.springframework.web.bind.annotation.ExceptionHandler
-import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
@@ -33,7 +31,7 @@ import javax.crypto.spec.SecretKeySpec
 
 @Configuration
 class SecurityConfig(
-    props: AuthProperties,
+    private val props: AuthProperties,
 ) {
     private val key =
         props.jwtSecret.toByteArray().let {
@@ -47,10 +45,24 @@ class SecurityConfig(
     @Bean
     fun jwtDecoder(): JwtDecoder = NimbusJwtDecoder.withSecretKey(key).macAlgorithm(MacAlgorithm.HS256).build()
 
+    /** 웹 미리보기(Expo web)에서 부를 수 있게. 앱(네이티브)은 CORS와 상관없다 */
+    private fun corsSource() =
+        org.springframework.web.cors.UrlBasedCorsConfigurationSource().apply {
+            registerCorsConfiguration(
+                "/**",
+                org.springframework.web.cors.CorsConfiguration().apply {
+                    allowedOrigins = props.corsOrigins
+                    allowedMethods = listOf("GET", "POST", "PUT", "DELETE")
+                    allowedHeaders = listOf("Authorization", "Content-Type")
+                },
+            )
+        }
+
     @Bean
     fun filterChain(http: HttpSecurity): SecurityFilterChain =
         http
             .csrf { it.disable() }
+            .cors { it.configurationSource(corsSource()) }
             .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
             .authorizeHttpRequests {
                 it.requestMatchers("/health", "/auth/**").permitAll()
@@ -124,11 +136,6 @@ class AuthController(
         @PathVariable provider: String,
         @RequestBody body: LoginRequest,
     ) = auth.login(provider, body.token)
-
-    @GetMapping("/me")
-    fun me(
-        @AuthenticationPrincipal jwt: Jwt,
-    ) = mapOf("userId" to jwt.userId)
 
     @ExceptionHandler(InvalidLoginException::class)
     @ResponseStatus(HttpStatus.UNAUTHORIZED)

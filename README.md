@@ -32,7 +32,12 @@ curl -s -X POST localhost:8080/dev/simulate -H "Authorization: Bearer $TOKEN" -H
 # policy: RANDOM | WARMEST | STRICTEST | NEVER,  parent2를 넣으면 커플
 
 cd apps/mobile && npm install
-npx expo start                       # i: iOS 시뮬레이터, a: 안드로이드 에뮬레이터
+npx expo start                       # i: iOS 시뮬레이터, a: 안드로이드 에뮬레이터 (서버가 켜져 있어야 한다)
 npm run typecheck && npm run lint && npm test
-# 웹 미리보기: npx expo start --web → http://localhost:8081 (아이 탄생부터), /dev 는 컴포넌트 모아 보기
+# 웹 미리보기: npx expo start --web → http://localhost:8081
+#   로그인(개발용) → 성향 설문 20문항 → 아이 탄생 → 홈 → 대화. 홈의 '다음 날로 (개발)'로 하루를 넘긴다
+#   /demo 는 디자인 데모(데모 나이·빨리 감기), /dev 는 컴포넌트 모아 보기
+#   실기기는 apps/mobile/.env 에 EXPO_PUBLIC_API_URL=http://<컴퓨터 LAN IP>:8080
 ```
+
+푸시(아침 메시지)는 실기기 + EAS 프로젝트(app.json `extra.eas.projectId`)가 있어야 토큰이 나온다. Expo Go에서는 받을 수 없어서 개발 빌드(`npx expo run:android`)가 필요하다.

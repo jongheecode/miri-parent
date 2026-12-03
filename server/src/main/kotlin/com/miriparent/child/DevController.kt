@@ -23,7 +23,34 @@ data class SimulateRequest(
 /** 개발자용 배속 모드. 0~6세(196일)를 DB 없이 한 번에 돌려 1주 단위로 보여 준다 (miri.dev-tools=true일 때만) */
 @RestController
 @ConditionalOnProperty("miri.dev-tools", havingValue = "true")
-class DevController {
+class DevController(
+    private val jdbc: org.springframework.jdbc.core.simple.JdbcClient,
+    private val children: ChildService,
+    private val jobs: Jobs,
+) {
+    /**
+     * 하루 루프를 기다리지 않고 돌려 보기: 이 아이의 모든 날짜를 하루 앞당긴 뒤(= 하루가 지난 것과 같다)
+     * 새벽 갱신과 아침 이벤트를 바로 돌린다. 개발 전용.
+     */
+    @PostMapping("/dev/children/{id}/next-day")
+    @org.springframework.transaction.annotation.Transactional
+    fun nextDay(
+        @org.springframework.web.bind.annotation.PathVariable id: Long,
+    ): Map<String, Any?> {
+        listOf(
+            "update child set born_on = born_on - 1, last_response_on = last_response_on - 1 where id = ?",
+            // (child_id, date)가 unique라 한 번에 -1 하면 중간에 겹친다: 멀리 보냈다가 돌아온다
+            "update child_state set date = date + 100000 where child_id = ?",
+            "update child_state set date = date - 100001 where child_id = ?",
+            "update child_event set date = date + 100000 where child_id = ?",
+            "update child_event set date = date - 100001 where child_id = ?",
+            "update child_place set opened_on = opened_on - 1 where child_id = ?",
+        ).forEach { jdbc.sql(it).param(id).update() }
+        children.dailyTick(id)
+        jobs.morningWithPush(id)
+        return mapOf("ok" to true)
+    }
+
     @PostMapping("/dev/simulate")
     fun simulate(
         @RequestBody req: SimulateRequest,

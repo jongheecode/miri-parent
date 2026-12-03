@@ -674,7 +674,7 @@ export default function Report() {
         <IconButton
           icon="back"
           label="동네 지도로 돌아가기"
-          onPress={() => router.navigate('/home')}
+          onPress={() => router.dismissTo('/home')}
           style={{ alignSelf: 'flex-start' }}
         />
         <OutlineTitle size={42} style={{ marginTop: 4, alignSelf: 'center' }}>

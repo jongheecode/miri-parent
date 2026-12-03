@@ -12,6 +12,7 @@ import org.springframework.stereotype.Component
 class Jobs(
     private val children: ChildService,
     private val repo: ChildRepository,
+    private val push: com.miriparent.api.Push,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
@@ -19,7 +20,18 @@ class Jobs(
     fun nightly() = each("새벽 갱신") { children.dailyTick(it) }
 
     @Scheduled(cron = "0 0 8 * * *", zone = "Asia/Seoul")
-    fun morning() = each("아침 이벤트") { children.morning(it) }
+    fun morning() = each("아침 이벤트") { morningWithPush(it) }
+
+    /** 아침 이벤트를 고르고 아이 이름으로 푸시를 보낸다. 문장은 Phase 5에서 LLM이 쓴다 */
+    fun morningWithPush(childId: Long) {
+        val sent = children.morning(childId) ?: return
+        val child = repo.find(childId) ?: return
+        val line =
+            com.miriparent.engine.Catalog.events
+                .first { it.id == sent.eventId }
+                .childLine
+        push.toFamily(child.familyId, child.name, line, mapOf("childId" to childId, "childEventId" to sent.childEventId))
+    }
 
     private fun each(
         name: String,

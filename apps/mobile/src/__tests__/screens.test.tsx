@@ -1,17 +1,16 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { beforeEach, describe, expect, jest, test } from '@jest/globals';
 
-import Birth from '@/app/birth';
-import Chat from '@/app/chat';
+import Chat from '@/app/demo-chat';
 import Friend from '@/app/friend';
-import Home from '@/app/home';
+import Home from '@/app/demo';
 import Report from '@/app/report';
 import Teacher from '@/app/teacher';
 
 import { router as mockRouter } from 'expo-router';
 
 jest.mock('expo-router', () => ({
-  router: { push: jest.fn(), replace: jest.fn(), navigate: jest.fn(), back: jest.fn() },
+  router: { push: jest.fn(), replace: jest.fn(), dismissTo: jest.fn(), back: jest.fn() },
 }));
 jest.mock(
   'react-native-safe-area-context',
@@ -23,19 +22,7 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-describe('아이 탄생', () => {
-  test('이름을 바꾸면 시작 버튼 문구가 따라 바뀌고, 누르면 홈으로 간다', async () => {
-    await render(<Birth />);
-    expect(screen.getByText('하린이 키우기 시작')).toBeTruthy();
-    expect(screen.getByText(/실제 유전 예측이 아니에요/)).toBeTruthy();
-    await fireEvent.press(screen.getByText('이름 추천'));
-    expect(screen.getByText('서아 키우기 시작')).toBeTruthy();
-    await fireEvent.press(screen.getByText('서아 키우기 시작'));
-    expect(mockRouter.replace).toHaveBeenCalledWith('/home');
-  });
-});
-
-describe('대화', () => {
+describe('대화 (데모)', () => {
   test('선택지 → 내 대사 → 아이 대답과 능력치 변화, 기억 스티커', async () => {
     await render(<Chat />);
     await fireEvent.press(screen.getByText('그래, 학원 끝나고 6시까지만 놀고 와'));
@@ -78,7 +65,7 @@ describe('선생님 사건', () => {
   });
 });
 
-describe('홈 지도', () => {
+describe('홈 지도 (데모)', () => {
   test('나이가 안 된 장소를 누르면 언제 열리는지 알려 준다', async () => {
     jest.useFakeTimers();
     await render(<Home />);

@@ -154,7 +154,17 @@ export function PlaceSpot({
 }
 
 // 아이 위치 핀: 바닥 그림자, 기다리는 중이면 퍼지는 고리, 걷는 중이면 통통 튐
-export function ChildPin({ pt, waiting, walking }: { pt: Pt; waiting: boolean; walking: boolean }) {
+export function ChildPin({
+  initial,
+  pt,
+  waiting,
+  walking,
+}: {
+  initial: string;
+  pt: Pt;
+  waiting: boolean;
+  walking: boolean;
+}) {
   const left = useSharedValue(pt.x - 30);
   const top = useSharedValue(pt.y - 76);
   const ring = useSharedValue(0);
@@ -236,7 +246,7 @@ export function ChildPin({ pt, waiting, walking }: { pt: Pt; waiting: boolean; w
             boxShadow: '2px 2px 4px rgba(20,12,4,0.25)',
           }}
         />
-        <ChildAvatar initial="하" size={46} shape="circle" borderWidth={3} tone="pin" />
+        <ChildAvatar initial={initial} size={46} shape="circle" borderWidth={3} tone="pin" />
       </Animated.View>
     </Animated.View>
   );

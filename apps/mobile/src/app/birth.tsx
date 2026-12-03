@@ -1,6 +1,8 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
+
+import { api, type Axis, type Source, type Temperament } from '@/api';
 import Animated, { ZoomIn } from 'react-native-reanimated';
 
 import { Backdrop, Stage } from '@/components/screen';
@@ -17,25 +19,59 @@ import { balconyImage } from '@/data';
 import { callName } from '@/lib/korean';
 import { colors, fonts } from '@/theme';
 
-// Birth.dc.html
+// Birth.dc.html. 기질은 서버가 시드로 미리 계산한 값 (같은 시드로 만들면 같은 아이)
 const namePool = ['하린', '서아', '지우', '도윤', '이안', '로하', '은우'];
-const traits = [
-  { label: '활발함', mom: 78, dad: 40, kid: 72, from: 'mom' },
-  { label: '예민함', mom: 34, dad: 70, kid: 66, from: 'dad' },
-  { label: '호기심', mom: 82, dad: 55, kid: 76, from: 'mom' },
-  { label: '끈기', mom: 45, dad: 50, kid: 84, from: 'own' },
-  { label: '다정함', mom: 55, dad: 82, kid: 78, from: 'dad' },
-] as const;
+const axes: { axis: Axis; key: keyof Temperament; label: string }[] = [
+  { axis: 'ACTIVITY', key: 'activity', label: '활발함' },
+  { axis: 'SENSITIVITY', key: 'sensitivity', label: '예민함' },
+  { axis: 'CURIOSITY', key: 'curiosity', label: '호기심' },
+  { axis: 'PERSISTENCE', key: 'persistence', label: '끈기' },
+  { axis: 'KINDNESS', key: 'kindness', label: '다정함' },
+];
+// 혼자 시작하면 상대 자리는 가상 파트너(전 축 50)라 그쪽 닮음은 고유 특성으로 보여 준다. 커플은 Phase 6
 const tags = {
-  mom: { tag: '엄마 닮음', ink: '#C2672E', bg: '#FFEBDD', color: '#FFB58C' },
-  dad: { tag: '아빠 닮음', ink: '#2F79B8', bg: '#E2F1FF', color: '#86C4F7' },
+  me: { tag: '나 닮음', ink: '#C2672E', bg: '#FFEBDD', color: '#FFB58C' },
+  partner: { tag: '상대 닮음', ink: '#2F79B8', bg: '#E2F1FF', color: '#86C4F7' },
   own: { tag: '고유 특성', ink: '#FFFFFF', bg: '#FF8FAB', color: '#FF9EB7' },
 };
+const toneOf = (s: Source, couple: boolean) =>
+  s === 'PARENT1' ? tags.me : s === 'PARENT2' && couple ? tags.partner : tags.own;
+function bornLabel(d: Date) {
+  const h = d.getHours();
+  return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 ${h < 12 ? '오전' : '오후'} ${h % 12 || 12}시 ${d.getMinutes()}분`;
+}
+
+type Preview = Awaited<ReturnType<typeof api.birthPreview>>;
 
 export default function Birth() {
   const [name, setName] = useState('하린');
   const [roll, setRoll] = useState(0);
   const [focused, setFocused] = useState(false);
+  const [seed] = useState(() => Math.floor(Math.random() * 2 ** 31));
+  const [now] = useState(() => new Date());
+  const [preview, setPreview] = useState<Preview | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    api
+      .birthPreview(seed)
+      .then(setPreview)
+      .catch(() => setError('아이 정보를 불러오지 못했어요.'));
+  }, [seed]);
+  const couple = (preview?.parents.length ?? 0) > 1;
+
+  const start = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      await api.createChild(name.trim() || '하린', seed);
+      router.replace('/home');
+    } catch {
+      setError('아이를 만들지 못했어요. 다시 눌러 주세요.');
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <Stage>
@@ -61,7 +97,7 @@ export default function Birth() {
         <OutlineTitle size={36}>새 가족이 생겼어요</OutlineTitle>
       </Animated.View>
       <View style={{ position: 'absolute', left: 0, right: 0, top: 92, alignItems: 'center' }}>
-        <Chip style={{ alignSelf: 'center' }}>2026년 12월 2일 오후 2시 14분</Chip>
+        <Chip style={{ alignSelf: 'center' }}>{bornLabel(now)}</Chip>
       </View>
 
       <Panel
@@ -135,8 +171,8 @@ export default function Birth() {
           <View style={{ flexDirection: 'row', gap: 10 }}>
             {(
               [
-                ['엄마', colors.momInk, colors.mom],
-                ['아빠', colors.dadInk, colors.dad],
+                ['나', colors.momInk, colors.mom],
+                ...(couple ? [['상대', colors.dadInk, colors.dad] as const] : []),
               ] as const
             ).map(([who, ink, dot]) => (
               <View key={who} style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
@@ -147,8 +183,20 @@ export default function Birth() {
           </View>
         </View>
         <View style={{ marginTop: 8 }}>
-          {traits.map((t) => {
-            const tone = tags[t.from];
+          {preview === null && (
+            <Text style={{ height: 190, fontFamily: fonts.body, fontSize: 14, color: colors.ink3 }}>
+              {error || '성향을 섞는 중…'}
+            </Text>
+          )}
+          {axes.map(({ axis, key, label }) => {
+            if (!preview) return null;
+            const tone = toneOf(preview.source[axis], couple);
+            const t = {
+              label,
+              kid: preview.temperament[key],
+              mom: preview.parents[0]?.[key],
+              dad: couple ? preview.parents[1]?.[key] : undefined,
+            };
             return (
               <View
                 key={t.label}
@@ -215,9 +263,27 @@ export default function Birth() {
         label={`${callName(name || '하린')} 키우기 시작`}
         height={60}
         fontSize={23}
-        onPress={() => router.replace('/home')}
+        disabled={busy || !preview}
+        onPress={start}
         style={{ position: 'absolute', left: 18, right: 18, bottom: 30 }}
       />
+      {error !== '' && preview && (
+        <Text
+          accessibilityLiveRegion="polite"
+          style={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            bottom: 100,
+            textAlign: 'center',
+            fontFamily: fonts.body,
+            fontSize: 13,
+            color: colors.down,
+          }}
+        >
+          {error}
+        </Text>
+      )}
     </Stage>
   );
 }

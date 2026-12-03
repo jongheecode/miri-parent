@@ -1,13 +1,8 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withRepeat,
-  withTiming,
-} from 'react-native-reanimated';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
+import { api, type Change, type ChildView } from '@/api';
 import { Backdrop, Stage } from '@/components/screen';
 import {
   ChildAvatar,
@@ -19,54 +14,76 @@ import {
   Plate,
   Pop,
   PrimaryButton,
-  SecondaryButton,
 } from '@/components/ui';
-import { deltaChips, events, interiorImages } from '@/data';
+import { interiorImages, placeById, type PlaceId } from '@/data';
+import { callName } from '@/lib/korean';
 import { colors, fonts } from '@/theme';
 
-// Chat.dc.html + data/sample-events.json의 chat_pc_permission
-const ev = events.chat_pc_permission;
-const todayLog = [
-  { who: '하린', time: '오전 8:31', text: '엄마 나 체육복 안 챙겼어ㅠㅠ' },
-  {
-    who: '엄마',
-    time: '오전 8:35',
-    text: '선생님께 말씀드리고 오늘은 그냥 해. 다음엔 전날 밤에 챙기자',
-  },
-  { who: '하린', time: '오후 1:40', text: ev.childLine },
-];
-
+// 대화 (Chat.dc.html): 오늘 아이가 먼저 보낸 이벤트에 답한다. 답의 효과는 서버 규칙 엔진이 정한다
 type Step = 'choose' | 'said' | 'reply';
 
-function Blink({ children }: { children: string }) {
-  const o = useSharedValue(1);
-  useEffect(() => {
-    o.value = withRepeat(withTiming(0.35, { duration: 600 }), -1, true);
-  }, [o]);
-  const style = useAnimatedStyle(() => ({ opacity: o.value }));
-  return (
-    <Animated.Text
-      style={[{ fontFamily: fonts.title, fontSize: 14, color: colors.pinkInk }, style]}
-    >
-      {children}
-    </Animated.Text>
-  );
-}
-
 export default function Chat() {
-  const [picked, setPicked] = useState(-1);
-  const [stage, setStage] = useState<Step>('choose');
-  const [logOpen, setLogOpen] = useState(false);
-  const cur = picked >= 0 ? ev.choices[picked] : null;
-  const said = stage === 'said';
-  const line = stage === 'choose' ? ev.childLine : said ? cur!.label : cur!.childReply;
+  const [child, setChild] = useState<ChildView | null>(null);
+  const [error, setError] = useState('');
+  const [step, setStep] = useState<Step>('choose');
+  const [picked, setPicked] = useState<{ id: string; label: string } | null>(null);
+  const [changes, setChanges] = useState<Change[]>([]);
+
+  useEffect(() => {
+    api
+      .me()
+      .then((me) => (me.childId ? api.child(me.childId).then(setChild) : router.replace('/')))
+      .catch(() => setError('불러오지 못했어요.'));
+  }, []);
+
+  const send = async () => {
+    if (!child?.today || !picked) return;
+    try {
+      const r = await api.answer(child.today.childEventId, picked.id);
+      setChanges(r.changes);
+      setStep('reply');
+    } catch {
+      setError('답을 보내지 못했어요. 다시 눌러 주세요.');
+    }
+  };
+
+  if (!child) {
+    return (
+      <View
+        style={{
+          flex: 1,
+          backgroundColor: colors.blush,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        {error ? (
+          <Text style={{ fontFamily: fonts.body, color: colors.ink }}>{error}</Text>
+        ) : (
+          <ActivityIndicator color={colors.pink} />
+        )}
+      </View>
+    );
+  }
+
+  const place = (child.place in placeById ? child.place : 'home') as PlaceId;
+  const called = callName(child.name);
+  const today = child.today;
+  const done = !today || (today.answered && step === 'choose');
+  const said = step === 'said';
+  const line = done
+    ? `오늘 ${called}와 나눈 이야기는 끝났어요. 내일 아침에 또 말을 걸 거예요.`
+    : step === 'choose'
+      ? today!.childLine
+      : said
+        ? picked!.label
+        : '…';
+  const now = new Date();
+  const time = `${now.getHours() < 12 ? '오전' : '오후'} ${now.getHours() % 12 || 12}:${String(now.getMinutes()).padStart(2, '0')}`;
 
   return (
     <Stage>
-      <Backdrop
-        source={interiorImages.academy}
-        label="하린이가 수업 중인 학원 강의실. 긴 책상과 화이트보드가 있다"
-      >
+      <Backdrop source={interiorImages[place]} label={`${placeById[place].name} 실내`}>
         <Gradient
           colors={[
             'rgba(255,236,242,0.35)',
@@ -92,32 +109,13 @@ export default function Chat() {
         <IconButton
           icon="back"
           label="동네 지도로 돌아가기"
-          onPress={() => router.navigate('/home')}
+          onPress={() => router.dismissTo('/home')}
         />
-        <Chip>더높은학원</Chip>
-        <Chip>오후 1:40</Chip>
-        <IconButton
-          icon="log"
-          label="오늘 대화 기록 보기"
-          onPress={() => setLogOpen(true)}
-          style={{ marginLeft: 'auto' }}
-        />
+        <Chip>{placeById[place].short}</Chip>
+        <Chip>{time}</Chip>
       </View>
 
-      <Pressable
-        accessibilityRole="link"
-        onPress={() => router.push('/teacher')}
-        style={{ position: 'absolute', left: 14, top: 72 }}
-      >
-        <Chip>
-          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: '#FF6F86' }} />
-          <Text style={{ fontFamily: fonts.title, fontSize: 14, color: colors.ink }}>
-            담임 선생님 문자가 와 있어요
-          </Text>
-        </Chip>
-      </Pressable>
-
-      {stage === 'choose' && (
+      {!done && step === 'choose' && (
         <Pop style={{ position: 'absolute', left: 16, right: 16, top: 248 }}>
           <Panel style={{ padding: 16, paddingHorizontal: 14 }}>
             <Text
@@ -133,13 +131,13 @@ export default function Chat() {
               어떻게 답할까요?
             </Text>
             <View style={{ gap: 8 }}>
-              {ev.choices.map((c, i) => (
+              {today!.choices.map((c) => (
                 <Choice
-                  key={c.label}
+                  key={c.id}
                   label={c.label}
                   onPress={() => {
-                    setPicked(i);
-                    setStage('said');
+                    setPicked(c);
+                    setStep('said');
                   }}
                 />
               ))}
@@ -148,7 +146,7 @@ export default function Chat() {
         </Pop>
       )}
 
-      {stage === 'reply' && cur && (
+      {step === 'reply' && (
         <View
           style={{
             position: 'absolute',
@@ -159,7 +157,7 @@ export default function Chat() {
             gap: 8,
           }}
         >
-          {deltaChips(cur.delta).map((r, i) => (
+          {changes.map((r, i) => (
             <Pop key={r.stat} delay={i * 180}>
               <View
                 style={{
@@ -176,10 +174,10 @@ export default function Chat() {
                   style={{
                     fontFamily: fonts.title,
                     fontSize: 18,
-                    color: r.up ? colors.up : colors.down,
+                    color: r.delta > 0 ? colors.up : colors.down,
                   }}
                 >
-                  {r.delta}
+                  {r.delta > 0 ? `+${r.delta}` : r.delta}
                 </Text>
                 <Text style={{ fontFamily: fonts.title, fontSize: 18, color: colors.ink }}>
                   {r.stat}
@@ -187,23 +185,6 @@ export default function Chat() {
               </View>
             </Pop>
           ))}
-          <Pop delay={360} style={{ marginTop: 4, transform: [{ rotate: '-2deg' }] }}>
-            <Text
-              style={{
-                backgroundColor: colors.butter,
-                borderRadius: 14,
-                overflow: 'hidden',
-                boxShadow: `0 4px 0 ${colors.butterEdge}`,
-                paddingVertical: 6,
-                paddingHorizontal: 14,
-                fontFamily: fonts.title,
-                fontSize: 16,
-                color: colors.butterInk,
-              }}
-            >
-              기억했어요: {cur.memory}
-            </Text>
-          </Pop>
         </View>
       )}
 
@@ -220,12 +201,12 @@ export default function Chat() {
         }}
       >
         <Plate
-          label={said ? '엄마' : '하린'}
+          label={said ? '나' : child.name}
           tone={said ? 'mom' : 'pink'}
           style={{ left: 116, paddingHorizontal: 16 }}
           textStyle={{ fontSize: 17 }}
         />
-        {stage === 'choose' && (
+        {!done && step === 'choose' && (
           <Text
             style={{
               position: 'absolute',
@@ -243,52 +224,47 @@ export default function Chat() {
           accessibilityLiveRegion="polite"
           style={{ fontFamily: fonts.body, fontSize: 17, lineHeight: 17 * 1.6, color: colors.ink }}
         >
-          {line}
+          {step === 'reply' ? `${called}가 답을 들었어요.` : line}
         </Text>
         {said && (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="다음 대사 보기"
-            onPress={() => setStage('reply')}
+            accessibilityLabel="답 보내기"
+            onPress={send}
             style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, borderRadius: 26 }}
           >
-            <View style={{ position: 'absolute', right: 18, bottom: 14 }}>
-              <Blink>눌러서 계속</Blink>
-            </View>
+            <Text
+              style={{
+                position: 'absolute',
+                right: 18,
+                bottom: 14,
+                fontFamily: fonts.title,
+                fontSize: 14,
+                color: colors.pinkInk,
+              }}
+            >
+              눌러서 보내기
+            </Text>
           </Pressable>
         )}
-        {stage === 'reply' && (
-          <View
-            style={{
-              position: 'absolute',
-              left: 18,
-              right: 18,
-              bottom: 18,
-              flexDirection: 'row',
-              gap: 8,
-            }}
-          >
-            <SecondaryButton
-              label="다시 고르기"
-              height={46}
-              onPress={() => {
-                setPicked(-1);
-                setStage('choose');
-              }}
-              style={{ flex: 1 }}
-            />
+        {(step === 'reply' || done) && (
+          <View style={{ position: 'absolute', left: 18, right: 18, bottom: 18 }}>
             <PrimaryButton
               label="동네로 돌아가기"
               height={46}
-              onPress={() => router.navigate('/home')}
-              style={{ flex: 1 }}
+              onPress={() => router.dismissTo('/home')}
             />
           </View>
+        )}
+        {error !== '' && (
+          <Text style={{ marginTop: 6, fontFamily: fonts.body, fontSize: 13, color: colors.down }}>
+            {error}
+          </Text>
         )}
       </Panel>
 
       <ChildAvatar
-        initial="하"
+        initial={child.name[0]}
         size={92}
         style={{
           position: 'absolute',
@@ -299,65 +275,6 @@ export default function Chat() {
           boxShadow: '0 5px 0 #F2D5DF, 0 10px 20px rgba(110,60,90,0.25)',
         }}
       />
-
-      {logOpen && (
-        <View
-          style={{
-            position: 'absolute',
-            left: 0,
-            top: 0,
-            right: 0,
-            bottom: 0,
-            backgroundColor: 'rgba(90,74,94,0.45)',
-          }}
-        >
-          <Pop style={{ position: 'absolute', left: 16, right: 16, top: 110 }}>
-            <Panel style={{ padding: 18, paddingBottom: 20 }}>
-              <View
-                style={{
-                  flexDirection: 'row',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                }}
-              >
-                <Text
-                  accessibilityRole="header"
-                  style={{ fontFamily: fonts.title, fontSize: 20, color: colors.pinkInk }}
-                >
-                  오늘 대화 기록
-                </Text>
-                <IconButton icon="close" label="닫기" size={38} onPress={() => setLogOpen(false)} />
-              </View>
-              <View style={{ marginTop: 14, gap: 12 }}>
-                {todayLog.map((m) => (
-                  <View key={m.time}>
-                    <Text
-                      style={{
-                        fontFamily: fonts.title,
-                        fontSize: 14,
-                        color: m.who === '엄마' ? colors.momInk2 : colors.pinkInk,
-                      }}
-                    >
-                      {m.who} <Text style={{ color: colors.ink3 }}>{m.time}</Text>
-                    </Text>
-                    <Text
-                      style={{
-                        marginTop: 2,
-                        fontFamily: fonts.body,
-                        fontSize: 15,
-                        lineHeight: 22,
-                        color: colors.ink,
-                      }}
-                    >
-                      {m.text}
-                    </Text>
-                  </View>
-                ))}
-              </View>
-            </Panel>
-          </Pop>
-        </View>
-      )}
     </Stage>
   );
 }

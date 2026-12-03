@@ -1,0 +1,345 @@
+package com.miriparent.api
+
+import com.miriparent.auth.userId
+import com.miriparent.child.ChildRepository
+import com.miriparent.child.ChildService
+import com.miriparent.engine.AgeClock
+import com.miriparent.engine.Catalog
+import com.miriparent.engine.ChildStats
+import com.miriparent.engine.Stat
+import com.miriparent.engine.inherit
+import org.springframework.http.HttpStatus
+import org.springframework.jdbc.core.simple.JdbcClient
+import org.springframework.security.core.annotation.AuthenticationPrincipal
+import org.springframework.security.oauth2.jwt.Jwt
+import org.springframework.web.bind.annotation.ExceptionHandler
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.RequestParam
+import org.springframework.web.bind.annotation.ResponseStatus
+import org.springframework.web.bind.annotation.RestController
+import org.springframework.web.bind.annotation.RestControllerAdvice
+import org.springframework.web.server.ResponseStatusException
+import java.time.Clock
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
+import kotlin.math.abs
+import kotlin.math.roundToInt
+
+data class MeView(
+    val userId: Long,
+    val hasTraits: Boolean,
+    val familyId: Long?,
+    val childId: Long?,
+)
+
+data class SurveyRequest(
+    val answers: List<Int>,
+)
+
+data class CreateChildRequest(
+    val name: String,
+    val seed: Long,
+)
+
+data class AnswerRequest(
+    val choiceId: String,
+)
+
+data class DeviceRequest(
+    val token: String,
+)
+
+data class Change(
+    val stat: String,
+    val delta: Int,
+)
+
+data class TodayEvent(
+    val childEventId: Long,
+    val eventId: String,
+    val answered: Boolean,
+    val childLine: String,
+    val choices: List<Map<String, String>>,
+)
+
+data class ChildView(
+    val id: Long,
+    val name: String,
+    val ageYears: Int,
+    val stage: String,
+    val daysOld: Int,
+    val temperament: Map<String, Int>,
+    val source: Map<String, String>,
+    val mood: List<String>,
+    val place: String,
+    val places: Map<String, String>,
+    val today: TodayEvent?,
+    val grandparentCare: Boolean,
+)
+
+/** 화면에 보이는 지표 이름. 스트레스·신뢰는 숨은 지표라 숫자로 내보내지 않는다 (기획서 '지표 체계') */
+private val visibleStats =
+    linkedMapOf(
+        Stat.ATTACHMENT to "애착",
+        Stat.REGULATION to "정서 조절",
+        Stat.SELF_ESTEEM to "자존감",
+        Stat.SOCIAL to "사회성",
+        Stat.LEARNING to "학습 흥미",
+        Stat.HEALTH to "건강",
+    )
+
+/** 수치 대신 단어로 보여 주는 오늘 상태 (홈 패널의 세 알약) */
+fun moodWords(s: ChildStats): List<String> =
+    listOf(
+        when {
+            s[Stat.STRESS] >= 60 || s[Stat.SELF_ESTEEM] < 35 -> "속상함"
+            s[Stat.STRESS] < 30 && s[Stat.SELF_ESTEEM] >= 50 -> "기분 좋음"
+            else -> "기분 보통"
+        },
+        when {
+            s[Stat.ATTACHMENT] >= 60 -> "애착 안정"
+            s[Stat.ATTACHMENT] < 40 -> "애착 불안"
+            else -> "애착 보통"
+        },
+        when {
+            s[Stat.REGULATION] >= 60 -> "마음 차분"
+            s[Stat.REGULATION] < 40 -> "쉽게 속상함"
+            else -> "마음 보통"
+        },
+    )
+
+/** 응답으로 바뀐 보이는 지표 중 큰 것 2개 (대화 화면의 변화 팝업) */
+fun topChanges(
+    before: ChildStats,
+    after: ChildStats,
+): List<Change> =
+    visibleStats
+        .map { (k, name) -> Change(name, (after[k] - before[k]).roundToInt()) }
+        .filter { it.delta != 0 }
+        .sortedByDescending { abs(it.delta) }
+        .take(2)
+
+@RestController
+class Api(
+    private val jdbc: JdbcClient,
+    private val repo: ChildRepository,
+    private val children: ChildService,
+    private val clock: Clock,
+) {
+    private fun familyOf(userId: Long): Long? =
+        jdbc
+            .sql("select family_id from family_member where user_id = ? order by family_id limit 1")
+            .param(userId)
+            .query(Long::class.java)
+            .optional()
+            .orElse(null)
+
+    private fun requireFamily(userId: Long): Long = familyOf(userId) ?: throw ResponseStatusException(HttpStatus.CONFLICT, "가족이 먼저 필요하다")
+
+    private fun requireChild(
+        userId: Long,
+        childId: Long,
+    ) = repo.find(childId)?.takeIf { repo.isMember(it.familyId, userId) }
+        ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+
+    @GetMapping("/me")
+    fun me(
+        @AuthenticationPrincipal jwt: Jwt,
+    ): MeView {
+        val uid = jwt.userId
+        val hasTraits =
+            jdbc
+                .sql("select exists(select 1 from trait_profile where user_id = ?)")
+                .param(uid)
+                .query(Boolean::class.java)
+                .single()
+        val fid = familyOf(uid)
+        val childId =
+            fid?.let {
+                jdbc
+                    .sql("select id from child where family_id = ? order by id desc limit 1")
+                    .param(it)
+                    .query(Long::class.java)
+                    .optional()
+                    .orElse(null)
+            }
+        return MeView(uid, hasTraits, fid, childId)
+    }
+
+    /** 설문 답을 받아 축 점수만 저장한다. 문항별 답은 여기서 버린다 */
+    @PostMapping("/me/survey")
+    fun survey(
+        @AuthenticationPrincipal jwt: Jwt,
+        @RequestBody body: SurveyRequest,
+    ): Map<String, Int> {
+        val s = Survey.score(body.answers)
+        jdbc
+            .sql(
+                """
+                insert into trait_profile (user_id, extraversion, sensitivity, openness, conscientiousness, agreeableness)
+                values (?, ?, ?, ?, ?, ?)
+                on conflict (user_id) do update set extraversion = excluded.extraversion, sensitivity = excluded.sensitivity,
+                  openness = excluded.openness, conscientiousness = excluded.conscientiousness, agreeableness = excluded.agreeableness
+                """,
+            ).param(jwt.userId)
+            .param(s.getValue(Survey.Factor.EXTRAVERSION))
+            .param(s.getValue(Survey.Factor.NEUROTICISM))
+            .param(s.getValue(Survey.Factor.OPENNESS))
+            .param(s.getValue(Survey.Factor.CONSCIENTIOUSNESS))
+            .param(s.getValue(Survey.Factor.AGREEABLENESS))
+            .update()
+        return s.mapKeys { it.key.name }
+    }
+
+    /** 혼자 시작하기. 커플 연결(초대 코드)은 Phase 6 */
+    @PostMapping("/families")
+    fun createFamily(
+        @AuthenticationPrincipal jwt: Jwt,
+    ): Map<String, Long> {
+        familyOf(jwt.userId)?.let { return mapOf("familyId" to it) }
+        val fid =
+            jdbc
+                .sql(
+                    """
+                    with f as (insert into family (mode) values ('solo') returning id)
+                    insert into family_member (family_id, user_id, role) select id, ?, 'parent' from f returning family_id
+                    """,
+                ).param(jwt.userId)
+                .query(Long::class.java)
+                .single()
+        return mapOf("familyId" to fid)
+    }
+
+    /** 탄생 화면: 이 시드로 태어날 아이의 기질을 미리 보여 준다. 같은 시드로 만들면 같은 아이다 */
+    @GetMapping("/families/me/birth-preview")
+    fun birthPreview(
+        @AuthenticationPrincipal jwt: Jwt,
+        @RequestParam seed: Long,
+    ): Map<String, Any> {
+        val parents = repo.parentTraits(requireFamily(jwt.userId))
+        if (parents.isEmpty()) throw ResponseStatusException(HttpStatus.CONFLICT, "성향 설문이 먼저 필요하다")
+        val born = inherit(parents[0], parents.getOrNull(1), seed)
+        return mapOf(
+            "temperament" to born.temperament,
+            "source" to born.source,
+            "parents" to parents,
+        )
+    }
+
+    @PostMapping("/children")
+    fun createChild(
+        @AuthenticationPrincipal jwt: Jwt,
+        @RequestBody body: CreateChildRequest,
+    ): Map<String, Long> {
+        val name = body.name.trim()
+        if (name.isEmpty() || name.length > 6) throw ResponseStatusException(HttpStatus.BAD_REQUEST, "이름은 1~6자")
+        val fid = requireFamily(jwt.userId)
+        val id = children.create(fid, name, body.seed)
+        children.morning(id) // 태어난 날에도 첫 이벤트가 있게
+        return mapOf("childId" to id)
+    }
+
+    @GetMapping("/children/{id}")
+    fun child(
+        @AuthenticationPrincipal jwt: Jwt,
+        @PathVariable id: Long,
+    ): ChildView {
+        val c = requireChild(jwt.userId, id)
+        val today = LocalDate.now(clock)
+        children.dailyTick(id, today) // 새벽 작업 전에 열어도 오늘 상태가 있게
+        val (stats, care) = repo.state(id, today) ?: (repo.latestState(id)!!.second to false)
+        val daysOld = ChronoUnit.DAYS.between(c.bornOn, today).toInt()
+        val age = AgeClock.ageAt(daysOld)
+        val ev =
+            jdbc
+                .sql("select id, event_id, status from child_event where child_id = ? and date = ?")
+                .param(id)
+                .param(today)
+                .query { rs, _ -> Triple(rs.getLong(1), rs.getString(2), rs.getString(3)) }
+                .optional()
+                .orElse(null)
+        val def = ev?.let { e -> Catalog.events.first { it.id == e.second } }
+        return ChildView(
+            id = c.id,
+            name = c.name,
+            ageYears = age.years,
+            stage = age.stage.name,
+            daysOld = daysOld,
+            temperament =
+                c.temperament.current.let { t ->
+                    com.miriparent.engine.Axis.entries
+                        .associate { it.name to t.get(it) }
+                },
+            source =
+                c.temperament.source
+                    .mapKeys { it.key.name }
+                    .mapValues { it.value.name },
+            mood = moodWords(stats),
+            place = def?.condition?.places?.firstOrNull() ?: "home",
+            places = repo.places(id).mapValues { it.value.name },
+            today =
+                if (ev != null && def != null) {
+                    TodayEvent(
+                        ev.first,
+                        ev.second,
+                        ev.third == "answered",
+                        def.childLine,
+                        def.choices.map { mapOf("id" to it.id, "label" to it.label) },
+                    )
+                } else {
+                    null
+                },
+            grandparentCare = care,
+        )
+    }
+
+    @PostMapping("/child-events/{id}/answer")
+    fun answer(
+        @AuthenticationPrincipal jwt: Jwt,
+        @PathVariable id: Long,
+        @RequestBody body: AnswerRequest,
+    ): Map<String, Any> {
+        val childId =
+            jdbc
+                .sql("select child_id from child_event where id = ?")
+                .param(id)
+                .query(Long::class.java)
+                .optional()
+                .orElseThrow { ResponseStatusException(HttpStatus.NOT_FOUND) }
+        val date =
+            jdbc
+                .sql("select date from child_event where id = ?")
+                .param(id)
+                .query(LocalDate::class.java)
+                .single()
+        requireChild(jwt.userId, childId)
+        val before = repo.state(childId, date)!!.first
+        val after = children.answer(jwt.userId, id, body.choiceId)
+        return mapOf("changes" to topChanges(before, after), "mood" to moodWords(after))
+    }
+
+    @PostMapping("/devices")
+    fun device(
+        @AuthenticationPrincipal jwt: Jwt,
+        @RequestBody body: DeviceRequest,
+    ) {
+        if (!body.token.startsWith("ExponentPushToken[") && !body.token.startsWith("ExpoPushToken[")) {
+            throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Expo 푸시 토큰이 아니다")
+        }
+        jdbc
+            .sql("insert into device (token, user_id) values (?, ?) on conflict (token) do update set user_id = excluded.user_id")
+            .param(body.token)
+            .param(jwt.userId)
+            .update()
+    }
+}
+
+@RestControllerAdvice
+class ApiErrors {
+    @ExceptionHandler(IllegalArgumentException::class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    fun bad(e: IllegalArgumentException) = mapOf("error" to e.message)
+}

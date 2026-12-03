@@ -203,3 +203,11 @@ export function zoomFor(c: Pt) {
     y: clamp(380 - ZOOM * c.y, -MAP_H, 0),
   };
 }
+
+// 실제 아이가 장소에 있을 때 지도 핀 위치: places.json의 demoChildByAge 좌표(장소별 첫 값), 없으면 이름표 아래
+export function pinFor(place: PlaceId): Pt {
+  const demo = demoAges.find((d) => d.at === place);
+  if (demo) return demo.pt;
+  const p = placeById[place];
+  return { x: p.label.x, y: p.label.y + 60 };
+}

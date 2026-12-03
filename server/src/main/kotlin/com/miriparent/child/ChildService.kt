@@ -63,8 +63,10 @@ class ChildService(
     @Transactional
     fun dailyTick(
         childId: Long,
-        date: LocalDate = today(),
+        day: LocalDate? = null,
     ) {
+        // 기본값을 여기서 계산한다: Kotlin 기본 인자는 트랜잭션 프록시 위에서 평가돼 clock이 비어 있다
+        val date = day ?: today()
         val child = repo.find(childId) ?: return
         if (repo.state(childId, date) != null) return
         val (lastDate, lastStats) = repo.latestState(childId) ?: return
@@ -93,8 +95,9 @@ class ChildService(
     @Transactional
     fun morning(
         childId: Long,
-        date: LocalDate = today(),
+        day: LocalDate? = null,
     ): SentEvent? {
+        val date = day ?: today()
         val child = repo.find(childId) ?: return null
         val (stats, _) = repo.state(childId, date) ?: return null
         val age = AgeClock.ageAt(ChronoUnit.DAYS.between(child.bornOn, date).toInt())
