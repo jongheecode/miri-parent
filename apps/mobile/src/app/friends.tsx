@@ -173,7 +173,8 @@ export default function Friends() {
     );
   }
   const me = callName(child.name);
-  const friend = friends[0];
+  // 열린 사건이 있으면 그 사건의 친구네를 보여 준다 (친구네가 여럿일 때 머리와 사건이 어긋나지 않게)
+  const friend = friends.find((f) => f.familyId === event?.friendFamilyId) ?? friends[0];
 
   const pick = async (i: number) => {
     if (!event || busy) return;

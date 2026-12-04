@@ -501,6 +501,7 @@ const shared = {
   facts: '하린이와 도윤이가 삽 하나를 서로 갖겠다고 했어요.',
   line: '도윤이가 내 삽 뺏었어!',
   friendName: '도윤이',
+  friendFamilyId: 2,
   choices: [
     '하린이 이야기부터 들어 줄래요',
     '하린이에게 먼저 빌려주라고 할래요',

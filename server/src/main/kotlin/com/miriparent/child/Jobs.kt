@@ -50,6 +50,10 @@ class Jobs(
             runCatching { push.toUser(due.userId, due.childName, due.childLine, mapOf("childId" to due.childId)) }
                 .onFailure { log.error("아침 푸시 실패: user=${due.userId}", it) }
         }
+        friends.dueShared(hour).forEach { (userId, title) ->
+            runCatching { push.toUser(userId, "두 집 공동 사건", "$title: 친구네와 같이 정해 주세요", mapOf("screen" to "friends")) }
+                .onFailure { log.error("공동 사건 푸시 실패: user=$userId", it) }
+        }
     }
 
     /** 커플 중 한 명만 답하고 12시간이 지난 이벤트를 그 답으로 반영한다 */

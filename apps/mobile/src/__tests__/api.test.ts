@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, jest, test } from '@jest/globals';
 
 import { api, startRoute } from '@/api';
+import { pushTarget } from '@/lib/push-target';
 
 // 기기 보안 저장소 대신 메모리
 jest.mock('expo-secure-store', () => {
@@ -53,5 +54,13 @@ describe('첫 화면 고르기', () => {
     fetchMock.mockImplementationOnce(() => respond(401, {}));
     expect(await startRoute()).toBe('/login');
     expect(await api.hasToken()).toBe(false);
+  });
+});
+
+describe('알림을 누르면', () => {
+  test('공동 사건 알림은 친구네로, 나머지는 대화로', () => {
+    expect(pushTarget({ screen: 'friends' })).toBe('/friends');
+    expect(pushTarget({ childId: 1 })).toBe('/chat');
+    expect(pushTarget(null)).toBe('/chat');
   });
 });

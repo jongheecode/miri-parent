@@ -6,6 +6,7 @@ import { useEffect } from 'react';
 import { Platform } from 'react-native';
 
 import { api } from '@/api';
+import { pushTarget } from '@/lib/push-target';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -22,7 +23,10 @@ Notifications.setNotificationHandler({
  */
 export function useRegisterPush() {
   useEffect(() => {
-    const sub = Notifications.addNotificationResponseReceivedListener(() => router.push('/chat'));
+    // 서버가 data.screen으로 갈 화면을 알려 준다 (공동 사건은 friends). 없으면 아이 대화
+    const sub = Notifications.addNotificationResponseReceivedListener((r) =>
+      router.push(pushTarget(r.notification.request.content.data)),
+    );
     (async () => {
       if (Platform.OS === 'web' || !Device.isDevice) return;
       const projectId = Constants.expoConfig?.extra?.eas?.projectId;

@@ -139,7 +139,78 @@ class FriendFlowTest(
         // 응답 기록도 설문도 없는 집은 (1, 0)에 가장 가까운 답
         assertTrue(get(b.first, "/shared-events/current").body()["myPick"].asInt() >= 0)
 
-        // 열려 있거나 간격이 안 지났으면 새 사건을 열지 않는다
-        assertEquals(0, friends.schedule())
+        // 방금 끝났으니 간격이 지나기 전에는 이 두 집에 새 사건을 열지 않는다 (다른 테스트의 친구 쌍은 열릴 수 있다)
+        friends.schedule()
+        val familyOfA =
+            jdbc
+                .sql("select family_id from child where id = ?")
+                .param(a.second)
+                .query(Long::class.java)
+                .single()
+        val reopened =
+            jdbc
+                .sql("select count(*) from shared_event where resolved_at is null and (family_a = ? or family_b = ?)")
+                .param(familyOfA)
+                .param(familyOfA)
+                .query(Int::class.java)
+                .single()
+        assertEquals(0, reopened)
+    }
+
+    @Test
+    fun `리뷰 회귀 - 두 번 반영되지 않고, 한 가족엔 열린 사건이 하나, 마감 뒤 고르기는 대신 고르기로 끝난다`() {
+        val (a, b) = friendsWith()
+        jdbc.sql("delete from shared_event").update()
+        // 친구네가 하나 더: 그래도 a 가족에는 사건이 하나만 열린다
+        val c = family("서아")
+        val code = post(a.first, "/friends/invite").body()["code"].asString()
+        post(c.first, "/friends/join", """{"code":"$code"}""").andExpect { status { isOk() } }
+        friends.schedule()
+        val familyA =
+            friends.familyOf(
+                jdbc
+                    .sql(
+                        "select user_id from family_member m join child ch on ch.family_id = m.family_id where ch.id = ?",
+                    ).param(a.second)
+                    .query(Long::class.java)
+                    .single(),
+            )
+        val open =
+            jdbc
+                .sql("select count(*) from shared_event where resolved_at is null and (family_a = ? or family_b = ?)")
+                .param(familyA)
+                .param(familyA)
+                .query(Int::class.java)
+                .single()
+        assertEquals(1, open)
+
+        val view = get(a.first, "/shared-events/current").body()
+        val id = view["id"].asLong()
+        val friendToken = if (view["friendName"].asString() == "도윤이") b.first else c.first
+        post(a.first, "/shared-events/$id/pick", """{"choice":0}""")
+        post(friendToken, "/shared-events/$id/pick", """{"choice":0}""")
+        val bond = get(a.first, "/friends").body().first { it["familyId"].asLong() == view["friendFamilyId"].asLong() }["bond"].asInt()
+        friends.settle(clock.instant().plusSeconds(25 * 3600)) // 이미 끝난 사건: 다시 반영하지 않는다
+        assertEquals(
+            bond,
+            get(a.first, "/friends").body().first { it["familyId"].asLong() == view["friendFamilyId"].asLong() }["bond"].asInt(),
+        )
+
+        // 마감 뒤 고르기: 고른 답 대신 마감 처리 결과
+        jdbc.sql("delete from shared_event").update()
+        friends.schedule()
+        val late = get(a.first, "/shared-events/current").body()["id"].asLong()
+        jdbc.sql("update shared_event set deadline = now() - interval '1 hour' where id = ?").param(late).update()
+        val res = post(a.first, "/shared-events/$late/pick", """{"choice":2}""").andExpect { status { isOk() } }.body()
+        assertTrue(res["result"].isObject && res["result"]["friendAuto"].asBoolean())
+    }
+
+    @Test
+    fun `초대 코드는 7일이 지나면 쓸 수 없다`() {
+        val a = family("하린")
+        val b = family("도윤")
+        val code = post(a.first, "/friends/invite").body()["code"].asString()
+        jdbc.sql("update friend_invite set created_at = now() - interval '8 days' where code = ?").param(code).update()
+        post(b.first, "/friends/join", """{"code":"$code"}""").andExpect { status { isNotFound() } }
     }
 }

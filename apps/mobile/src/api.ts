@@ -154,6 +154,7 @@ export type SharedEvent = {
   facts: string;
   line: string;
   friendName: string;
+  friendFamilyId: number;
   choices: string[];
   myPick: number | null;
   friendPicked: boolean;
