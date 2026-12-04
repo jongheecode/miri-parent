@@ -138,6 +138,20 @@ export type TalkResult = {
 };
 
 export type Coord = { warmth: number; rules: number };
+export type EndingStat = { label: string; value: number };
+/** 18세 엔딩 (GET /children/{id}/ending) */
+export type Ending = {
+  childId: number;
+  name: string;
+  profile: { name: string; text: string }[];
+  interview: { question: string; answer: string }[];
+  stats: EndingStat[];
+  answers: number;
+  coord: Coord | null;
+  milestones: number;
+  previous: { childId: number; profile: string[]; stats: EndingStat[] } | null;
+  notice: string;
+};
 export type Friend = {
   familyId: number;
   childId: number;
@@ -249,6 +263,8 @@ export const api = {
     call<SharedEvent | undefined>('GET', '/shared-events/current').then((e) => e ?? null),
   sharedPick: (id: number, choice: number) =>
     call<SharedEvent>('POST', `/shared-events/${id}/pick`, { choice }),
+  ending: (childId: number) => call<Ending>('GET', `/children/${childId}/ending`),
+  replay: (childId: number) => call<{ childId: number }>('POST', `/children/${childId}/replay`),
   registerDevice: (token: string) => call<void>('POST', '/devices', { token }),
   devNextDay: (childId: number) => call<void>('POST', `/dev/children/${childId}/next-day`),
 };

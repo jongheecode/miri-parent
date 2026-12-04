@@ -11,6 +11,7 @@ import Onboarding from '@/app/onboarding';
 import SettingsScreen from '@/app/settings';
 import TimelineScreen from '@/app/timeline';
 import Friends from '@/app/friends';
+import EndingScreen from '@/app/ending';
 import { demoReport } from '@/app/demo-report';
 import Survey from '@/app/survey';
 import { toRealChild } from '@/components/home-screen';
@@ -54,6 +55,8 @@ jest.mock('@/api', () => ({
     friendJoin: jest.fn(),
     sharedEvent: jest.fn(),
     sharedPick: jest.fn(),
+    ending: jest.fn(),
+    replay: jest.fn(),
   },
 }));
 const mocked = api as unknown as Record<string, jest.Mock<(...a: unknown[]) => Promise<unknown>>>;
@@ -570,5 +573,63 @@ describe('친구네', () => {
     expect(screen.getByText('우정 +2')).toBeTruthy();
     expect(screen.getByText(/시간이 지나 양육 성향대로/)).toBeTruthy();
     expect(screen.getByText('하린이: 내가 먼저 하고 너 줄게')).toBeTruthy();
+  });
+});
+
+const ending = {
+  childId: 1,
+  name: '하린',
+  profile: [
+    { name: '단단한 독립형', text: '스스로 정하고 해내는 힘이 있어요.' },
+    { name: '다정한 연결형', text: '' },
+  ],
+  interview: [
+    { question: '가장 기억나는 날은 언제예요?', answer: '첫 웃음에 같이 웃어 준 날이요.' },
+    { question: '서운했던 일이 있었나요?', answer: '크게 서운했던 일은 떠오르지 않아요.' },
+  ],
+  stats: [{ label: '애착', value: 78 }],
+  answers: 320,
+  coord: { warmth: 74, rules: 68 },
+  milestones: 18,
+  previous: null,
+  notice: '실제 아이의 미래를 예측하지 않아요.',
+};
+
+describe('18세 엔딩', () => {
+  test('유형 두 개, 손글씨 편지, 고지, 다시 키우기', async () => {
+    mocked.me.mockResolvedValue({
+      userId: 1,
+      hasTraits: true,
+      familyId: 1,
+      childId: 1,
+      role: 'dad',
+      partnerRole: null,
+    });
+    mocked.ending.mockResolvedValue(ending);
+    mocked.replay.mockResolvedValue({ childId: 2 });
+    await render(<EndingScreen />);
+    expect(await screen.findByText('단단한 독립형')).toBeTruthy();
+    expect(screen.getByText('아빠에게')).toBeTruthy(); // 혼자 키운 아빠
+    expect(screen.getByText('첫 웃음에 같이 웃어 준 날이요.')).toBeTruthy();
+    expect(screen.getByText(/예측하지 않아요/)).toBeTruthy();
+    await act(async () => {
+      await fireEvent.press(screen.getByText('같은 아이를 처음부터 다시 키우기'));
+    });
+    expect(mocked.replay).toHaveBeenCalledWith(1);
+    expect(router.replace).toHaveBeenCalledWith('/home');
+  });
+
+  test('두 번째 판이면 처음 키운 결과와 나란히 보여 준다', async () => {
+    mocked.ending.mockResolvedValue({
+      ...ending,
+      previous: {
+        childId: 0,
+        profile: ['거리를 두는 어른형', '불안한 모범생형'],
+        stats: [{ label: '애착', value: 40 }],
+      },
+    });
+    await render(<EndingScreen />);
+    expect(await screen.findByText('두 번 키운 아이')).toBeTruthy();
+    expect(screen.getByText('처음 키운 하린이는 거리를 두는 어른형에 가까웠어요.')).toBeTruthy();
   });
 });

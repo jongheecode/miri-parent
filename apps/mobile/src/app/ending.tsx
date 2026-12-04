@@ -1,0 +1,250 @@
+import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
+
+import { api, type Ending } from '@/api';
+import { Backdrop, Stage } from '@/components/screen';
+import { Gauge, OutlineTitle, Panel, PrimaryButton, SecondaryButton } from '@/components/ui';
+import { balconyImage } from '@/data';
+import { callName } from '@/lib/korean';
+import { colors, fonts } from '@/theme';
+
+// 18세 엔딩. 기억에 남을 것은 하나: 다 큰 아이가 손글씨로 쓴 편지(회고 인터뷰).
+// 나머지(유형, 숫자)는 조용히 둔다. 판정하지 않고, 실제 육아를 예측하지 않는다는 고지를 붙인다
+export default function EndingScreen() {
+  const [e, setE] = useState<Ending | null>(null);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [to, setTo] = useState('엄마 아빠에게');
+
+  useEffect(() => {
+    api
+      .me()
+      .then((me) => {
+        if (!me.childId) return router.replace('/');
+        // 편지 받는 사람: 우리 집 부모 (혼자 키웠으면 한 사람)
+        const names = [me.role, me.partnerRole]
+          .filter(Boolean)
+          .map((r) => (r === 'dad' ? '아빠' : '엄마'));
+        if (names.length) setTo(`${[...new Set(names)].join(' ')}에게`);
+        return api.ending(me.childId).then(setE);
+      })
+      .catch(() => setError('엔딩을 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요.'));
+  }, []);
+
+  if (!e) {
+    return (
+      <View
+        style={{
+          flex: 1,
+          backgroundColor: colors.blush,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        {error ? (
+          <Text style={{ fontFamily: fonts.body, color: colors.ink }}>{error}</Text>
+        ) : (
+          <ActivityIndicator color={colors.pink} />
+        )}
+      </View>
+    );
+  }
+  const called = callName(e.name);
+  const prev = e.previous;
+
+  return (
+    <Stage>
+      <Backdrop source={balconyImage} blur={3}>
+        <View
+          style={{
+            position: 'absolute',
+            left: 0,
+            top: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: 'rgba(255,236,242,0.55)',
+          }}
+        />
+      </Backdrop>
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingTop: 36, paddingHorizontal: 16, paddingBottom: 48 }}
+        showsVerticalScrollIndicator={false}
+      >
+        <OutlineTitle size={40} style={{ alignSelf: 'center' }}>
+          {`18살 ${called}`}
+        </OutlineTitle>
+
+        {/* 두 유형의 조합: 이름표 두 장 */}
+        <View style={{ marginTop: 18, flexDirection: 'row', justifyContent: 'center', gap: 8 }}>
+          {e.profile.map((p, i) => (
+            <Text
+              key={p.name}
+              style={{
+                fontFamily: fonts.title,
+                fontSize: i === 0 ? 18 : 15,
+                color: i === 0 ? '#FFFFFF' : colors.pinkInk,
+                backgroundColor: i === 0 ? colors.pink : '#FFFFFF',
+                borderRadius: 999,
+                overflow: 'hidden',
+                paddingVertical: 6,
+                paddingHorizontal: 14,
+                boxShadow: i === 0 ? `0 4px 0 ${colors.pinkEdge}` : '0 4px 0 #EBD7E1',
+                transform: [{ rotate: i === 0 ? '-2deg' : '2deg' }],
+              }}
+            >
+              {p.name}
+            </Text>
+          ))}
+        </View>
+        <Text
+          style={{
+            marginTop: 12,
+            textAlign: 'center',
+            fontFamily: fonts.body,
+            fontSize: 14,
+            lineHeight: 21,
+            color: colors.ink,
+          }}
+        >
+          {e.profile[0].text}
+        </Text>
+
+        {/* 편지: 다 큰 아이의 회고 */}
+        <View
+          style={{
+            marginTop: 26,
+            marginHorizontal: 4,
+            backgroundColor: '#FFFDF4',
+            borderRadius: 20,
+            boxShadow: '0 6px 0 #F0E3B4, 0 16px 30px rgba(150,110,30,0.14)',
+            paddingVertical: 22,
+            paddingHorizontal: 20,
+            transform: [{ rotate: '-0.8deg' }],
+            gap: 14,
+          }}
+        >
+          <Text style={{ fontFamily: fonts.hand, fontSize: 22, color: colors.pinkInk }}>{to}</Text>
+          {e.interview.map((q) => (
+            <View key={q.question}>
+              <Text style={{ fontFamily: fonts.title, fontSize: 13, color: colors.ink3 }}>
+                {q.question}
+              </Text>
+              <Text
+                style={{
+                  marginTop: 2,
+                  fontFamily: fonts.hand,
+                  fontSize: 19,
+                  lineHeight: 26,
+                  color: colors.ink,
+                }}
+              >
+                {q.answer}
+              </Text>
+            </View>
+          ))}
+          <Text
+            style={{
+              alignSelf: 'flex-end',
+              fontFamily: fonts.hand,
+              fontSize: 20,
+              color: colors.pinkInk,
+            }}
+          >
+            {called}가
+          </Text>
+        </View>
+
+        <Panel style={{ marginTop: 24, padding: 16, gap: 10 }}>
+          <Text style={{ fontFamily: fonts.title, fontSize: 18, color: colors.ink }}>
+            {prev ? '두 번 키운 아이' : '18년 동안'}
+          </Text>
+          <Text
+            style={{ fontFamily: fonts.body, fontSize: 14, lineHeight: 21, color: colors.ink2 }}
+          >
+            {e.answers}번 답했고, 이정표 {e.milestones}개를 함께 지났어요.
+            {e.coord
+              ? ` 평균으로 보면 따뜻함 ${e.coord.warmth}, 규칙 ${e.coord.rules}쯤이었어요.`
+              : ''}
+          </Text>
+          {prev && (
+            <Text style={{ fontFamily: fonts.body, fontSize: 13, color: colors.ink2 }}>
+              처음 키운 {called}는 {prev.profile[0]}에 가까웠어요.
+            </Text>
+          )}
+          {e.stats.map((st, i) => (
+            <View key={st.label} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Text style={{ width: 72, fontFamily: fonts.title, fontSize: 14, color: colors.ink }}>
+                {st.label}
+              </Text>
+              <View style={{ flex: 1, gap: 3 }}>
+                <Gauge value={st.value} color={colors.pink} height={10} />
+                {prev && <Gauge value={prev.stats[i]?.value ?? 0} color="#D7C6D6" height={6} />}
+              </View>
+              <Text
+                style={{
+                  width: 28,
+                  textAlign: 'right',
+                  fontFamily: fonts.title,
+                  fontSize: 14,
+                  color: colors.ink,
+                }}
+              >
+                {st.value}
+              </Text>
+            </View>
+          ))}
+          {prev && (
+            <Text style={{ fontFamily: fonts.body, fontSize: 12, color: colors.ink3 }}>
+              분홍은 이번, 연한 줄은 처음 키웠을 때예요.
+            </Text>
+          )}
+        </Panel>
+
+        <Text
+          style={{
+            marginTop: 16,
+            fontFamily: fonts.body,
+            fontSize: 12,
+            lineHeight: 18,
+            color: colors.ink2,
+          }}
+        >
+          {e.notice}
+        </Text>
+
+        <View style={{ marginTop: 20, gap: 10 }}>
+          <PrimaryButton
+            label="같은 아이를 처음부터 다시 키우기"
+            disabled={busy}
+            onPress={async () => {
+              setBusy(true);
+              try {
+                await api.replay(e.childId);
+                router.replace('/home');
+              } catch {
+                setError('다시 시작하지 못했어요. 한 번 더 눌러 주세요.');
+              } finally {
+                setBusy(false);
+              }
+            }}
+          />
+          <SecondaryButton label="성장 기록 보기" onPress={() => router.push('/timeline')} />
+          {error !== '' && (
+            <Text
+              style={{
+                textAlign: 'center',
+                fontFamily: fonts.body,
+                fontSize: 13,
+                color: colors.down,
+              }}
+            >
+              {error}
+            </Text>
+          )}
+        </View>
+      </ScrollView>
+    </Stage>
+  );
+}
