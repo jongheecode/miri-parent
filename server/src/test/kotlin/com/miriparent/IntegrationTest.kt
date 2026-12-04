@@ -12,6 +12,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer
         "miri.auth.jwt-secret=test-secret-test-secret-test-secret-0123",
         "miri.auth.dev-login=true",
         "miri.dev-tools=true",
+        "miri.admin-token=test-admin-token",
         "spring.config.import=",
     ],
 )

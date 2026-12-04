@@ -14,8 +14,11 @@ import org.springframework.http.HttpStatus
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.security.oauth2.jwt.Jwt
+import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.server.ResponseStatusException
 import java.time.Clock
@@ -87,6 +90,11 @@ data class WeeklyReport(
     val missed: List<Moment>,
     val tip: Tip,
     val couple: CoupleReport?,
+    val talked: Boolean? = null, // 이번 주 질문으로 실제로 이야기했는지 (내 답, 아직 안 했으면 null)
+)
+
+data class TalkedRequest(
+    val talked: Boolean,
 )
 
 /**
@@ -326,7 +334,51 @@ class ReportController(
             missed,
             tips.getValue(tipReason),
             couple(child.familyId, week, from),
+            talked(child.familyId, jwt.userId, from),
         )
+    }
+
+    private fun period(from: LocalDate) = "${from.get(IsoFields.WEEK_BASED_YEAR)}-W${from.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR)}"
+
+    private fun talked(
+        familyId: Long,
+        userId: Long,
+        from: LocalDate,
+    ): Boolean? =
+        jdbc
+            .sql(
+                "select (payload->>'talked')::boolean from report " +
+                    "where family_id = ? and period = ? and kind = 'talked' and (payload->>'userId')::bigint = ?",
+            ).param(familyId)
+            .param(period(from))
+            .param(userId)
+            .query(Boolean::class.java)
+            .optional()
+            .orElse(null)
+
+    /** 기획서 핵심 효과 지표: 커플 리포트 후 "실제로 대화했다" 응답 비율. 이번 주 질문으로 이야기했는지 답한다 (다시 답하면 바뀐다) */
+    @PostMapping("/children/{id}/report/talked")
+    @Transactional
+    fun answerTalked(
+        @AuthenticationPrincipal jwt: Jwt,
+        @PathVariable id: Long,
+        @RequestBody body: TalkedRequest,
+    ): Map<String, Boolean> {
+        val child = repo.find(id)?.takeIf { repo.isMember(it.familyId, jwt.userId) } ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+        val p = period(LocalDate.now(clock).with(DayOfWeek.MONDAY))
+        jdbc
+            .sql("delete from report where family_id = ? and period = ? and kind = 'talked' and (payload->>'userId')::bigint = ?")
+            .param(child.familyId)
+            .param(p)
+            .param(jwt.userId)
+            .update()
+        jdbc
+            .sql("insert into report (family_id, period, kind, payload) values (?, ?, 'talked', cast(? as jsonb))")
+            .param(child.familyId)
+            .param(p)
+            .param("""{"userId":${jwt.userId},"talked":${body.talked}}""")
+            .update()
+        return mapOf("talked" to body.talked)
     }
 
     private fun couple(

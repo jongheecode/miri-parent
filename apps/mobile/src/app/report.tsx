@@ -54,6 +54,10 @@ export default function Report() {
           : `${called}가 ${child.ageYears}살이에요`
       }
       back={() => router.dismissTo('/home')}
+      onTalked={(talked) => {
+        setData({ ...data, talked }); // 바로 표시하고, 실패하면 되돌린다
+        api.talked(child.id, talked).catch(() => setData(data));
+      }}
     />
   );
 }

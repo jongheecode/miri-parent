@@ -1,8 +1,8 @@
 package com.miriparent.engine
 
 /**
- * 밸런스 수치. 기획서는 공식의 모양만 정했고, 아래 크기는 Phase 3의 초기값이다.
- * Phase 7 배속 모드 점검에서 조정한다. 계수는 모두 여기에만 둔다.
+ * 밸런스 수치. 기획서는 공식의 모양만 정했고, 아래 크기는 Phase 3의 초기값을 Phase 7 배속 점검으로 맞춘 것이다
+ * (docs/balance-report.md, BalanceTest가 목표를 지킨다). 계수는 모두 여기에만 둔다.
  */
 object Rules {
     // 성향 상속: T = α·(P1+P2)/2 + (1−α)·N(50, 15²), 축마다 30% 확률로 한쪽 부모 쪽으로 15점

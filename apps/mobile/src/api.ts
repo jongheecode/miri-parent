@@ -130,6 +130,7 @@ export type WeeklyReport = {
     splits: { title: string; answers: { label: string; said: string }[]; quote: string | null }[];
     question: string;
   } | null;
+  talked?: boolean | null; // 이번 주 질문으로 실제로 이야기했는지 (내 답)
 };
 
 export const api = {
@@ -160,6 +161,8 @@ export const api = {
   talk: (childId: number, text: string) =>
     call<TalkResult>('POST', `/children/${childId}/talk`, { text }),
   report: (childId: number) => call<WeeklyReport>('GET', `/children/${childId}/report`),
+  talked: (childId: number, talked: boolean) =>
+    call<{ talked: boolean }>('POST', `/children/${childId}/report/talked`, { talked }),
   registerDevice: (token: string) => call<void>('POST', '/devices', { token }),
   devNextDay: (childId: number) => call<void>('POST', `/dev/children/${childId}/next-day`),
 };

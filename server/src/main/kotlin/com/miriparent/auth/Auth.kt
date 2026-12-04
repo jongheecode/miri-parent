@@ -65,7 +65,7 @@ class SecurityConfig(
             .cors { it.configurationSource(corsSource()) }
             .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
             .authorizeHttpRequests {
-                it.requestMatchers("/health", "/auth/**").permitAll()
+                it.requestMatchers("/health", "/auth/**", "/admin/**").permitAll() // /admin은 AdminController가 ADMIN_TOKEN으로 막는다
                 it.anyRequest().authenticated()
             }.oauth2ResourceServer { it.jwt {} }
             .build()

@@ -35,6 +35,7 @@ jest.mock('@/api', () => ({
     invite: jest.fn(),
     join: jest.fn(),
     report: jest.fn(),
+    talked: jest.fn(),
   },
 }));
 const mocked = api as unknown as Record<string, jest.Mock<(...a: unknown[]) => Promise<unknown>>>;
@@ -313,5 +314,19 @@ describe('주간 결산 (실제 아이)', () => {
     await fireEvent.press(await screen.findByText('우리 두 사람'));
     expect(screen.getByText('이번 주 5번 답했어요')).toBeTruthy();
     expect(screen.getByText('의견이 갈린 일 2번')).toBeTruthy();
+  });
+
+  test('이 질문으로 실제로 이야기했는지 답한다', async () => {
+    mocked.report.mockResolvedValue(demoReport);
+    mocked.talked.mockResolvedValue({ talked: true });
+    await render(<Report />);
+    await fireEvent.press(await screen.findByText('우리 두 사람'));
+    await act(async () => {
+      await fireEvent.press(screen.getByText('이야기했어요'));
+    });
+    expect(mocked.talked).toHaveBeenCalledWith(1, true);
+    expect(
+      screen.getByRole('radio', { name: '이야기했어요' }).props.accessibilityState.checked,
+    ).toBe(true);
   });
 });

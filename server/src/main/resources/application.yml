@@ -16,6 +16,8 @@ miri:
     dev-login: ${DEV_TOOLS:false}
     kakao-app-id: ${KAKAO_APP_ID:}
     google-client-ids: ${GOOGLE_CLIENT_IDS:}
+  # 베타 운영 지표(/admin/metrics) 헤더 X-Admin-Token. 비어 있으면 /admin은 404
+  admin-token: ${ADMIN_TOKEN:}
   llm:
     # 없으면 LLM 없이 미리 만든 대사와 규칙 분류로 동작한다
     api-key: ${ANTHROPIC_API_KEY:}

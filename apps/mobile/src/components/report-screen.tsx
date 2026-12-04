@@ -508,7 +508,13 @@ function MeView({ data }: { data: WeeklyReport }) {
   );
 }
 
-function CoupleView({ data }: { data: WeeklyReport }) {
+function CoupleView({
+  data,
+  onTalked,
+}: {
+  data: WeeklyReport;
+  onTalked?: (talked: boolean) => void;
+}) {
   const [mission, setMission] = useState(false);
   const couple = data.couple!;
   const harmony = couple.harmony;
@@ -655,6 +661,51 @@ function CoupleView({ data }: { data: WeeklyReport }) {
           ]}
           textColor={mission ? colors.pinkInk : undefined}
         />
+        {onTalked && (
+          // 기획서 핵심 효과 지표: 커플 리포트 후 "실제로 대화했다" 응답
+          <View style={{ marginTop: 16 }}>
+            <Text style={[body, { fontSize: 14 }]}>이 질문으로 실제로 이야기해 봤나요?</Text>
+            <View
+              accessibilityRole="radiogroup"
+              style={{ marginTop: 8, flexDirection: 'row', gap: 8 }}
+            >
+              {(
+                [
+                  [true, '이야기했어요'],
+                  [false, '아직이요'],
+                ] as const
+              ).map(([value, label]) => {
+                const on = data.talked === value;
+                return (
+                  <Pressable
+                    key={label}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: on }}
+                    onPress={() => onTalked(value)}
+                    style={{
+                      flex: 1,
+                      height: 40,
+                      borderRadius: 999,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      backgroundColor: on ? colors.butterInk : '#FFFFFF',
+                    }}
+                  >
+                    <Text
+                      style={{
+                        fontFamily: fonts.title,
+                        fontSize: 15,
+                        color: on ? '#FFFFFF' : colors.ink,
+                      }}
+                    >
+                      {label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+        )}
       </View>
     </>
   );
@@ -665,11 +716,13 @@ export function ReportScreen({
   heading,
   subtitle,
   back,
+  onTalked,
 }: {
   data: WeeklyReport;
   heading: string;
   subtitle: string;
   back: () => void;
+  onTalked?: (talked: boolean) => void;
 }) {
   const [view, setView] = useState<'me' | 'couple'>('me');
   return (
@@ -763,7 +816,11 @@ export function ReportScreen({
             })}
           </View>
         )}
-        {view === 'couple' && data.couple ? <CoupleView data={data} /> : <MeView data={data} />}
+        {view === 'couple' && data.couple ? (
+          <CoupleView data={data} onTalked={onTalked} />
+        ) : (
+          <MeView data={data} />
+        )}
       </ScrollView>
     </Stage>
   );
