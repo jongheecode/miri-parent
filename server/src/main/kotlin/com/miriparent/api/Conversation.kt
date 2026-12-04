@@ -105,6 +105,7 @@ class Conversation(
         text: String,
     ): TalkResult {
         val child = repo.find(childId)?.takeIf { repo.isMember(it.familyId, userId) } ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+        children.requireActive(child)
         val msg = text.trim().take(300)
         if (msg.isEmpty()) throw ResponseStatusException(HttpStatus.BAD_REQUEST, "빈 말")
         children.dailyTick(childId)

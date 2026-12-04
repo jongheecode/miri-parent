@@ -1,6 +1,7 @@
 package com.miriparent.child
 
 import com.miriparent.engine.Axis
+import com.miriparent.engine.Catalog
 import com.miriparent.engine.ChildStats
 import com.miriparent.engine.PlaceStatus
 import com.miriparent.engine.Source
@@ -28,6 +29,9 @@ data class ChildRow(
     val bornOn: LocalDate,
     val temperament: TemperamentDoc,
     val lastResponseOn: LocalDate,
+    val status: String = "growing", // growing | ended(18살) | stopped(커플 해제)
+    val pausedUntil: LocalDate? = null, // 휴가 모드
+    val stoppedOn: LocalDate? = null,
 )
 
 private val statColumns =
@@ -56,7 +60,62 @@ class ChildRepository(
             bornOn = rs.getObject("born_on", LocalDate::class.java),
             temperament = json.readValue(rs.getString("temperament")),
             lastResponseOn = rs.getObject("last_response_on", LocalDate::class.java),
+            status = rs.getString("status"),
+            pausedUntil = rs.getObject("paused_until", LocalDate::class.java),
+            stoppedOn = rs.getObject("stopped_on", LocalDate::class.java),
         )
+
+    data class Due(
+        val userId: Long,
+        val childId: Long,
+        val childName: String,
+        val childLine: String,
+    )
+
+    /** 이 시간에 알림을 받기로 했고, 오늘 이벤트에 아직 답하지 않은 사람 */
+    fun dueToday(
+        hour: Int,
+        today: LocalDate,
+    ): List<Due> =
+        jdbc
+            .sql(
+                """
+                select u.id, c.id, c.name, e.event_id from users u
+                join family_member m on m.user_id = u.id
+                join child c on c.family_id = m.family_id and c.status = 'growing'
+                join child_event e on e.child_id = c.id and e.date = ? and e.status <> 'answered'
+                where u.push_hour = ?
+                  and not exists (select 1 from interaction i where i.child_event_id = e.id and i.user_id = u.id)
+                """,
+            ).param(today)
+            .param(hour)
+            .query { rs, _ ->
+                val line = Catalog.events.firstOrNull { it.id == rs.getString(4) }?.childLine ?: ""
+                Due(rs.getLong(1), rs.getLong(2), rs.getString(3), line)
+            }.list()
+
+    /** 성장이 멈춘 지 [days]일 지난 아이의 가족을 지운다 (아이·상태·기록이 함께 지워진다). 지운 가족 수 */
+    fun purgeStopped(
+        days: Long,
+        today: LocalDate,
+    ): Int =
+        jdbc
+            .sql("delete from family where id in (select family_id from child where status = 'stopped' and stopped_on < ?)")
+            .param(today.minusDays(days))
+            .update()
+
+    /** 휴가로 멈춘 날만큼 태어난 날·마지막 응답 날을 미룬다 (나이와 부재 일수가 그대로 남는다) */
+    fun postpone(
+        id: Long,
+        days: Int,
+    ) {
+        jdbc
+            .sql("update child set born_on = born_on + ?, last_response_on = last_response_on + ? where id = ?")
+            .param(days)
+            .param(days)
+            .param(id)
+            .update()
+    }
 
     fun find(id: Long): ChildRow? =
         jdbc

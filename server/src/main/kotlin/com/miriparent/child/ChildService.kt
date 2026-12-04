@@ -72,23 +72,31 @@ class ChildService(
         // 기본값을 여기서 계산한다: Kotlin 기본 인자는 트랜잭션 프록시 위에서 평가돼 clock이 비어 있다
         val date = day ?: today()
         val child = repo.find(childId) ?: return
+        if (child.status != "growing") return // 18살 끝, 커플 해제로 멈춘 아이는 그대로
         if (repo.state(childId, date) != null) return
         val (lastDate, lastStats) = repo.latestState(childId) ?: return
         var stats = lastStats
         var doc = child.temperament
         var care = false
-        // 서버가 며칠 쉬었어도 빠진 날을 하루씩 채운다
+        var paused = 0
+        // 서버가 며칠 쉬었어도 빠진 날을 하루씩 채운다. 휴가 중인 날은 아무것도 변하지 않는다
         var d = lastDate.plusDays(1)
         while (!d.isAfter(date)) {
-            val day = ChronoUnit.DAYS.between(child.bornOn, d).toInt()
-            val away = ChronoUnit.DAYS.between(child.lastResponseOn, d).toInt()
+            if (child.pausedUntil != null && !d.isAfter(child.pausedUntil)) {
+                paused++
+                d = d.plusDays(1)
+                continue
+            }
+            val day = ChronoUnit.DAYS.between(child.bornOn.plusDays(paused.toLong()), d).toInt()
+            val away = ChronoUnit.DAYS.between(child.lastResponseOn.plusDays(paused.toLong()), d).toInt()
             val next = DailyTick.tick(stats, doc.current, doc.born, day, away)
             stats = next.stats
             doc = doc.copy(current = next.temperament)
             care = next.grandparentCare
             d = d.plusDays(1)
         }
-        val age = AgeClock.ageAt(ChronoUnit.DAYS.between(child.bornOn, date).toInt())
+        if (paused > 0) repo.postpone(childId, paused)
+        val age = AgeClock.ageAt(ChronoUnit.DAYS.between(child.bornOn.plusDays(paused.toLong()), date).toInt())
         repo.saveState(childId, date, stats, care)
         repo.updateGrowth(childId, age.years, age.stage.name, doc, if (age.ended) "ended" else "growing")
         val before = repo.places(childId)
@@ -103,6 +111,7 @@ class ChildService(
     ): SentEvent? {
         val date = day ?: today()
         val child = repo.find(childId) ?: return null
+        if (child.status != "growing" || (child.pausedUntil != null && !date.isAfter(child.pausedUntil))) return null
         val (stats, _) = repo.state(childId, date) ?: return null
         val age = AgeClock.ageAt(ChronoUnit.DAYS.between(child.bornOn, date).toInt())
         val open = repo.places(childId).filterValues { it == PlaceStatus.OPEN }.keys
@@ -171,6 +180,7 @@ class ChildService(
                 }.optional()
                 .orElseThrow { ResponseStatusException(HttpStatus.NOT_FOUND) }
         val child = repo.find(childId as Long)!!
+        requireActive(child)
         if (!repo.isMember(child.familyId, userId)) throw ResponseStatusException(HttpStatus.FORBIDDEN)
         if (status == "answered") throw ResponseStatusException(HttpStatus.CONFLICT, "이미 답했다")
         return OpenEvent(childId, eventId as String, date as LocalDate)
@@ -184,6 +194,12 @@ class ChildService(
         if (ids.isEmpty()) return
         val before = repo.places(childId)
         repo.savePlaces(childId, date, before, PlaceRules.open(before, ids))
+    }
+
+    /** 답하거나 말을 걸 수 있는 아이인지: 성장이 멈췄거나(커플 해제·18살) 휴가 중이면 409 */
+    fun requireActive(child: ChildRow) {
+        if (child.status != "growing") throw ResponseStatusException(HttpStatus.CONFLICT, "성장이 멈춘 아이")
+        if (child.pausedUntil != null && !today().isAfter(child.pausedUntil)) throw ResponseStatusException(HttpStatus.CONFLICT, "휴가 중")
     }
 
     /** 커플 모드에서 먼저 온 답 (아직 반영 전) */
@@ -318,6 +334,7 @@ class ChildService(
         partner: Response? = null,
     ): ChildStats {
         val child = repo.find(childId)!!
+        requireActive(child)
         if (!repo.isMember(child.familyId, userId)) throw ResponseStatusException(HttpStatus.FORBIDDEN)
         val (stats, _) = repo.state(childId, date) ?: throw ResponseStatusException(HttpStatus.CONFLICT, "오늘 상태가 없다")
         val age = AgeClock.ageAt(ChronoUnit.DAYS.between(child.bornOn, date).toInt())

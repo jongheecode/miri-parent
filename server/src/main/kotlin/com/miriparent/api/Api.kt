@@ -92,6 +92,9 @@ data class ChildView(
     val places: Map<String, String>,
     val today: TodayEvent?,
     val grandparentCare: Boolean,
+    val status: String = "growing", // growing | stopped(커플 해제, deleteOn에 삭제) | ended
+    val pausedUntil: LocalDate? = null, // 휴가 중이면 마지막 날
+    val deleteOn: LocalDate? = null,
 )
 
 /** 화면에 보이는 지표 이름. 스트레스·신뢰는 숨은 지표라 숫자로 내보내지 않는다 (기획서 '지표 체계') */
@@ -285,6 +288,13 @@ class Api(
         val name = body.name.trim()
         if (name.isEmpty() || name.length > 6) throw ResponseStatusException(HttpStatus.BAD_REQUEST, "이름은 1~6자")
         val fid = requireFamily(jwt.userId)
+        val has =
+            jdbc
+                .sql("select exists(select 1 from child where family_id = ?)")
+                .param(fid)
+                .query(Boolean::class.java)
+                .single()
+        if (has) throw ResponseStatusException(HttpStatus.CONFLICT, "이미 아이가 있다") // MVP: 가족당 아이 한 명
         val id = children.create(fid, name, body.seed)
         children.morning(id) // 태어난 날에도 첫 이벤트가 있게
         return mapOf("childId" to id)
@@ -295,9 +305,10 @@ class Api(
         @AuthenticationPrincipal jwt: Jwt,
         @PathVariable id: Long,
     ): ChildView {
-        val c = requireChild(jwt.userId, id)
+        requireChild(jwt.userId, id)
         val today = LocalDate.now(clock)
         children.dailyTick(id, today) // 새벽 작업 전에 열어도 오늘 상태가 있게
+        val c = repo.find(id)!! // 휴가로 태어난 날이 미뤄졌을 수 있어 갱신 뒤에 읽는다
         val (stats, care) = repo.state(id, today) ?: (repo.latestState(id)!!.second to false)
         val daysOld = ChronoUnit.DAYS.between(c.bornOn, today).toInt()
         val age = AgeClock.ageAt(daysOld)
@@ -317,7 +328,8 @@ class Api(
                 .sql("select role from family_member where user_id = ?")
                 .param(userId)
                 .query(String::class.java)
-                .single()
+                .optional()
+                .orElse(null) // 계정을 지운 사람의 답이면 역할이 없다
         }
         val partnerRole =
             jdbc
@@ -360,6 +372,9 @@ class Api(
                     null
                 },
             grandparentCare = care,
+            status = c.status,
+            pausedUntil = c.pausedUntil?.takeIf { !it.isBefore(today) },
+            deleteOn = c.stoppedOn?.plusDays(SettingsController.DELETE_AFTER_DAYS),
         )
     }
 
