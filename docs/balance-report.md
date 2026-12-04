@@ -1,6 +1,6 @@
 # 28주 밸런스 점검 (0~5세, 196일, 시드 8개 평균)
 
-최종 지표 (괄호: 0 또는 100에 붙어 있던 날 수). 위기: 196일 중 위기 이벤트를 받은 날. 종류: 받은 이벤트 종류 수
+최종 지표 (괄호: 0 또는 100에 붙어 있던 날 수). 위기: 위기 이벤트를 받은 날 수. 종류: 받은 이벤트 종류 수
 
 | 부모 | 기질 | 애착 | 조절 | 자존감 | 사회성 | 학습 | 건강 | 스트레스 | 신뢰 | 위기 | 종류 |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -29,4 +29,37 @@
 | 학원 허락 | 활발·호기심 | 77 | 69 | 73 | 52 | 67 | 63 | 0 (192) | 73 | 0 | 50 |
 | 학원 허락 | 끈기 낮음 | 77 | 69 | 73 | 52 | 67 | 63 | 0 (192) | 73 | 0 | 50 |
 
-한 번도 나오지 않은 이벤트: 없음
+한 번도 나오지 않은 이벤트: season_childrens_day, season_new_class, season_christmas, season_new_year, school_homework_cry, school_unfair, school_praise, lost_pencil_case, loose_tooth, game_thirty_more, hamster_wish, sleepover_ask, book_report, bike_alone, class_president, grade_compare, friend_secret, allowance_more, academy_join, sns_account, pc_room_time, store_snack, karaoke_one_more, knock_please, short_answers, exam_worry, outfit_out, concert_ask, club_late, friend_group_trouble, phone_late_night, location_share_off, dinner_skip, my_room_my_way, career_worry, part_time_job, study_cafe_late, campus_tour, saving_laptop, ask_parent_youth, friend_seems_down, mock_exam_result, volunteer_hours, school_entrance, allowance_start, first_test, first_phone, pc_room_ask, karaoke_ask, middle_school, first_big_fight, high_school_choice, suneung_day, crisis_school_refusal, crisis_friend_fight, crisis_report_card_lie, crisis_grades_drop, crisis_late_home, crisis_silent_teen, crisis_game_overuse, crisis_skip_academy, crisis_group_chat, crisis_teen_self_doubt
+
+# 전체 0~17세 (490일, 시드 8개 평균)
+
+최종 지표 (괄호: 0 또는 100에 붙어 있던 날 수). 위기: 위기 이벤트를 받은 날 수. 종류: 받은 이벤트 종류 수
+
+| 부모 | 기질 | 애착 | 조절 | 자존감 | 사회성 | 학습 | 건강 | 스트레스 | 신뢰 | 위기 | 종류 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 따뜻함 | 보통 | 79 | 71 | 74 | 53 | 68 | 61 | 0 (486) | 74 | 0 | 100 |
+| 따뜻함 | 예민 | 79 | 74 | 74 | 53 | 68 | 61 | 0 (486) | 74 | 0 | 100 |
+| 따뜻함 | 활발·호기심 | 79 | 71 | 74 | 53 | 68 | 61 | 0 (486) | 74 | 0 | 100 |
+| 따뜻함 | 끈기 낮음 | 79 | 71 | 74 | 53 | 68 | 61 | 0 (486) | 74 | 0 | 100 |
+| 섞음 | 보통 | 65 | 65 | 62 | 51 | 62 | 60 | 4 (304) | 57 | 0 | 97 |
+| 섞음 | 예민 | 65 | 67 | 62 | 51 | 62 | 60 | 18 (202) | 57 | 0 | 97 |
+| 섞음 | 활발·호기심 | 65 | 65 | 62 | 51 | 62 | 60 | 4 (303) | 57 | 1 | 98 |
+| 섞음 | 끈기 낮음 | 65 | 65 | 62 | 51 | 62 | 60 | 4 (304) | 57 | 0 | 97 |
+| 무작위 | 보통 | 57 | 57 | 55 | 50 | 55 | 60 | 8 (237) | 49 | 6 | 100 |
+| 무작위 | 예민 | 56 | 59 | 55 | 50 | 56 | 60 | 48 (138) | 49 | 8 | 100 |
+| 무작위 | 활발·호기심 | 57 | 57 | 55 | 50 | 55 | 60 | 8 (236) | 50 | 8 | 100 |
+| 무작위 | 끈기 낮음 | 57 | 57 | 55 | 50 | 56 | 60 | 8 (237) | 49 | 6 | 100 |
+| 엄함 | 보통 | 29 | 64 | 33 | 46 | 60 | 60 | 80 (50) | 25 | 117 | 107 |
+| 엄함 | 예민 | 29 | 64 | 33 | 46 | 60 | 60 | 86 (25) | 25 | 119 | 107 |
+| 엄함 | 활발·호기심 | 29 | 64 | 33 | 45 | 60 | 60 | 80 (50) | 25 | 117 | 107 |
+| 엄함 | 끈기 낮음 | 29 | 64 | 33 | 46 | 60 | 60 | 80 (50) | 25 | 117 | 107 |
+| 허용 | 보통 | 55 | 32 | 54 | 50 | 36 | 59 | 0 (486) | 54 | 60 | 105 |
+| 허용 | 예민 | 55 | 32 | 54 | 50 | 36 | 59 | 0 (486) | 54 | 59 | 105 |
+| 허용 | 활발·호기심 | 55 | 32 | 54 | 50 | 36 | 59 | 0 (486) | 54 | 60 | 105 |
+| 허용 | 끈기 낮음 | 55 | 32 | 54 | 50 | 36 | 59 | 0 (486) | 54 | 60 | 105 |
+| 학원 허락 | 보통 | 79 | 71 | 74 | 53 | 68 | 61 | 0 (486) | 74 | 0 | 100 |
+| 학원 허락 | 예민 | 79 | 74 | 74 | 53 | 68 | 61 | 0 (486) | 74 | 0 | 100 |
+| 학원 허락 | 활발·호기심 | 79 | 71 | 74 | 53 | 68 | 61 | 0 (486) | 74 | 0 | 100 |
+| 학원 허락 | 끈기 낮음 | 79 | 71 | 74 | 53 | 68 | 61 | 0 (486) | 74 | 0 | 100 |
+
+한 번도 나오지 않은 이벤트: season_childrens_day, season_new_class, season_christmas, season_new_year

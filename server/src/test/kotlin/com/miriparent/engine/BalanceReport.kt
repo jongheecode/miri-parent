@@ -9,7 +9,8 @@ import kotlin.math.roundToInt
  * BalanceTest가 목표를 확인하고, 표는 build/balance-report.md로 남긴다.
  */
 object BalanceReport {
-    val days = AgeClock.firstDayOfAge(6)
+    val days = AgeClock.firstDayOfAge(6) // MVP 28주 (0~5세)
+    val fullDays = AgeClock.firstDayOfAge(18) // 0~17세 전체
 
     /** 실제 부모처럼 섞어 답한다: 대체로 따뜻하지만 가끔 엄하거나 놓친다 */
     val MIXED =
@@ -54,7 +55,10 @@ object BalanceReport {
         val seen: Set<String>,
     )
 
-    fun run(seeds: List<Long> = (1L..8L).toList()): List<Row> {
+    fun run(
+        seeds: List<Long> = (1L..8L).toList(),
+        span: Int = days,
+    ): List<Row> {
         val sim = Simulator(Catalog.events, Catalog.places)
         val crisisIds =
             Catalog.events
@@ -63,7 +67,7 @@ object BalanceReport {
                 .toSet()
         return policies.flatMap { (pName, policy) ->
             temperaments.map { (tName, t) ->
-                val runs = seeds.map { sim.run(t, it, days, policy) }
+                val runs = seeds.map { sim.run(t, it, span, policy) }
                 Row(
                     pName,
                     tName,
@@ -91,11 +95,14 @@ object BalanceReport {
             Stat.TRUST to "신뢰",
         )
 
-    fun markdown(rows: List<Row>): String =
+    fun markdown(
+        rows: List<Row>,
+        title: String = "28주 밸런스 점검 (0~5세, ${days}일, 시드 8개 평균)",
+    ): String =
         buildString {
-            appendLine("# 28주 밸런스 점검 (0~5세, ${days}일, 시드 8개 평균)")
+            appendLine("# $title")
             appendLine()
-            appendLine("최종 지표 (괄호: 0 또는 100에 붙어 있던 날 수). 위기: 196일 중 위기 이벤트를 받은 날. 종류: 받은 이벤트 종류 수")
+            appendLine("최종 지표 (괄호: 0 또는 100에 붙어 있던 날 수). 위기: 위기 이벤트를 받은 날 수. 종류: 받은 이벤트 종류 수")
             appendLine()
             appendLine("| 부모 | 기질 | " + Stat.entries.joinToString(" | ") { names.getValue(it) } + " | 위기 | 종류 |")
             appendLine("| --- | --- | " + Stat.entries.joinToString(" | ") { "---:" } + " | ---: | ---: |")
@@ -115,8 +122,14 @@ object BalanceReport {
             appendLine("한 번도 나오지 않은 이벤트: " + never.ifEmpty { listOf("없음") }.joinToString(", "))
         }
 
-    fun write(rows: List<Row>) {
+    fun write(
+        rows: List<Row>,
+        full: List<Row>? = null,
+    ) {
         File("build").mkdirs()
-        File("build/balance-report.md").writeText(markdown(rows))
+        val text =
+            markdown(rows) +
+                (full?.let { System.lineSeparator() + markdown(it, "전체 0~17세 (${fullDays}일, 시드 8개 평균)") } ?: "")
+        File("build/balance-report.md").writeText(text)
     }
 }

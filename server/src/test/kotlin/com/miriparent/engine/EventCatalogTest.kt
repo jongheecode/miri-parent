@@ -15,8 +15,8 @@ class EventCatalogTest {
         val byType = events.groupBy { it.type }.mapValues { it.value.size }
         assertTrue(events.size >= 60)
         assertTrue(byType.getValue(EventType.DAILY) >= 40)
-        assertEquals(10, byType[EventType.MILESTONE])
-        assertEquals(10, byType[EventType.CRISIS])
+        assertTrue(byType.getValue(EventType.MILESTONE) >= 10)
+        assertTrue(byType.getValue(EventType.CRISIS) >= 10)
     }
 
     @Test
@@ -63,13 +63,14 @@ class EventCatalogTest {
     }
 
     @Test
-    fun `0~5세 어느 나이든 일상 이벤트가 7개 이상이라 일주일 안에 반복되지 않는다`() {
-        val always =
-            Catalog.places
-                .filter { it.type == PlaceType.BASIC && it.minAge == 0 }
-                .map { it.id }
-                .toSet()
-        (0..5).forEach { age ->
+    fun `0~17세 어느 나이든 일상 이벤트가 7개 이상이라 일주일 안에 반복되지 않는다`() {
+        (0..17).forEach { age ->
+            // 기본 장소(집·놀이터·학교)만 열려 있어도 (학원·PC방처럼 부모가 여는 곳 없이)
+            val always =
+                Catalog.places
+                    .filter { it.type == PlaceType.BASIC && it.minAge <= age }
+                    .map { it.id }
+                    .toSet()
             val pool =
                 events.filter {
                     it.type == EventType.DAILY &&

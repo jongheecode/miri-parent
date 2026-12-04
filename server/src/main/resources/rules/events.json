@@ -715,5 +715,654 @@
       { "id": "childish", "label": "소원 같은 건 유치해", "warmth": -1, "structure": 0, "tags": ["무시"] },
       { "id": "all_yes", "label": "소원 다 들어줄게", "warmth": 1, "structure": -2 }
     ]
+  },
+  {
+    "id": "school_homework_cry",
+    "type": "DAILY",
+    "condition": { "minAge": 7, "maxAge": 9, "places": ["home"] },
+    "childLine": "숙제 너무 많아… 하기 싫어.",
+    "choices": [
+      { "id": "split", "label": "오늘 할 만큼 같이 나눠 보자", "warmth": 2, "structure": 1, "tags": ["작은목표_칭찬"], "extra": {"LEARNING": 1.0} },
+      { "id": "now", "label": "다 할 때까지 놀 생각 하지 마", "warmth": -1, "structure": 2 },
+      { "id": "skip", "label": "하기 싫으면 오늘은 하지 마", "warmth": 1, "structure": -2, "extra": {"LEARNING": -1.0} }
+    ]
+  },
+  {
+    "id": "school_unfair",
+    "type": "DAILY",
+    "condition": { "minAge": 7, "maxAge": 9, "places": ["school"] },
+    "childLine": "왜 나만 혼나? 민준이도 떠들었는데!",
+    "choices": [
+      { "id": "listen", "label": "억울했겠다. 무슨 일이었는지 처음부터 말해 줄래?", "warmth": 2, "structure": 1, "tags": ["감정_수용", "경청"] },
+      { "id": "you_too", "label": "너도 떠들었으니까 혼난 거야", "warmth": -1, "structure": 2, "tags": ["감정_무시"] },
+      { "id": "teacher_bad", "label": "선생님이 잘못했네", "warmth": 1, "structure": -2 }
+    ]
+  },
+  {
+    "id": "school_praise",
+    "type": "DAILY",
+    "condition": { "minAge": 7, "maxAge": 9, "places": ["school"] },
+    "childLine": "오늘 발표 잘했다고 칭찬받았어!",
+    "choices": [
+      { "id": "details", "label": "무슨 이야기를 했는지 들려줘", "warmth": 2, "structure": 0, "tags": ["칭찬", "질문"], "extra": {"SELF_ESTEEM": 1.0} },
+      { "id": "next", "label": "다음엔 더 잘해야지", "warmth": -1, "structure": 2, "tags": ["비교"] },
+      { "id": "ok", "label": "응, 잘했네", "warmth": 0, "structure": 0 }
+    ]
+  },
+  {
+    "id": "lost_pencil_case",
+    "type": "DAILY",
+    "condition": { "minAge": 6, "maxAge": 9 },
+    "childLine": "필통 잃어버렸어…",
+    "choices": [
+      { "id": "retrace", "label": "어디 어디 갔었는지 같이 떠올려 보자", "warmth": 2, "structure": 1, "tags": ["안심시키기"], "extra": {"REGULATION": 0.5} },
+      { "id": "again", "label": "또 잃어버렸어? 몇 번째야", "warmth": -2, "structure": 1, "tags": ["비난"], "extra": {"SELF_ESTEEM": -1.0} },
+      { "id": "new", "label": "새로 사 줄게", "warmth": 1, "structure": -2 }
+    ]
+  },
+  {
+    "id": "loose_tooth",
+    "type": "DAILY",
+    "condition": { "minAge": 6, "maxAge": 8, "places": ["home"] },
+    "childLine": "이가 흔들려! 빼기 무서워.",
+    "choices": [
+      { "id": "explain", "label": "어떻게 빠지는지 알려 주고 준비되면 같이 빼자", "warmth": 2, "structure": 1, "tags": ["정보_제공", "안심시키기"], "extra": {"HEALTH": 0.5} },
+      { "id": "pull", "label": "눈 감아, 금방 빼 줄게", "warmth": -1, "structure": 2 },
+      { "id": "later", "label": "그냥 둬, 알아서 빠지겠지", "warmth": 0, "structure": -1 }
+    ]
+  },
+  {
+    "id": "game_thirty_more",
+    "type": "DAILY",
+    "condition": { "minAge": 7, "maxAge": 11, "places": ["home"] },
+    "childLine": "게임 30분만 더!",
+    "choices": [
+      { "id": "timer", "label": "타이머 맞추고 울리면 같이 끄자", "warmth": 1, "structure": 1, "tags": ["약속"], "extra": {"REGULATION": 0.5} },
+      { "id": "off", "label": "당장 꺼", "warmth": -1, "structure": 2, "tags": ["단호함"] },
+      { "id": "free", "label": "하고 싶은 만큼 해", "warmth": 0, "structure": -2, "tags": ["방임"], "extra": {"HEALTH": -0.5} }
+    ]
+  },
+  {
+    "id": "hamster_wish",
+    "type": "DAILY",
+    "condition": { "minAge": 7, "maxAge": 10 },
+    "childLine": "햄스터 키우면 안 돼? 내가 다 챙길게!",
+    "choices": [
+      { "id": "trial", "label": "한 주 동안 돌보는 계획을 짜 보고 정하자", "warmth": 2, "structure": 1, "tags": ["협상"], "extra": {"REGULATION": 0.5} },
+      { "id": "no", "label": "안 돼, 생명은 장난이 아니야", "warmth": -1, "structure": 2, "tags": ["거절"] },
+      { "id": "buy", "label": "그래, 오늘 사러 가자", "warmth": 1, "structure": -2 }
+    ]
+  },
+  {
+    "id": "sleepover_ask",
+    "type": "DAILY",
+    "condition": { "minAge": 8, "maxAge": 11 },
+    "childLine": "오늘 지후네서 자고 와도 돼?",
+    "choices": [
+      { "id": "call_parents", "label": "지후네 부모님과 통화해 보고 정하자", "warmth": 1, "structure": 1, "tags": ["조건부_허락"], "extra": {"SOCIAL": 0.5} },
+      { "id": "never", "label": "남의 집에서 자는 건 안 돼", "warmth": -1, "structure": 2, "tags": ["외출_제한"] },
+      { "id": "go", "label": "응, 알아서 다녀와", "warmth": 0, "structure": -2, "tags": ["방임"] }
+    ]
+  },
+  {
+    "id": "book_report",
+    "type": "DAILY",
+    "condition": { "minAge": 8, "maxAge": 11, "places": ["home"] },
+    "childLine": "독후감 대신 써 주면 안 돼?",
+    "choices": [
+      { "id": "talk_first", "label": "책 이야기부터 같이 해 보면 쓸 게 생길 거야", "warmth": 2, "structure": 1, "tags": ["대안_제시"], "extra": {"LEARNING": 1.0} },
+      { "id": "own_work", "label": "숙제는 네가 하는 거야", "warmth": -1, "structure": 2, "tags": ["거절"] },
+      { "id": "write_it", "label": "이번만 써 줄게", "warmth": 1, "structure": -2, "extra": {"LEARNING": -1.0} }
+    ]
+  },
+  {
+    "id": "bike_alone",
+    "type": "DAILY",
+    "condition": { "minAge": 7, "maxAge": 10, "places": ["park"] },
+    "childLine": "두발자전거 혼자 탈래! 잡지 마!",
+    "choices": [
+      { "id": "let_go", "label": "헬멧 쓰고, 보이는 데서 타 봐", "warmth": 1, "structure": 1, "tags": ["조건부_허락"], "extra": {"SELF_ESTEEM": 1.0, "HEALTH": 0.5} },
+      { "id": "hold", "label": "넘어지면 어쩌려고, 잡고 있을게", "warmth": 1, "structure": 2, "tags": ["과잉보호"] },
+      { "id": "go", "label": "알아서 타", "warmth": -1, "structure": -2, "tags": ["방임"] }
+    ]
+  },
+  {
+    "id": "class_president",
+    "type": "DAILY",
+    "condition": { "minAge": 9, "maxAge": 12, "places": ["school"] },
+    "childLine": "나 반장 선거 나가 볼까?",
+    "choices": [
+      { "id": "cheer", "label": "나가 보자! 무슨 공약 할지 같이 생각해 볼까", "warmth": 2, "structure": 1, "tags": ["격려"], "extra": {"SELF_ESTEEM": 1.0, "SOCIAL": 0.5} },
+      { "id": "focus", "label": "공부에나 신경 써", "warmth": -1, "structure": 2, "tags": ["거절"] },
+      { "id": "whatever", "label": "하고 싶으면 하든가", "warmth": 0, "structure": -1 }
+    ]
+  },
+  {
+    "id": "grade_compare",
+    "type": "DAILY",
+    "condition": { "minAge": 10, "maxAge": 13 },
+    "childLine": "민서는 수학 100점이래…",
+    "choices": [
+      { "id": "mine", "label": "민서 말고, 너는 이번에 뭐가 어려웠어?", "warmth": 2, "structure": 1, "tags": ["공감", "질문"], "extra": {"SELF_ESTEEM": 0.5} },
+      { "id": "compare", "label": "너는 왜 100점이 안 나와?", "warmth": -2, "structure": 1, "tags": ["비교"], "extra": {"SELF_ESTEEM": -1.0} },
+      { "id": "nothing", "label": "점수가 뭐가 중요해", "warmth": 1, "structure": -1 }
+    ]
+  },
+  {
+    "id": "friend_secret",
+    "type": "DAILY",
+    "condition": { "minAge": 10, "maxAge": 13 },
+    "childLine": "친구가 비밀이라고 했는데… 엄마한테만 말해 줄게.",
+    "choices": [
+      { "id": "ask_ok", "label": "친구가 걱정되는 일이면 같이 생각해 보자. 아니면 안 말해도 돼", "warmth": 2, "structure": 1, "tags": ["경청"], "extra": {"TRUST": 1.0} },
+      { "id": "tell_all", "label": "다 말해 봐", "warmth": 0, "structure": 2 },
+      { "id": "dont_care", "label": "남의 일엔 끼지 마", "warmth": -1, "structure": 0, "tags": ["감정_무시"] }
+    ]
+  },
+  {
+    "id": "allowance_more",
+    "type": "DAILY",
+    "condition": { "minAge": 10, "maxAge": 14 },
+    "childLine": "용돈 좀 올려 주면 안 돼?",
+    "choices": [
+      { "id": "plan", "label": "어디에 얼마나 쓰는지 같이 적어 보고 정하자", "warmth": 1, "structure": 1, "tags": ["협상"], "extra": {"REGULATION": 0.5} },
+      { "id": "no", "label": "지금도 충분해", "warmth": -1, "structure": 1, "tags": ["거절"] },
+      { "id": "double", "label": "알았어, 두 배로 줄게", "warmth": 1, "structure": -2 }
+    ]
+  },
+  {
+    "id": "academy_join",
+    "type": "DAILY",
+    "condition": { "minAge": 10, "maxAge": 13, "places": ["academy"] },
+    "childLine": "나도 영어학원 다니고 싶어. 다들 다녀.",
+    "choices": [
+      { "id": "why", "label": "왜 다니고 싶은지 들어 보고 같이 알아보자", "warmth": 2, "structure": 1, "tags": ["경청"], "extra": {"LEARNING": 0.5} },
+      { "id": "more", "label": "그럼 수학도 같이 다녀", "warmth": -1, "structure": 2 },
+      { "id": "all", "label": "다 다녀", "warmth": 1, "structure": -2 }
+    ]
+  },
+  {
+    "id": "sns_account",
+    "type": "DAILY",
+    "condition": { "minAge": 11, "maxAge": 14 },
+    "childLine": "SNS 계정 만들어도 돼? 나만 없어.",
+    "choices": [
+      { "id": "rules", "label": "공개 범위랑 쓰는 시간 규칙을 같이 정하면 만들자", "warmth": 1, "structure": 1, "tags": ["조건부_허락", "규칙_설명"] },
+      { "id": "never", "label": "절대 안 돼", "warmth": -1, "structure": 2, "tags": ["거절", "외출_제한"] },
+      { "id": "ok", "label": "알아서 만들어", "warmth": 0, "structure": -2, "tags": ["방임"] }
+    ]
+  },
+  {
+    "id": "pc_room_time",
+    "type": "DAILY",
+    "condition": { "minAge": 10, "maxAge": 14, "places": ["pc"] },
+    "childLine": "PC방에서 7시까지만 있다 올게!",
+    "choices": [
+      { "id": "deal", "label": "7시에 문자 하나 보내기로 하고 다녀와", "warmth": 1, "structure": 1, "tags": ["약속"], "extra": {"SOCIAL": 0.5} },
+      { "id": "home", "label": "게임은 집에서만 해", "warmth": -1, "structure": 2, "tags": ["외출_제한"] },
+      { "id": "whenever", "label": "놀고 싶을 때까지 놀아", "warmth": 0, "structure": -2, "tags": ["방임"], "extra": {"HEALTH": -0.5} }
+    ]
+  },
+  {
+    "id": "store_snack",
+    "type": "DAILY",
+    "condition": { "minAge": 7, "maxAge": 11, "places": ["store"] },
+    "childLine": "편의점에서 젤리 하나만 사 먹어도 돼?",
+    "choices": [
+      { "id": "budget", "label": "이번 주 용돈 안에서 네가 정해", "warmth": 1, "structure": 1, "tags": ["선택권_부여"], "extra": {"REGULATION": 0.5} },
+      { "id": "no", "label": "군것질은 안 돼", "warmth": -1, "structure": 2, "tags": ["거절"] },
+      { "id": "card", "label": "먹고 싶은 거 다 사", "warmth": 1, "structure": -2, "extra": {"HEALTH": -0.5} }
+    ]
+  },
+  {
+    "id": "karaoke_one_more",
+    "type": "DAILY",
+    "condition": { "minAge": 12, "maxAge": 15, "places": ["karaoke"] },
+    "childLine": "노래방 한 시간만 더 있다 갈게!",
+    "choices": [
+      { "id": "call", "label": "9시 전에는 오는 걸로, 출발할 때 연락해", "warmth": 1, "structure": 1, "tags": ["조건부_허락"], "extra": {"SOCIAL": 0.5} },
+      { "id": "now", "label": "지금 바로 와", "warmth": -1, "structure": 2, "tags": ["외출_제한"] },
+      { "id": "free", "label": "알아서 와", "warmth": 0, "structure": -2, "tags": ["방임"] }
+    ]
+  },
+  {
+    "id": "knock_please",
+    "type": "DAILY",
+    "condition": { "minAge": 12, "maxAge": 16, "places": ["home"] },
+    "childLine": "노크 좀 해! 내 방이잖아.",
+    "choices": [
+      { "id": "sorry", "label": "미안, 앞으로는 노크할게", "warmth": 2, "structure": 1, "tags": ["사과"], "extra": {"TRUST": 1.0} },
+      { "id": "my_house", "label": "이 집은 엄마 집이야", "warmth": -2, "structure": 2, "tags": ["감정_무시"], "extra": {"TRUST": -1.0} },
+      { "id": "whatever", "label": "알았어, 신경 안 쓸게", "warmth": 0, "structure": -2, "tags": ["방임"] }
+    ]
+  },
+  {
+    "id": "short_answers",
+    "type": "DAILY",
+    "condition": { "minAge": 13, "maxAge": 16 },
+    "childLine": "몰라. 그냥.",
+    "choices": [
+      { "id": "wait", "label": "말하고 싶을 때 말해 줘. 간식 여기 둘게", "warmth": 2, "structure": 0, "tags": ["안심시키기"], "extra": {"TRUST": 0.5} },
+      { "id": "push", "label": "제대로 대답해", "warmth": -1, "structure": 2 },
+      { "id": "leave", "label": "그래, 그럼 말든가", "warmth": -1, "structure": -1, "tags": ["무시"] }
+    ]
+  },
+  {
+    "id": "exam_worry",
+    "type": "DAILY",
+    "condition": { "minAge": 13, "maxAge": 17 },
+    "childLine": "시험 망칠 것 같아…",
+    "choices": [
+      { "id": "plan", "label": "걱정되는구나. 남은 날 계획을 같이 짜 볼까", "warmth": 2, "structure": 1, "tags": ["감정_수용", "대안_제시"], "extra": {"STRESS": -1.0} },
+      { "id": "study", "label": "걱정할 시간에 공부나 해", "warmth": -1, "structure": 2, "tags": ["감정_무시"] },
+      { "id": "fine", "label": "시험 좀 못 보면 어때", "warmth": 1, "structure": -2 }
+    ]
+  },
+  {
+    "id": "outfit_out",
+    "type": "DAILY",
+    "condition": { "minAge": 13, "maxAge": 16 },
+    "childLine": "이 옷 입고 나갈 거야.",
+    "choices": [
+      { "id": "weather", "label": "좋네. 밤엔 추우니까 겉옷만 챙겨", "warmth": 1, "structure": 1, "tags": ["조건부_허락"] },
+      { "id": "change", "label": "그 옷은 안 돼, 갈아입어", "warmth": -1, "structure": 2 },
+      { "id": "ok", "label": "마음대로 해", "warmth": 0, "structure": -2 }
+    ]
+  },
+  {
+    "id": "concert_ask",
+    "type": "DAILY",
+    "condition": { "minAge": 13, "maxAge": 16 },
+    "childLine": "친구들이랑 콘서트 가고 싶어!",
+    "choices": [
+      { "id": "plan", "label": "표값은 반 보태고, 끝나고 데리러 갈게", "warmth": 2, "structure": 1, "tags": ["협상"], "extra": {"SOCIAL": 1.0} },
+      { "id": "no", "label": "그런 데는 아직 안 돼", "warmth": -1, "structure": 2, "tags": ["외출_제한"] },
+      { "id": "go", "label": "알아서 다녀와", "warmth": 0, "structure": -2, "tags": ["방임"] }
+    ]
+  },
+  {
+    "id": "club_late",
+    "type": "DAILY",
+    "condition": { "minAge": 13, "maxAge": 15, "places": ["school"] },
+    "childLine": "방송부 들어가도 돼? 끝나는 게 좀 늦어.",
+    "choices": [
+      { "id": "ok_rules", "label": "좋아. 늦는 날은 미리 알려 줘", "warmth": 2, "structure": 1, "tags": ["조건부_허락"], "extra": {"SOCIAL": 1.0} },
+      { "id": "study_first", "label": "공부할 시간도 없는데 무슨 동아리야", "warmth": -1, "structure": 2, "tags": ["거절"] },
+      { "id": "whatever", "label": "하든가", "warmth": 0, "structure": -1 }
+    ]
+  },
+  {
+    "id": "friend_group_trouble",
+    "type": "DAILY",
+    "condition": { "minAge": 13, "maxAge": 15 },
+    "childLine": "친구들이랑 사이가 좀 복잡해…",
+    "choices": [
+      { "id": "listen", "label": "무슨 일인지 말해 줄래? 그냥 들어 줄 수도 있어", "warmth": 2, "structure": 0, "tags": ["경청"], "extra": {"SOCIAL": 0.5} },
+      { "id": "new_friends", "label": "그런 애들이랑 놀지 마", "warmth": -1, "structure": 2, "tags": ["외출_제한"] },
+      { "id": "kids", "label": "애들 다 그래", "warmth": 0, "structure": -1, "tags": ["감정_무시"] }
+    ]
+  },
+  {
+    "id": "phone_late_night",
+    "type": "DAILY",
+    "condition": { "minAge": 13, "maxAge": 17, "places": ["home"] },
+    "childLine": "새벽까지 폰 하는 거 아니야. 잠깐만 볼 거야.",
+    "choices": [
+      { "id": "charge_out", "label": "밤 12시엔 거실에 충전하기로 같이 정하자", "warmth": 1, "structure": 1, "tags": ["협상"], "extra": {"HEALTH": 0.5} },
+      { "id": "take", "label": "폰 내놔", "warmth": -1, "structure": 2, "tags": ["단호함"] },
+      { "id": "ok", "label": "알아서 자", "warmth": 0, "structure": -2, "tags": ["방임"], "extra": {"HEALTH": -1.0} }
+    ]
+  },
+  {
+    "id": "location_share_off",
+    "type": "DAILY",
+    "condition": { "minAge": 13, "maxAge": 17 },
+    "childLine": "위치 공유 꺼 주면 안 돼?",
+    "choices": [
+      { "id": "deal", "label": "대신 늦을 때는 연락하기로 하고 꺼 줄게", "warmth": 2, "structure": 1, "tags": ["협상"], "extra": {"TRUST": 1.0} },
+      { "id": "never", "label": "안 돼, 계속 켜 둬", "warmth": -1, "structure": 2, "tags": ["거절"], "extra": {"TRUST": -1.0} },
+      { "id": "off", "label": "그래, 꺼", "warmth": 1, "structure": -2 }
+    ]
+  },
+  {
+    "id": "dinner_skip",
+    "type": "DAILY",
+    "condition": { "minAge": 13, "maxAge": 17, "places": ["home"] },
+    "childLine": "저녁 안 먹어. 나중에 먹을게.",
+    "choices": [
+      { "id": "save", "label": "알았어, 네 거 덜어 놓을게. 배고프면 데워 먹어", "warmth": 2, "structure": 1, "tags": ["안심시키기"], "extra": {"HEALTH": 0.5} },
+      { "id": "sit", "label": "다 같이 먹는 거야, 앉아", "warmth": -1, "structure": 2 },
+      { "id": "ok", "label": "그래", "warmth": 0, "structure": -2, "tags": ["무시"] }
+    ]
+  },
+  {
+    "id": "my_room_my_way",
+    "type": "DAILY",
+    "condition": { "minAge": 12, "maxAge": 17, "places": ["home"] },
+    "childLine": "내 방은 내가 알아서 할게.",
+    "choices": [
+      { "id": "weekly", "label": "그래. 주말에 한 번만 같이 정리하는 걸로 하자", "warmth": 1, "structure": 1, "tags": ["협상"], "extra": {"REGULATION": 0.5} },
+      { "id": "now", "label": "지금 당장 치워", "warmth": -1, "structure": 2 },
+      { "id": "leave", "label": "네 방이니 마음대로 해", "warmth": 0, "structure": -2 }
+    ]
+  },
+  {
+    "id": "career_worry",
+    "type": "DAILY",
+    "condition": { "minAge": 15, "maxAge": 17 },
+    "childLine": "나 나중에 뭐 해 먹고 살지 모르겠어.",
+    "choices": [
+      { "id": "explore", "label": "요즘 재밌는 게 뭐야? 거기서부터 같이 찾아보자", "warmth": 2, "structure": 1, "tags": ["질문", "격려"], "extra": {"SELF_ESTEEM": 0.5} },
+      { "id": "doctor", "label": "공부 열심히 해서 좋은 대학 가면 돼", "warmth": -1, "structure": 2 },
+      { "id": "later", "label": "아직 몰라도 돼", "warmth": 1, "structure": -1 }
+    ]
+  },
+  {
+    "id": "part_time_job",
+    "type": "DAILY",
+    "condition": { "minAge": 16, "maxAge": 17 },
+    "childLine": "방학 때 알바 해 보고 싶어.",
+    "choices": [
+      { "id": "check", "label": "어디서 몇 시간 하는지 같이 보고 동의서 써 줄게", "warmth": 2, "structure": 1, "tags": ["조건부_허락"], "extra": {"SELF_ESTEEM": 1.0} },
+      { "id": "no", "label": "학생은 공부만 해", "warmth": -1, "structure": 2, "tags": ["거절"] },
+      { "id": "go", "label": "알아서 구해 봐", "warmth": 0, "structure": -2, "tags": ["방임"] }
+    ]
+  },
+  {
+    "id": "study_cafe_late",
+    "type": "DAILY",
+    "condition": { "minAge": 15, "maxAge": 17 },
+    "childLine": "스터디카페에서 늦게까지 하고 올게.",
+    "choices": [
+      { "id": "pickup", "label": "11시에 데리러 갈게", "warmth": 2, "structure": 1, "tags": ["약속"], "extra": {"LEARNING": 0.5} },
+      { "id": "home", "label": "공부는 집에서도 돼", "warmth": -1, "structure": 2, "tags": ["외출_제한"] },
+      { "id": "late", "label": "몇 시든 알아서 와", "warmth": 0, "structure": -2 }
+    ]
+  },
+  {
+    "id": "campus_tour",
+    "type": "DAILY",
+    "condition": { "minAge": 16, "maxAge": 17 },
+    "childLine": "대학교 구경 한번 가 보고 싶어.",
+    "choices": [
+      { "id": "together", "label": "주말에 같이 가 보자. 궁금한 과도 찾아보고", "warmth": 2, "structure": 1, "tags": ["정보_제공"], "extra": {"LEARNING": 1.0} },
+      { "id": "grades", "label": "성적부터 올리고 생각해", "warmth": -1, "structure": 2 },
+      { "id": "alone", "label": "친구랑 다녀와", "warmth": 1, "structure": -1 }
+    ]
+  },
+  {
+    "id": "saving_laptop",
+    "type": "DAILY",
+    "condition": { "minAge": 15, "maxAge": 17 },
+    "childLine": "용돈 모아서 노트북 살 거야.",
+    "choices": [
+      { "id": "plan", "label": "좋다. 얼마 모으면 되는지 같이 계산해 볼까", "warmth": 2, "structure": 1, "tags": ["칭찬", "작은목표_칭찬"], "extra": {"REGULATION": 1.0} },
+      { "id": "waste", "label": "그런 데 돈 쓰지 마", "warmth": -1, "structure": 2 },
+      { "id": "buy", "label": "그냥 사 줄게", "warmth": 1, "structure": -2 }
+    ]
+  },
+  {
+    "id": "ask_parent_youth",
+    "type": "DAILY",
+    "condition": { "minAge": 15, "maxAge": 17 },
+    "childLine": "엄마는 내 나이 때 뭐 하고 싶었어?",
+    "choices": [
+      { "id": "share", "label": "솔직하게 내 이야기를 들려주고 네 생각도 물어본다", "warmth": 2, "structure": 0, "tags": ["정보_제공", "질문"], "extra": {"ATTACHMENT": 1.0} },
+      { "id": "study", "label": "그때 공부 안 한 게 후회돼. 너는 열심히 해", "warmth": -1, "structure": 2 },
+      { "id": "busy", "label": "나중에 이야기하자", "warmth": -1, "structure": -1, "tags": ["무시"] }
+    ]
+  },
+  {
+    "id": "friend_seems_down",
+    "type": "DAILY",
+    "condition": { "minAge": 15, "maxAge": 17 },
+    "childLine": "친구가 요즘 많이 힘들어 보여.",
+    "choices": [
+      { "id": "help", "label": "네가 걱정되는구나. 같이 할 수 있는 걸 생각해 보고, 어른 도움이 필요하면 말해 줘", "warmth": 2, "structure": 1, "tags": ["공감", "정보_제공"], "extra": {"SOCIAL": 1.0} },
+      { "id": "away", "label": "괜히 엮이지 마", "warmth": -1, "structure": 1, "tags": ["감정_무시"] },
+      { "id": "busy", "label": "너 할 일이나 해", "warmth": -1, "structure": 0, "tags": ["무시"] }
+    ]
+  },
+  {
+    "id": "mock_exam_result",
+    "type": "DAILY",
+    "condition": { "minAge": 15, "maxAge": 17 },
+    "childLine": "모의고사 생각보다 못 봤어.",
+    "choices": [
+      { "id": "look", "label": "속상하지. 어디서 막혔는지 같이 봐 볼까", "warmth": 2, "structure": 1, "tags": ["감정_수용"], "extra": {"LEARNING": 0.5} },
+      { "id": "again", "label": "이래서 대학 가겠어?", "warmth": -2, "structure": 1, "tags": ["비난"], "extra": {"SELF_ESTEEM": -1.0} },
+      { "id": "ok", "label": "괜찮아, 신경 쓰지 마", "warmth": 1, "structure": -2 }
+    ]
+  },
+  {
+    "id": "volunteer_hours",
+    "type": "DAILY",
+    "condition": { "minAge": 14, "maxAge": 17 },
+    "childLine": "봉사 시간 채워야 하는데 어디로 가지?",
+    "choices": [
+      { "id": "find", "label": "같이 찾아보고 네가 관심 있는 곳으로 골라", "warmth": 2, "structure": 1, "tags": ["선택권_부여"], "extra": {"SOCIAL": 0.5} },
+      { "id": "assign", "label": "엄마가 알아서 신청해 둘게", "warmth": 0, "structure": 2, "tags": ["과잉보호"] },
+      { "id": "self", "label": "알아서 해", "warmth": -1, "structure": -1, "tags": ["방임"] }
+    ]
+  },
+  {
+    "id": "school_entrance",
+    "type": "MILESTONE",
+    "condition": { "minAge": 7, "maxAge": 7 },
+    "childLine": "나 이제 초등학생이야! 내일 혼자 갈 수 있어!",
+    "choices": [
+      { "id": "walk", "label": "첫날은 교문까지 같이 걷고, 다음 주부터 혼자 가 보자", "warmth": 2, "structure": 1, "tags": ["격려"], "extra": {"SELF_ESTEEM": 1.0, "SOCIAL": 1.0} },
+      { "id": "car", "label": "위험하니까 매일 데려다줄게", "warmth": 1, "structure": 2, "tags": ["과잉보호"] },
+      { "id": "alone", "label": "알아서 가", "warmth": -1, "structure": -2, "tags": ["방임"] }
+    ]
+  },
+  {
+    "id": "allowance_start",
+    "type": "MILESTONE",
+    "condition": { "minAge": 7, "maxAge": 7 },
+    "childLine": "친구들은 용돈 받는대. 나도 줘!",
+    "choices": [
+      { "id": "weekly", "label": "일주일에 한 번, 쓸 곳은 네가 정하는 걸로 하자", "warmth": 2, "structure": 1, "tags": ["선택권_부여"], "opens": ["store"], "extra": {"REGULATION": 1.0} },
+      { "id": "ask_each", "label": "필요할 때마다 말해, 그때 줄게", "warmth": 0, "structure": 2 },
+      { "id": "lots", "label": "많이 줄 테니 마음껏 써", "warmth": 1, "structure": -2, "opens": ["store"] }
+    ]
+  },
+  {
+    "id": "first_test",
+    "type": "MILESTONE",
+    "condition": { "minAge": 8, "maxAge": 8 },
+    "childLine": "받아쓰기 시험 봤어! 70점…",
+    "choices": [
+      { "id": "effort", "label": "틀린 것보다 맞힌 게 더 많네. 어떻게 공부했어?", "warmth": 2, "structure": 1, "tags": ["칭찬", "질문"], "extra": {"SELF_ESTEEM": 1.0} },
+      { "id": "why", "label": "왜 100점이 아니야?", "warmth": -2, "structure": 1, "tags": ["비교"], "extra": {"SELF_ESTEEM": -1.0} },
+      { "id": "nothing", "label": "그래", "warmth": 0, "structure": 0 }
+    ]
+  },
+  {
+    "id": "first_phone",
+    "type": "MILESTONE",
+    "condition": { "minAge": 10, "maxAge": 10 },
+    "childLine": "반에서 휴대폰 없는 사람 나밖에 없어!",
+    "choices": [
+      { "id": "rules", "label": "쓰는 시간과 장소 규칙을 같이 정하면 사 줄게", "warmth": 2, "structure": 1, "tags": ["조건부_허락", "규칙_설명"] },
+      { "id": "no", "label": "중학생 되면 사 줄게", "warmth": -1, "structure": 2, "tags": ["거절"] },
+      { "id": "buy", "label": "오늘 사러 가자", "warmth": 1, "structure": -2 }
+    ]
+  },
+  {
+    "id": "pc_room_ask",
+    "type": "MILESTONE",
+    "condition": { "minAge": 10, "maxAge": 10 },
+    "childLine": "친구들이랑 PC방 가 봐도 돼?",
+    "choices": [
+      { "id": "rules", "label": "시간 정하고, 도착하면 연락하는 걸로 하자", "warmth": 1, "structure": 1, "tags": ["조건부_허락"], "opens": ["pc"], "extra": {"SOCIAL": 1.0} },
+      { "id": "no", "label": "PC방은 안 돼", "warmth": -1, "structure": 2, "tags": ["거절", "외출_제한"] },
+      { "id": "go", "label": "가고 싶을 때 가", "warmth": 0, "structure": -2, "tags": ["방임"], "opens": ["pc"] }
+    ]
+  },
+  {
+    "id": "karaoke_ask",
+    "type": "MILESTONE",
+    "condition": { "minAge": 12, "maxAge": 12 },
+    "childLine": "코인노래방 가도 돼? 다들 가!",
+    "choices": [
+      { "id": "rules", "label": "두 곡씩만, 9시 전에 오는 걸로 하자", "warmth": 1, "structure": 1, "tags": ["조건부_허락"], "opens": ["karaoke"], "extra": {"SOCIAL": 1.0} },
+      { "id": "no", "label": "아직 안 돼", "warmth": -1, "structure": 2, "tags": ["외출_제한"] },
+      { "id": "go", "label": "알아서 놀다 와", "warmth": 0, "structure": -2, "opens": ["karaoke"] }
+    ]
+  },
+  {
+    "id": "middle_school",
+    "type": "MILESTONE",
+    "condition": { "minAge": 13, "maxAge": 13 },
+    "childLine": "중학교 교복 입으니까 좀 어른 같지?",
+    "choices": [
+      { "id": "proud", "label": "많이 컸다. 요즘 제일 기대되는 게 뭐야?", "warmth": 2, "structure": 0, "tags": ["칭찬", "질문"], "extra": {"SELF_ESTEEM": 1.0} },
+      { "id": "study", "label": "이제 공부가 진짜 시작이야", "warmth": -1, "structure": 2 },
+      { "id": "meh", "label": "그렇네", "warmth": 0, "structure": 0 }
+    ]
+  },
+  {
+    "id": "first_big_fight",
+    "type": "MILESTONE",
+    "condition": { "minAge": 13, "maxAge": 14 },
+    "childLine": "엄마는 맨날 엄마 생각만 하잖아!",
+    "choices": [
+      { "id": "pause", "label": "그렇게 느꼈구나. 지금은 서로 화났으니 조금 있다 다시 이야기하자", "warmth": 2, "structure": 1, "tags": ["감정_수용"], "extra": {"TRUST": 1.0} },
+      { "id": "how_dare", "label": "어디서 말대꾸야", "warmth": -2, "structure": 2, "tags": ["위협"], "extra": {"TRUST": -2.0} },
+      { "id": "give_up", "label": "그래, 네 마음대로 해", "warmth": -1, "structure": -2, "tags": ["방임"] }
+    ]
+  },
+  {
+    "id": "high_school_choice",
+    "type": "MILESTONE",
+    "condition": { "minAge": 15, "maxAge": 15 },
+    "childLine": "나 예고 가고 싶어. 미술 하고 싶어.",
+    "choices": [
+      { "id": "explore", "label": "진지하게 생각했구나. 학교도 가 보고 선생님 이야기도 들어 보자", "warmth": 2, "structure": 1, "tags": ["경청", "정보_제공"], "extra": {"SELF_ESTEEM": 1.0} },
+      { "id": "regular", "label": "일반고 가서 공부하는 게 맞아", "warmth": -1, "structure": 2, "tags": ["거절"] },
+      { "id": "whatever", "label": "네 인생이니 알아서 해", "warmth": 0, "structure": -2, "tags": ["방임"] }
+    ]
+  },
+  {
+    "id": "suneung_day",
+    "type": "MILESTONE",
+    "condition": { "minAge": 17, "maxAge": 17 },
+    "childLine": "내일 수능이야… 떨려.",
+    "choices": [
+      { "id": "calm", "label": "여기까지 온 것만으로 대단해. 오늘은 일찍 자자", "warmth": 2, "structure": 1, "tags": ["안심시키기", "칭찬"], "extra": {"STRESS": -2.0} },
+      { "id": "pressure", "label": "내일 하루에 인생이 달렸어", "warmth": -2, "structure": 2, "tags": ["위협"], "extra": {"STRESS": 2.0} },
+      { "id": "ok", "label": "잘 보겠지", "warmth": 0, "structure": -1 }
+    ]
+  },
+  {
+    "id": "crisis_school_refusal",
+    "type": "CRISIS",
+    "condition": { "minAge": 7, "maxAge": 12, "minStats": {"STRESS": 55.0} },
+    "childLine": "학교 안 갈래. 그냥 안 갈래.",
+    "choices": [
+      { "id": "why", "label": "오늘은 무슨 일이 있었는지부터 들어 줄게", "warmth": 2, "structure": 1, "tags": ["경청"], "extra": {"STRESS": -2.0, "TRUST": 1.0} },
+      { "id": "drag", "label": "아파도 학교는 가는 거야", "warmth": -1, "structure": 2 },
+      { "id": "stay", "label": "그럼 쉬어", "warmth": 1, "structure": -2 }
+    ]
+  },
+  {
+    "id": "crisis_friend_fight",
+    "type": "CRISIS",
+    "condition": { "minAge": 7, "maxAge": 15, "maxStats": {"SOCIAL": 47.0} },
+    "childLine": "걔랑 다시는 안 놀 거야!",
+    "choices": [
+      { "id": "listen", "label": "많이 속상했나 보다. 무슨 일이었는지 말해 줄래?", "warmth": 2, "structure": 1, "tags": ["감정_수용"], "extra": {"SOCIAL": 1.0} },
+      { "id": "apologize", "label": "네가 먼저 사과해", "warmth": -1, "structure": 2 },
+      { "id": "fine", "label": "그래, 놀지 마", "warmth": 0, "structure": -2 }
+    ]
+  },
+  {
+    "id": "crisis_report_card_lie",
+    "type": "CRISIS",
+    "condition": { "minAge": 9, "maxAge": 15, "maxStats": {"TRUST": 40.0} },
+    "childLine": "성적표 아직 안 나왔어…",
+    "choices": [
+      { "id": "honest", "label": "혼내려는 게 아니야. 같이 보자", "warmth": 2, "structure": 1, "tags": ["안심시키기"], "extra": {"TRUST": 2.0} },
+      { "id": "liar", "label": "거짓말하지 마, 다 알아", "warmth": -2, "structure": 2, "tags": ["비난"], "extra": {"TRUST": -1.0} },
+      { "id": "skip", "label": "알았어 (모른 척)", "warmth": 0, "structure": -2 }
+    ]
+  },
+  {
+    "id": "crisis_grades_drop",
+    "type": "CRISIS",
+    "condition": { "minAge": 10, "maxAge": 17, "maxStats": {"LEARNING": 35.0} },
+    "childLine": "공부해도 안 돼. 나 머리 나쁜가 봐.",
+    "choices": [
+      { "id": "method", "label": "머리 문제가 아니라 방법 문제일 수 있어. 같이 바꿔 보자", "warmth": 2, "structure": 1, "tags": ["격려"], "extra": {"LEARNING": 2.0} },
+      { "id": "more", "label": "공부를 덜 해서 그래", "warmth": -1, "structure": 2, "tags": ["비난"] },
+      { "id": "quit", "label": "그럼 하지 마", "warmth": 0, "structure": -2 }
+    ]
+  },
+  {
+    "id": "crisis_late_home",
+    "type": "CRISIS",
+    "condition": { "minAge": 13, "maxAge": 17, "maxStats": {"TRUST": 40.0} },
+    "childLine": "(밤 11시, 연락 없이 늦게 들어왔다)",
+    "choices": [
+      { "id": "worry", "label": "걱정했어. 다음엔 늦으면 꼭 연락해 줘", "warmth": 2, "structure": 1, "tags": ["감정_수용", "규칙_설명"], "extra": {"TRUST": 2.0} },
+      { "id": "ground", "label": "한 달 동안 외출 금지야", "warmth": -1, "structure": 2, "tags": ["외출_제한"], "extra": {"TRUST": -1.0} },
+      { "id": "ignore", "label": "아무 말 안 하기", "warmth": -1, "structure": -2, "tags": ["방임"] }
+    ]
+  },
+  {
+    "id": "crisis_silent_teen",
+    "type": "CRISIS",
+    "condition": { "minAge": 13, "maxAge": 17, "maxStats": {"ATTACHMENT": 40.0} },
+    "childLine": "(며칠째 방에서 나오지 않고 말이 없다)",
+    "choices": [
+      { "id": "note", "label": "방문 앞에 쪽지와 간식을 두고 기다린다", "warmth": 2, "structure": 0, "tags": ["안심시키기"], "extra": {"ATTACHMENT": 2.0} },
+      { "id": "open", "label": "문 열어, 이야기 좀 해", "warmth": -1, "structure": 2 },
+      { "id": "leave", "label": "사춘기니까 그냥 둔다", "warmth": -1, "structure": -2, "tags": ["방임"] }
+    ]
+  },
+  {
+    "id": "crisis_game_overuse",
+    "type": "CRISIS",
+    "condition": { "minAge": 10, "maxAge": 15, "places": ["pc"], "maxStats": {"REGULATION": 35.0} },
+    "childLine": "게임만 하고 싶어. 다른 건 다 재미없어.",
+    "choices": [
+      { "id": "together", "label": "어떤 게임인지 같이 해 보고, 시간 규칙도 같이 정하자", "warmth": 2, "structure": 1, "tags": ["협상"], "extra": {"REGULATION": 2.0} },
+      { "id": "delete", "label": "게임 다 지워", "warmth": -1, "structure": 2, "tags": ["단호함"] },
+      { "id": "ok", "label": "그래, 해", "warmth": 0, "structure": -2, "tags": ["방임"] }
+    ]
+  },
+  {
+    "id": "crisis_skip_academy",
+    "type": "CRISIS",
+    "condition": { "minAge": 10, "maxAge": 15, "places": ["academy"], "maxStats": {"TRUST": 45.0} },
+    "childLine": "(학원 선생님 연락: 이번 주 세 번 빠졌어요)",
+    "choices": [
+      { "id": "why", "label": "학원이 힘든지 먼저 물어보고 같이 다시 정하자", "warmth": 2, "structure": 1, "tags": ["질문"], "extra": {"TRUST": 1.0} },
+      { "id": "punish", "label": "용돈 끊을 거야", "warmth": -1, "structure": 2, "tags": ["위협"] },
+      { "id": "quit", "label": "그럼 그만 다녀", "warmth": 1, "structure": -2 }
+    ]
+  },
+  {
+    "id": "crisis_group_chat",
+    "type": "CRISIS",
+    "condition": { "minAge": 11, "maxAge": 15, "minStats": {"STRESS": 55.0} },
+    "childLine": "단톡방에서 애들이 나만 빼고 이야기해…",
+    "choices": [
+      { "id": "stand", "label": "많이 힘들었겠다. 캡처해 두고 선생님께도 같이 말하자", "warmth": 2, "structure": 1, "tags": ["공감", "정보_제공"], "extra": {"STRESS": -2.0, "TRUST": 1.0} },
+      { "id": "weak", "label": "그 정도로 왜 그래", "warmth": -1, "structure": 1, "tags": ["감정_무시"] },
+      { "id": "quit", "label": "그 방 나와", "warmth": 0, "structure": -1 }
+    ]
+  },
+  {
+    "id": "crisis_teen_self_doubt",
+    "type": "CRISIS",
+    "condition": { "minAge": 14, "maxAge": 17, "maxStats": {"SELF_ESTEEM": 35.0} },
+    "childLine": "나는 잘하는 게 하나도 없어.",
+    "choices": [
+      { "id": "notice", "label": "요즘 네가 해낸 걸 하나씩 같이 떠올려 보자", "warmth": 2, "structure": 1, "tags": ["격려"], "extra": {"SELF_ESTEEM": 2.0} },
+      { "id": "stop", "label": "그런 말 하지 마", "warmth": -1, "structure": 2, "tags": ["감정_무시"] },
+      { "id": "agree", "label": "노력을 안 하니까 그렇지", "warmth": -2, "structure": 1, "tags": ["비난"], "extra": {"SELF_ESTEEM": -1.0} }
+    ]
   }
 ]

@@ -12,7 +12,8 @@ import kotlin.test.assertTrue
  * - 61개 이벤트가 모두 어떤 양육에서든 한 번은 나온다
  */
 class BalanceTest {
-    private val rows = BalanceReport.run().also { BalanceReport.write(it) }
+    private val rows = BalanceReport.run()
+    private val full = BalanceReport.run(span = BalanceReport.fullDays).also { BalanceReport.write(rows, it) }
 
     private fun row(
         policy: String,
@@ -54,7 +55,8 @@ class BalanceTest {
     @Test
     fun `모든 이벤트가 나온다`() {
         val seen = rows.flatMap { it.seen }.toSet()
-        val calendarFree = Catalog.events.filter { it.type != EventType.SEASON } // 시즌 이벤트는 실제 날짜에만 나온다
+        // 28주(0~5세) 안에 시작하는 이벤트만. 시즌 이벤트는 실제 날짜에만 나온다
+        val calendarFree = Catalog.events.filter { it.type != EventType.SEASON && it.condition.minAge <= 5 }
         assertTrue(
             calendarFree.all { it.id in seen },
             calendarFree
@@ -62,5 +64,19 @@ class BalanceTest {
                 .filter { it !in seen }
                 .toString(),
         )
+    }
+
+    @Test
+    fun `0~17세 전체로 돌려도 지표가 끝에 붙지 않고, 시즌 외 모든 이벤트가 나온다`() {
+        full.forEach { r ->
+            Stat.entries.filter { it != Stat.STRESS }.forEach { s ->
+                assertTrue(r.pinnedDays.getValue(s) <= 10, "${r.policy}/${r.temperament} $s ${r.pinnedDays[s]}일")
+            }
+        }
+        val seen = full.flatMap { it.seen }.toSet()
+        val missing = Catalog.events.filter { it.type != EventType.SEASON && it.id !in seen }.map { it.id }
+        assertTrue(missing.isEmpty(), missing.toString())
+        val f = { p: String -> full.first { it.policy == p && it.temperament == "보통" } }
+        assertTrue(f("따뜻함").final.getValue(Stat.ATTACHMENT) > f("엄함").final.getValue(Stat.ATTACHMENT) + 20)
     }
 }
