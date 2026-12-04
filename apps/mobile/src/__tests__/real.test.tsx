@@ -10,6 +10,7 @@ import Report from '@/app/report';
 import Onboarding from '@/app/onboarding';
 import SettingsScreen from '@/app/settings';
 import TimelineScreen from '@/app/timeline';
+import Friends from '@/app/friends';
 import { demoReport } from '@/app/demo-report';
 import Survey from '@/app/survey';
 import { toRealChild } from '@/components/home-screen';
@@ -48,6 +49,11 @@ jest.mock('@/api', () => ({
     logout: jest.fn(),
     timeline: jest.fn(),
     parentingItems: jest.fn(),
+    friends: jest.fn(),
+    friendInvite: jest.fn(),
+    friendJoin: jest.fn(),
+    sharedEvent: jest.fn(),
+    sharedPick: jest.fn(),
   },
 }));
 const mocked = api as unknown as Record<string, jest.Mock<(...a: unknown[]) => Promise<unknown>>>;
@@ -458,5 +464,91 @@ describe('온보딩', () => {
     expect(screen.getByText(/실제 유전 예측이 아니에요/)).toBeTruthy();
     await fireEvent.press(screen.getByText('시작하기'));
     expect(router.replace).toHaveBeenCalledWith('/login');
+  });
+});
+
+const friend = {
+  familyId: 2,
+  childId: 2,
+  name: '도윤',
+  ageYears: 3,
+  bond: 58,
+  level: 'FRIEND' as const,
+  classmates: true,
+};
+const shared = {
+  id: 5,
+  title: '모래놀이터 삽 다툼',
+  facts: '하린이와 도윤이가 삽 하나를 서로 갖겠다고 했어요.',
+  line: '도윤이가 내 삽 뺏었어!',
+  friendName: '도윤이',
+  choices: [
+    '하린이 이야기부터 들어 줄래요',
+    '하린이에게 먼저 빌려주라고 할래요',
+    '둘 다 그만하라고 혼낼래요',
+  ],
+  myPick: null,
+  friendPicked: false,
+  deadline: '2026-12-06T10:00:00Z',
+  result: null,
+};
+
+describe('친구네', () => {
+  test('친구가 없으면 초대 코드를 만들거나 받은 코드로 연결한다', async () => {
+    mocked.friends.mockResolvedValue([]);
+    mocked.sharedEvent.mockResolvedValue(null);
+    mocked.friendInvite.mockResolvedValue({ code: 'FR23AB' });
+    mocked.friendJoin.mockResolvedValue([friend]);
+    await render(<Friends />);
+    await act(async () => {
+      await fireEvent.press(await screen.findByText('초대 코드 만들기'));
+    });
+    expect(screen.getByText('FR23AB')).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText('받은 친구 초대 코드'), 'ab12cd');
+    await act(async () => {
+      await fireEvent.press(screen.getByText('연결하기'));
+    });
+    expect(mocked.friendJoin).toHaveBeenCalledWith('AB12CD');
+    expect(screen.getByText('도윤이네와 함께')).toBeTruthy();
+  });
+
+  test('공동 사건에서 우리 집 선택을 보내면 친구네를 기다리고, 끝나면 결과를 보여 준다', async () => {
+    mocked.friends.mockResolvedValue([friend]);
+    mocked.sharedEvent.mockResolvedValue(shared);
+    mocked.sharedPick.mockResolvedValue({ ...shared, myPick: 0 });
+    await render(<Friends />);
+    expect(await screen.findByText('모래놀이터 삽 다툼')).toBeTruthy();
+    expect(screen.getByText('17점 남음')).toBeTruthy();
+    await act(async () => {
+      await fireEvent.press(screen.getByText('하린이 이야기부터 들어 줄래요'));
+    });
+    expect(mocked.sharedPick).toHaveBeenCalledWith(5, 0);
+    expect(screen.getByText('도윤이네가 고르는 중')).toBeTruthy();
+  });
+
+  test('결과: 두 집의 선택, 우정 변화, 아이들 대화', async () => {
+    mocked.friends.mockResolvedValue([{ ...friend, bond: 74 }]);
+    mocked.sharedEvent.mockResolvedValue({
+      ...shared,
+      myPick: 0,
+      friendPicked: true,
+      result: {
+        title: '다음 날 둘이 삽을 번갈아 썼어요',
+        myChoice: '하린이 이야기부터 들어 줄래요',
+        friendChoice: '도윤이 이야기부터 들어 줄래요',
+        friendAuto: true,
+        friendship: 2,
+        trust: 1,
+        chat: ['내가 먼저 하고 너 줄게', '응! 그다음엔 내 차례'],
+        bondBefore: 58,
+        bondAfter: 74,
+        stats: null,
+      },
+    });
+    await render(<Friends />);
+    expect(await screen.findByText('다음 날 둘이 삽을 번갈아 썼어요')).toBeTruthy();
+    expect(screen.getByText('우정 +2')).toBeTruthy();
+    expect(screen.getByText(/시간이 지나 양육 성향대로/)).toBeTruthy();
+    expect(screen.getByText('하린이: 내가 먼저 하고 너 줄게')).toBeTruthy();
   });
 });

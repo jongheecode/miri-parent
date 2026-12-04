@@ -12,6 +12,7 @@ import { colors } from '@/theme';
 export default function Home() {
   const [child, setChild] = useState<ChildView | null>(null);
   const [error, setError] = useState(false);
+  const [friendAlert, setFriendAlert] = useState(false);
   useRegisterPush();
 
   const load = useCallback(() => {
@@ -20,6 +21,10 @@ export default function Home() {
       .me()
       .then((me) => {
         if (!me.childId) return router.replace('/');
+        api
+          .sharedEvent()
+          .then((e) => setFriendAlert(!!e && !e.result && e.myPick === null))
+          .catch(() => setFriendAlert(false)); // 친구 기능이 안 돼도 홈은 뜬다
         return api.child(me.childId).then(setChild);
       })
       .catch(() => setError(true));
@@ -45,5 +50,5 @@ export default function Home() {
     );
   }
   const nextDay = __DEV__ ? () => api.devNextDay(child.id).then(load) : undefined;
-  return <HomeScreen real={toRealChild(child, nextDay)} />;
+  return <HomeScreen real={toRealChild(child, nextDay, friendAlert)} />;
 }

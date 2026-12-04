@@ -100,7 +100,7 @@ export function koDate(iso?: string | null): string {
   return `${m}월 ${d}일`;
 }
 
-export function toRealChild(c: ChildView, onNextDay?: () => void): RealChild {
+export function toRealChild(c: ChildView, onNextDay?: () => void, friendAlert = false): RealChild {
   const place = (c.place in placeById ? c.place : 'home') as PlaceId;
   const called = callName(c.name);
   const unanswered = !!c.today && !c.today.answered;
@@ -124,6 +124,7 @@ export function toRealChild(c: ChildView, onNextDay?: () => void): RealChild {
     mood: c.mood,
     unanswered,
     onNextDay,
+    friendAlert,
   };
 }
 
@@ -139,6 +140,7 @@ export type RealChild = {
   mood: string[];
   unanswered: boolean;
   onNextDay?: () => void; // 개발용: 하루 넘기기
+  friendAlert?: boolean; // 친구네와 같이 정할 공동 사건이 기다리고 있다
 };
 
 function realCfg(r: RealChild) {
@@ -762,6 +764,15 @@ export function HomeScreen({ real }: { real?: RealChild }) {
                   fontSize={16}
                   onPress={real.onNextDay}
                   style={{ flex: 1 }}
+                />
+              )}
+              {real && (
+                <SecondaryButton
+                  label={real.friendAlert ? '친구네 사건' : '친구네'}
+                  height={44}
+                  fontSize={16}
+                  onPress={() => router.push('/friends')}
+                  style={[{ flex: 1 }, real.friendAlert && { backgroundColor: colors.butter }]}
                 />
               )}
               {!real && age === 10 && (

@@ -137,6 +137,39 @@ export type TalkResult = {
 };
 
 export type Coord = { warmth: number; rules: number };
+export type Friend = {
+  familyId: number;
+  childId: number;
+  name: string;
+  ageYears: number;
+  bond: number; // 0~100
+  level: 'AWKWARD' | 'ACQUAINTANCE' | 'FRIEND' | 'BEST';
+  classmates: boolean;
+};
+/** 두 집 공동 사건 (내 집 시점) */
+export type SharedEvent = {
+  id: number;
+  title: string;
+  facts: string;
+  line: string;
+  friendName: string;
+  choices: string[];
+  myPick: number | null;
+  friendPicked: boolean;
+  deadline: string;
+  result: {
+    title: string;
+    myChoice: string;
+    friendChoice: string;
+    friendAuto: boolean;
+    friendship: number;
+    trust: number;
+    chat: string[];
+    bondBefore: number;
+    bondAfter: number;
+    stats: number[] | null;
+  } | null;
+};
 /** 주간 결산 (GET /children/{id}/report) */
 export type WeeklyReport = {
   from: string;
@@ -206,6 +239,14 @@ export const api = {
   unlink: () => call<Settings>('POST', '/families/me/unlink'),
   deleteMe: () => call<{ deleted: boolean }>('DELETE', '/me'),
   timeline: (childId: number) => call<Timeline>('GET', `/children/${childId}/timeline`),
+  friends: () => call<Friend[]>('GET', '/friends'),
+  friendInvite: () => call<{ code: string }>('POST', '/friends/invite'),
+  friendJoin: (code: string) => call<Friend[]>('POST', '/friends/join', { code }),
+  /** 열린 공동 사건 (없으면 최근 3일 안에 끝난 것). 없으면 null */
+  sharedEvent: () =>
+    call<SharedEvent | undefined>('GET', '/shared-events/current').then((e) => e ?? null),
+  sharedPick: (id: number, choice: number) =>
+    call<SharedEvent>('POST', `/shared-events/${id}/pick`, { choice }),
   registerDevice: (token: string) => call<void>('POST', '/devices', { token }),
   devNextDay: (childId: number) => call<void>('POST', `/dev/children/${childId}/next-day`),
 };
