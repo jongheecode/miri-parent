@@ -41,23 +41,12 @@ export default function Onboarding() {
       <Panel
         style={{ position: 'absolute', left: 18, right: 18, bottom: 40, padding: 20, gap: 12 }}
       >
-        <View
-          accessibilityRole="progressbar"
+        <Text
           accessibilityLabel={`${slides.length}장 중 ${i + 1}장`}
-          style={{ flexDirection: 'row', gap: 6 }}
+          style={{ fontFamily: fonts.title, fontSize: 14, color: colors.ink3 }}
         >
-          {slides.map((_, j) => (
-            <View
-              key={j}
-              style={{
-                width: j === i ? 22 : 8,
-                height: 8,
-                borderRadius: 4,
-                backgroundColor: j === i ? colors.pink : '#F6DCE6',
-              }}
-            />
-          ))}
-        </View>
+          {i + 1} / {slides.length}
+        </Text>
         <Text
           accessibilityRole="header"
           style={{ fontFamily: fonts.title, fontSize: 24, color: colors.pinkInk }}
@@ -67,6 +56,13 @@ export default function Onboarding() {
         <Text style={{ fontFamily: fonts.body, fontSize: 15, lineHeight: 24, color: colors.ink }}>
           {s.text}
         </Text>
+        {last && (
+          <Text
+            style={{ fontFamily: fonts.hand, fontSize: 22, lineHeight: 28, color: colors.pinkInk }}
+          >
+            곧 만나러 갈게. 나 어떤 아이일 것 같아?
+          </Text>
+        )}
         {last && (
           <Text
             style={{ fontFamily: fonts.body, fontSize: 13, lineHeight: 20, color: colors.ink2 }}

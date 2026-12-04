@@ -419,10 +419,10 @@ describe('설정', () => {
     await render(<SettingsScreen />);
     await fireEvent.press(await screen.findByText('3일'));
     await act(async () => {
-      await fireEvent.press(screen.getByText('3일 동안 쉬기'));
+      await fireEvent.press(screen.getByText('3일 쉬기'));
     });
     expect(mocked.startVacation).toHaveBeenCalledWith(1, 3);
-    expect(screen.getByText('12월 10일까지 휴가 중이에요.')).toBeTruthy();
+    expect(screen.getByText('12월 10일까지 쉬는 중이에요')).toBeTruthy();
     expect(screen.getByText('휴가 끝내기')).toBeTruthy();
   });
 
@@ -435,7 +435,7 @@ describe('설정', () => {
     });
     mocked.deleteMe.mockResolvedValue({ deleted: true });
     await render(<SettingsScreen />);
-    await fireEvent.press(await screen.findByText('연결 해제하기'));
+    await fireEvent.press(await screen.findByText('커플 연결 해제'));
     expect(mocked.unlink).not.toHaveBeenCalled();
     await act(async () => {
       await fireEvent.press(screen.getByText('정말 해제하기'));
@@ -443,7 +443,7 @@ describe('설정', () => {
     expect(mocked.unlink).toHaveBeenCalled();
     expect(screen.getByText('성장이 멈췄어요')).toBeTruthy();
 
-    await fireEvent.press(screen.getByText('계정 삭제하기'));
+    await fireEvent.press(screen.getByText('계정 삭제'));
     await act(async () => {
       await fireEvent.press(screen.getByText('정말 지우기'));
     });
@@ -468,8 +468,9 @@ describe('성장 기록', () => {
     });
     await render(<TimelineScreen />);
     expect(await screen.findByText(/같이 웃으면서 말 걸기/)).toBeTruthy();
-    expect(screen.getByText('같이 웃기')).toBeTruthy();
-    expect(screen.getAllByText('12월 4일 · 0살').length).toBe(1);
+    expect(screen.getByText('그때 들은 말: 같이 웃기')).toBeTruthy();
+    expect(screen.getByText('0살 때')).toBeTruthy();
+    expect(screen.getByLabelText('12월 4일')).toBeTruthy();
   });
 });
 

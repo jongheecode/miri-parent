@@ -3,15 +3,19 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 
 import { api, type Timeline } from '@/api';
-import { koDate } from '@/components/home-screen';
 import { Backdrop, Stage } from '@/components/screen';
 import { IconButton, OutlineTitle, Panel } from '@/components/ui';
 import { interiorImages } from '@/data';
 import { colors, fonts } from '@/theme';
 
-// 성장 타임라인 (기획서 화면 8): 지나온 이정표와 기억 카드. 기억 카드는 18살 회고의 재료가 된다
-const h2 = { marginTop: 22, fontFamily: fonts.title, fontSize: 19, color: colors.pinkInk } as const;
-const small = { fontFamily: fonts.body, fontSize: 12, color: colors.ink2 } as const;
+// 성장 기록 (기획서 화면 8). 이정표는 세로 줄 위의 날짜 도장(결산의 칭찬 도장과 같은 결),
+// 기억 카드는 살짝 기운 손글씨 메모(결산의 팁 카드와 같은 결)로 아기 앨범처럼 보이게 한다
+const tilts = [-1.6, 1.2, -0.8, 1.6];
+
+function md(iso: string) {
+  const [, m, d] = iso.split('-').map(Number);
+  return { m, d };
+}
 
 export default function TimelineScreen() {
   const [data, setData] = useState<Timeline | null>(null);
@@ -21,7 +25,7 @@ export default function TimelineScreen() {
     api
       .me()
       .then((me) => (me.childId ? api.timeline(me.childId).then(setData) : router.replace('/')))
-      .catch(() => setError('기록을 불러오지 못했어요.'));
+      .catch(() => setError('기록을 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요.'));
   }, []);
 
   if (!data) {
@@ -72,79 +76,190 @@ export default function TimelineScreen() {
           성장 기록
         </OutlineTitle>
 
-        <Text accessibilityRole="header" style={h2}>
-          이정표
-        </Text>
-        {data.milestones.length === 0 && (
-          <Text style={[small, { marginTop: 8 }]}>아직 지나온 이정표가 없어요.</Text>
-        )}
-        {data.milestones.map((m) => (
-          <Panel key={m.date + m.childLine} style={{ marginTop: 10, padding: 14 }}>
-            <Text style={small}>
-              {koDate(m.date)} · {m.ageYears}살
-            </Text>
-            <Text
+        {data.milestones.length === 0 ? (
+          <Text
+            style={{
+              marginTop: 24,
+              textAlign: 'center',
+              fontFamily: fonts.body,
+              fontSize: 14,
+              color: colors.ink2,
+            }}
+          >
+            첫 이정표가 오면 여기에 하나씩 쌓여요.
+          </Text>
+        ) : (
+          <View style={{ marginTop: 22 }}>
+            {/* 세로 줄: 이정표는 시간 순서라 줄로 잇는다 */}
+            <View
               style={{
-                marginTop: 4,
-                fontFamily: fonts.hand,
-                fontSize: 20,
-                lineHeight: 26,
-                color: colors.pinkInk,
+                position: 'absolute',
+                left: 27,
+                top: 20,
+                bottom: 20,
+                borderLeftWidth: 3,
+                borderStyle: 'dashed',
+                borderColor: '#F3B8C6',
               }}
-            >
-              {m.childLine}
-            </Text>
-            {m.answers.length === 0 ? (
-              <Text style={[small, { marginTop: 6 }]}>아직 답하지 않았어요.</Text>
-            ) : (
-              m.answers.map((a, i) => (
-                <Text
-                  key={i}
-                  style={{ marginTop: 6, fontFamily: fonts.body, fontSize: 14, color: colors.ink }}
+            />
+            {data.milestones.map((m) => {
+              const { m: month, d } = md(m.date);
+              return (
+                <View
+                  key={m.date + m.childLine}
+                  style={{ flexDirection: 'row', gap: 12, marginBottom: 14 }}
                 >
-                  <Text style={{ fontFamily: fonts.title, color: colors.ink2 }}>{a.label}</Text>{' '}
-                  {a.said}
-                </Text>
-              ))
-            )}
-          </Panel>
-        ))}
-
-        <Text accessibilityRole="header" style={h2}>
-          기억 카드
-        </Text>
-        <Text style={[small, { marginTop: 4 }]}>아이가 오래 기억할 순간들이에요.</Text>
-        {data.memories.length === 0 && (
-          <Text style={[small, { marginTop: 8 }]}>아직 기억 카드가 없어요.</Text>
+                  <View
+                    accessibilityLabel={`${month}월 ${d}일`}
+                    style={{
+                      width: 56,
+                      height: 56,
+                      borderRadius: 28,
+                      backgroundColor: colors.pink,
+                      borderWidth: 3,
+                      borderColor: '#FFFFFF',
+                      boxShadow: `0 3px 0 ${colors.pinkEdge}`,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <Text
+                      style={{
+                        fontFamily: fonts.title,
+                        fontSize: 12,
+                        lineHeight: 13,
+                        color: '#FFFFFF',
+                      }}
+                    >
+                      {month}월
+                    </Text>
+                    <Text
+                      style={{
+                        fontFamily: fonts.title,
+                        fontSize: 20,
+                        lineHeight: 22,
+                        color: '#FFFFFF',
+                      }}
+                    >
+                      {d}
+                    </Text>
+                  </View>
+                  <Panel style={{ flex: 1, padding: 14 }}>
+                    <Text style={{ fontFamily: fonts.title, fontSize: 13, color: colors.ink3 }}>
+                      {m.ageYears}살 때
+                    </Text>
+                    <Text
+                      style={{
+                        marginTop: 2,
+                        fontFamily: fonts.hand,
+                        fontSize: 21,
+                        lineHeight: 27,
+                        color: colors.pinkInk,
+                      }}
+                    >
+                      {m.childLine}
+                    </Text>
+                    {m.answers.length === 0 ? (
+                      <Text
+                        style={{
+                          marginTop: 6,
+                          fontFamily: fonts.body,
+                          fontSize: 13,
+                          color: colors.ink2,
+                        }}
+                      >
+                        아직 답하지 않았어요
+                      </Text>
+                    ) : (
+                      m.answers.map((a, i) => (
+                        <Text
+                          key={i}
+                          style={{
+                            marginTop: 6,
+                            fontFamily: fonts.body,
+                            fontSize: 14,
+                            lineHeight: 20,
+                            color: colors.ink,
+                          }}
+                        >
+                          <Text style={{ fontFamily: fonts.title, color: colors.ink2 }}>
+                            {a.label}
+                          </Text>{' '}
+                          {a.said}
+                        </Text>
+                      ))
+                    )}
+                  </Panel>
+                </View>
+              );
+            })}
+          </View>
         )}
+
+        <Text
+          accessibilityRole="header"
+          style={{ marginTop: 26, fontFamily: fonts.title, fontSize: 21, color: colors.ink }}
+        >
+          {data.memories.length > 0 ? '아이가 기억하는 순간' : '아직 아이가 기억하는 순간이 없어요'}
+        </Text>
         {data.memories.map((c, i) => (
-          <Panel key={i} style={{ marginTop: 10, padding: 14 }}>
+          <View
+            key={i}
+            style={{
+              marginTop: 14,
+              marginHorizontal: 6,
+              backgroundColor: '#FFFDF4',
+              borderRadius: 18,
+              boxShadow: '0 5px 0 #F0E3B4, 0 12px 22px rgba(150,110,30,0.12)',
+              paddingVertical: 14,
+              paddingHorizontal: 16,
+              transform: [{ rotate: `${tilts[i % tilts.length]}deg` }],
+            }}
+          >
             {c.childSaid !== null ? (
               <>
-                {c.date && <Text style={small}>{koDate(c.date)}</Text>}
                 <Text
                   style={{
-                    marginTop: 4,
                     fontFamily: fonts.hand,
-                    fontSize: 18,
-                    lineHeight: 24,
-                    color: colors.pinkInk,
+                    fontSize: 19,
+                    lineHeight: 25,
+                    color: colors.ink,
                   }}
                 >
-                  {c.childSaid}
+                  “{c.childSaid}”
                 </Text>
                 <Text
-                  style={{ marginTop: 4, fontFamily: fonts.body, fontSize: 14, color: colors.ink }}
+                  style={{
+                    marginTop: 6,
+                    fontFamily: fonts.body,
+                    fontSize: 13,
+                    lineHeight: 19,
+                    color: colors.ink2,
+                  }}
                 >
-                  {c.parentSaid}
+                  그때 들은 말: {c.parentSaid}
                 </Text>
+                {c.date && (
+                  <Text
+                    style={{
+                      marginTop: 4,
+                      fontFamily: fonts.title,
+                      fontSize: 12,
+                      color: colors.ink3,
+                    }}
+                  >
+                    {md(c.date).m}월 {md(c.date).d}일
+                  </Text>
+                )}
               </>
             ) : (
-              <Text style={{ fontFamily: fonts.body, fontSize: 14, color: colors.ink }}>
+              <Text
+                style={{ fontFamily: fonts.hand, fontSize: 18, lineHeight: 24, color: colors.ink }}
+              >
                 {c.text}
               </Text>
             )}
-          </Panel>
+          </View>
         ))}
       </ScrollView>
     </Stage>
