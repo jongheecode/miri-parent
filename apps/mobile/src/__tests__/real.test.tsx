@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { beforeEach, describe, expect, jest, test } from '@jest/globals';
 import { router } from 'expo-router';
 
-import { api, type ChildView } from '@/api';
+import { api, ApiError, type ChildView, type TalkResult } from '@/api';
 import Birth from '@/app/birth';
 import Chat from '@/app/chat';
 import Survey from '@/app/survey';
@@ -27,6 +27,7 @@ jest.mock('@/api', () => ({
     createChild: jest.fn(),
     child: jest.fn(),
     answer: jest.fn(),
+    talk: jest.fn(),
   },
 }));
 const mocked = api as unknown as Record<string, jest.Mock<(...a: unknown[]) => Promise<unknown>>>;
@@ -132,18 +133,78 @@ describe('홈 (실제 아이)', () => {
   });
 });
 
+const talked = (over: Partial<TalkResult> = {}): TalkResult => ({
+  reply: '까르르!',
+  emotion: '신남',
+  changes: [{ stat: '애착', delta: 5 }],
+  mood: [],
+  turnsLeft: 9,
+  notice: null,
+  sent: true,
+  ...over,
+});
+
 describe('대화 (실제 아이)', () => {
-  test('아이가 먼저 한 말 → 선택 → 보내기 → 지표 변화', async () => {
-    mocked.answer.mockResolvedValue({ changes: [{ stat: '애착', delta: 5 }], mood: [] });
+  test('아이가 먼저 한 말 → 선택 → 보내기 → 지표 변화와 아이 대답', async () => {
+    mocked.answer.mockResolvedValue(talked());
     await render(<Chat />);
     expect(await screen.findByText('으앙… 으앙…')).toBeTruthy();
     await fireEvent.press(screen.getByText('안아서 토닥이며 달래기'));
     await act(async () => {
       await fireEvent.press(screen.getByLabelText('답 보내기'));
     });
-    expect(mocked.answer).toHaveBeenCalledWith(9, 'hold');
+    expect(mocked.answer).toHaveBeenCalledWith(9, { choiceId: 'hold' });
     expect(screen.getByText('+5')).toBeTruthy();
     expect(screen.getByText('애착')).toBeTruthy();
+    expect(screen.getByText('까르르!')).toBeTruthy();
+    expect(screen.getByText('오늘 9번 더 이야기할 수 있어요')).toBeTruthy();
+  });
+
+  test('직접 말하기로 이벤트에 답하고, 이어서 자유 대화를 한다', async () => {
+    mocked.answer.mockResolvedValue(talked());
+    mocked.talk.mockResolvedValue(talked({ reply: '음마, 음마', turnsLeft: 8 }));
+    await render(<Chat />);
+    await fireEvent.press(await screen.findByText('직접 말하기'));
+    await fireEvent.changeText(screen.getByLabelText('하린이에게 할 말'), '괜찮아, 엄마 여기 있어');
+    await act(async () => {
+      await fireEvent.press(screen.getByText('보내기'));
+    });
+    expect(mocked.answer).toHaveBeenCalledWith(9, { text: '괜찮아, 엄마 여기 있어' });
+
+    await fireEvent.press(screen.getByText('더 이야기하기'));
+    await fireEvent.changeText(screen.getByLabelText('하린이에게 할 말'), '잘 자');
+    await act(async () => {
+      await fireEvent.press(screen.getByText('보내기'));
+    });
+    expect(mocked.talk).toHaveBeenCalledWith(1, '잘 자');
+    expect(screen.getByText('음마, 음마')).toBeTruthy();
+  });
+
+  test('안전 안내가 오면 안내 카드를 보여 주고 아이에게 전하지 않았다고 알린다', async () => {
+    mocked.answer.mockResolvedValue(
+      talked({ reply: null, changes: [], sent: false, notice: '혼자 견디지 않으셔도 돼요.' }),
+    );
+    await render(<Chat />);
+    await fireEvent.press(await screen.findByText('직접 말하기'));
+    await fireEvent.changeText(screen.getByLabelText('하린이에게 할 말'), '힘들다');
+    await act(async () => {
+      await fireEvent.press(screen.getByText('보내기'));
+    });
+    expect(screen.getByText('잠깐만요')).toBeTruthy();
+    expect(screen.getByText('혼자 견디지 않으셔도 돼요.')).toBeTruthy();
+    expect(screen.getByText('이 말은 하린이에게 전하지 않았어요.')).toBeTruthy();
+  });
+
+  test('하루 10턴을 넘으면 오늘은 여기까지라고 알린다', async () => {
+    mocked.child.mockResolvedValue({ ...child, today: { ...child.today!, answered: true } });
+    mocked.talk.mockRejectedValue(new ApiError(429, ''));
+    await render(<Chat />);
+    await fireEvent.press(await screen.findByText('더 이야기하기'));
+    await fireEvent.changeText(screen.getByLabelText('하린이에게 할 말'), '안녕');
+    await act(async () => {
+      await fireEvent.press(screen.getByText('보내기'));
+    });
+    expect(screen.getByText(/오늘 대화는 여기까지예요/)).toBeTruthy();
   });
 
   test('오늘 이미 답했으면 끝났다고 알려 준다', async () => {

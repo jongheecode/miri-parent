@@ -86,6 +86,16 @@ export type ChildView = {
   grandparentCare: boolean;
 };
 export type Change = { stat: string; delta: number };
+/** 답·대화의 결과. sent=false면 안전 안내로 대신해 아이에게 전해지지 않았다 */
+export type TalkResult = {
+  reply: string | null;
+  emotion: string | null;
+  changes: Change[];
+  mood: string[];
+  turnsLeft: number;
+  notice: string | null;
+  sent: boolean;
+};
 
 export const api = {
   hasToken: async () => !!(await store.get()),
@@ -105,10 +115,12 @@ export const api = {
   createChild: (name: string, seed: number) =>
     call<{ childId: number }>('POST', '/children', { name, seed }),
   child: (id: number) => call<ChildView>('GET', `/children/${id}`),
-  answer: (childEventId: number, choiceId: string) =>
-    call<{ changes: Change[]; mood: string[] }>('POST', `/child-events/${childEventId}/answer`, {
-      choiceId,
-    }),
+  /** 선택지(choiceId) 또는 직접 말하기(text) */
+  answer: (childEventId: number, body: { choiceId: string } | { text: string }) =>
+    call<TalkResult>('POST', `/child-events/${childEventId}/answer`, body),
+  /** 자유 대화 (하루 10턴, 넘으면 429) */
+  talk: (childId: number, text: string) =>
+    call<TalkResult>('POST', `/children/${childId}/talk`, { text }),
   registerDevice: (token: string) => call<void>('POST', '/devices', { token }),
   devNextDay: (childId: number) => call<void>('POST', `/dev/children/${childId}/next-day`),
 };

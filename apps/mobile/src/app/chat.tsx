@@ -1,8 +1,8 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
 
-import { api, type Change, type ChildView } from '@/api';
+import { api, ApiError, type ChildView, type TalkResult } from '@/api';
 import { Backdrop, Stage } from '@/components/screen';
 import {
   ChildAvatar,
@@ -14,20 +14,25 @@ import {
   Plate,
   Pop,
   PrimaryButton,
+  SecondaryButton,
 } from '@/components/ui';
 import { interiorImages, placeById, type PlaceId } from '@/data';
 import { callName } from '@/lib/korean';
 import { colors, fonts } from '@/theme';
 
-// 대화 (Chat.dc.html): 오늘 아이가 먼저 보낸 이벤트에 답한다. 답의 효과는 서버 규칙 엔진이 정한다
-type Step = 'choose' | 'said' | 'reply';
+// 대화 (Chat.dc.html): 오늘 아이가 먼저 보낸 이벤트에 선택지나 직접 말하기로 답하고, 이어서 자유 대화(하루 10턴)를 한다.
+// 답의 효과는 서버 규칙 엔진이 정한다. 아이 대답은 서버가 만든 문장을 그대로 보여 준다
+type Step = 'choose' | 'said' | 'write' | 'reply';
 
 export default function Chat() {
   const [child, setChild] = useState<ChildView | null>(null);
   const [error, setError] = useState('');
   const [step, setStep] = useState<Step>('choose');
   const [picked, setPicked] = useState<{ id: string; label: string } | null>(null);
-  const [changes, setChanges] = useState<Change[]>([]);
+  const [result, setResult] = useState<TalkResult | null>(null);
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [turnsLeft, setTurnsLeft] = useState<number | null>(null);
 
   useEffect(() => {
     api
@@ -36,14 +41,37 @@ export default function Chat() {
       .catch(() => setError('불러오지 못했어요.'));
   }, []);
 
+  const eventOpen = !!child?.today && !child.today.answered;
+
+  // 선택지면 choiceId, 직접 말하기면 text. 이벤트가 끝났으면 자유 대화로 보낸다
   const send = async () => {
-    if (!child?.today || !picked) return;
+    if (!child || busy) return;
+    const said = text.trim();
+    if (step === 'write' && !said) return;
+    setBusy(true);
+    setError('');
     try {
-      const r = await api.answer(child.today.childEventId, picked.id);
-      setChanges(r.changes);
+      const r =
+        eventOpen && child.today
+          ? await api.answer(
+              child.today.childEventId,
+              step === 'said' && picked ? { choiceId: picked.id } : { text: said },
+            )
+          : await api.talk(child.id, said);
+      if (child.today) setChild({ ...child, today: { ...child.today, answered: true } });
+      setResult(r);
+      setTurnsLeft(r.turnsLeft);
+      setText('');
       setStep('reply');
-    } catch {
-      setError('답을 보내지 못했어요. 다시 눌러 주세요.');
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 429) {
+        setTurnsLeft(0);
+        setError('오늘 대화는 여기까지예요. 내일 또 이야기해요.');
+      } else {
+        setError('답을 보내지 못했어요. 다시 눌러 주세요.');
+      }
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -69,15 +97,21 @@ export default function Chat() {
   const place = (child.place in placeById ? child.place : 'home') as PlaceId;
   const called = callName(child.name);
   const today = child.today;
-  const done = !today || (today.answered && step === 'choose');
+  const done = !eventOpen && step === 'choose';
   const said = step === 'said';
+  const writing = step === 'write';
+  const changes = result?.changes ?? [];
   const line = done
     ? `오늘 ${called}와 나눈 이야기는 끝났어요. 내일 아침에 또 말을 걸 거예요.`
     : step === 'choose'
       ? today!.childLine
       : said
         ? picked!.label
-        : '…';
+        : step === 'reply'
+          ? result?.sent
+            ? (result.reply ?? '…')
+            : `이 말은 ${called}에게 전하지 않았어요.`
+          : '';
   const now = new Date();
   const time = `${now.getHours() < 12 ? '오전' : '오후'} ${now.getHours() % 12 || 12}:${String(now.getMinutes()).padStart(2, '0')}`;
 
@@ -141,6 +175,7 @@ export default function Chat() {
                   }}
                 />
               ))}
+              <Choice label="직접 말하기" onPress={() => setStep('write')} />
             </View>
           </Panel>
         </Pop>
@@ -188,6 +223,34 @@ export default function Chat() {
         </View>
       )}
 
+      {step === 'reply' && result?.notice && (
+        <Pop style={{ position: 'absolute', left: 16, right: 16, top: 248 }}>
+          <Panel style={{ padding: 16, paddingHorizontal: 18 }}>
+            <Text
+              accessibilityRole="header"
+              style={{
+                marginBottom: 6,
+                fontFamily: fonts.title,
+                fontSize: 18,
+                color: colors.pinkInk,
+              }}
+            >
+              잠깐만요
+            </Text>
+            <Text
+              style={{
+                fontFamily: fonts.body,
+                fontSize: 15,
+                lineHeight: 15 * 1.6,
+                color: colors.ink,
+              }}
+            >
+              {result.notice}
+            </Text>
+          </Panel>
+        </Pop>
+      )}
+
       <Panel
         style={{
           position: 'absolute',
@@ -201,8 +264,8 @@ export default function Chat() {
         }}
       >
         <Plate
-          label={said ? '나' : child.name}
-          tone={said ? 'mom' : 'pink'}
+          label={said || writing ? '나' : child.name}
+          tone={said || writing ? 'mom' : 'pink'}
           style={{ left: 116, paddingHorizontal: 16 }}
           textStyle={{ fontSize: 17 }}
         />
@@ -220,12 +283,63 @@ export default function Chat() {
             먼저 말을 걸었어요
           </Text>
         )}
-        <Text
-          accessibilityLiveRegion="polite"
-          style={{ fontFamily: fonts.body, fontSize: 17, lineHeight: 17 * 1.6, color: colors.ink }}
-        >
-          {step === 'reply' ? `${called}가 답을 들었어요.` : line}
-        </Text>
+        {step === 'reply' && turnsLeft !== null && (
+          <Text
+            style={{
+              position: 'absolute',
+              right: 16,
+              top: 10,
+              fontFamily: fonts.title,
+              fontSize: 13,
+              color: colors.pinkInk,
+            }}
+          >
+            오늘 {turnsLeft}번 더 이야기할 수 있어요
+          </Text>
+        )}
+        {writing ? (
+          <TextInput
+            accessibilityLabel={`${called}에게 할 말`}
+            placeholder={`${called}에게 하고 싶은 말을 적어 주세요`}
+            placeholderTextColor="#C9A9B8"
+            value={text}
+            onChangeText={setText}
+            maxLength={300}
+            multiline
+            autoFocus
+            style={{
+              height: 84,
+              fontFamily: fonts.body,
+              fontSize: 17,
+              lineHeight: 17 * 1.5,
+              color: colors.ink,
+              textAlignVertical: 'top',
+              outlineWidth: 0,
+            }}
+          />
+        ) : (
+          <Text
+            accessibilityLiveRegion="polite"
+            style={{
+              fontFamily: step === 'reply' && result?.sent ? fonts.hand : fonts.body,
+              fontSize: step === 'reply' && result?.sent ? 21 : 17,
+              lineHeight: 17 * 1.6,
+              color: colors.ink,
+            }}
+          >
+            {line}
+          </Text>
+        )}
+        {writing && (
+          <View style={{ position: 'absolute', left: 18, right: 18, bottom: 18 }}>
+            <PrimaryButton
+              label="보내기"
+              height={46}
+              disabled={busy || !text.trim()}
+              onPress={send}
+            />
+          </View>
+        )}
         {said && (
           <Pressable
             accessibilityRole="button"
@@ -248,11 +362,31 @@ export default function Chat() {
           </Pressable>
         )}
         {(step === 'reply' || done) && (
-          <View style={{ position: 'absolute', left: 18, right: 18, bottom: 18 }}>
+          <View
+            style={{
+              position: 'absolute',
+              left: 18,
+              right: 18,
+              bottom: 18,
+              flexDirection: 'row',
+              gap: 8,
+            }}
+          >
+            <SecondaryButton
+              label="더 이야기하기"
+              height={46}
+              disabled={turnsLeft === 0}
+              onPress={() => {
+                setError('');
+                setStep('write');
+              }}
+              style={{ flex: 1 }}
+            />
             <PrimaryButton
-              label="동네로 돌아가기"
+              label="동네로"
               height={46}
               onPress={() => router.dismissTo('/home')}
+              style={{ flex: 1 }}
             />
           </View>
         )}
