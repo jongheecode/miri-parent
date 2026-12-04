@@ -44,6 +44,7 @@ data class CreateFamilyRequest(
 
 data class SurveyRequest(
     val answers: List<Int>,
+    val parenting: List<Int>? = null, // 양육관 12문항에서 고른 답(0~3). 평균 W·S만 저장한다
 )
 
 data class CreateChildRequest(
@@ -224,13 +225,16 @@ class Api(
         @RequestBody body: SurveyRequest,
     ): Map<String, Int> {
         val s = Survey.score(body.answers)
+        val (pw, ps) = body.parenting?.let { ParentingSurvey.score(it) } ?: (null to null)
         jdbc
             .sql(
                 """
-                insert into trait_profile (user_id, extraversion, sensitivity, openness, conscientiousness, agreeableness)
-                values (?, ?, ?, ?, ?, ?)
+                insert into trait_profile (user_id, extraversion, sensitivity, openness, conscientiousness, agreeableness, parenting_w, parenting_s)
+                values (?, ?, ?, ?, ?, ?, ?, ?)
                 on conflict (user_id) do update set extraversion = excluded.extraversion, sensitivity = excluded.sensitivity,
-                  openness = excluded.openness, conscientiousness = excluded.conscientiousness, agreeableness = excluded.agreeableness
+                  openness = excluded.openness, conscientiousness = excluded.conscientiousness, agreeableness = excluded.agreeableness,
+                  parenting_w = coalesce(excluded.parenting_w, trait_profile.parenting_w),
+                  parenting_s = coalesce(excluded.parenting_s, trait_profile.parenting_s)
                 """,
             ).param(jwt.userId)
             .param(s.getValue(Survey.Factor.EXTRAVERSION))
@@ -238,9 +242,16 @@ class Api(
             .param(s.getValue(Survey.Factor.OPENNESS))
             .param(s.getValue(Survey.Factor.CONSCIENTIOUSNESS))
             .param(s.getValue(Survey.Factor.AGREEABLENESS))
+            .param(pw)
+            .param(ps)
             .update()
         return s.mapKeys { it.key.name }
     }
+
+    /** 양육관 설문 문항 (점수는 보내지 않는다) */
+    @GetMapping("/survey/parenting")
+    fun parentingItems(): List<Map<String, Any>> =
+        ParentingSurvey.items.map { item -> mapOf("situation" to item.situation, "options" to item.options.map { it.label }) }
 
     /** 가족을 만든다 (혼자 시작하기, 또는 초대 코드를 만들기 전). 커플 연결은 FamilyController */
     @PostMapping("/families")

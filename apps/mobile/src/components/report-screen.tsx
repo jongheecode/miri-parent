@@ -232,6 +232,38 @@ function StyleMap({ data, couple }: { data: WeeklyReport; couple: boolean }) {
                   </Text>
                 </>
               )}
+              {data.startCoord && (
+                // 양육관 설문으로 본 '처음 생각한 나'
+                <>
+                  <View
+                    accessibilityLabel="처음 생각한 나"
+                    style={{
+                      position: 'absolute',
+                      left: at(data.startCoord).x - 7,
+                      top: at(data.startCoord).y - 7,
+                      width: 14,
+                      height: 14,
+                      borderRadius: 4,
+                      borderWidth: 2.5,
+                      borderColor: colors.mint,
+                      backgroundColor: '#FFFFFF',
+                      transform: [{ rotate: '45deg' }],
+                    }}
+                  />
+                  <Text
+                    style={{
+                      position: 'absolute',
+                      left: at(data.startCoord).x - 22,
+                      top: at(data.startCoord).y + 10,
+                      fontFamily: fonts.title,
+                      fontSize: 12,
+                      color: colors.mintInk,
+                    }}
+                  >
+                    처음 생각
+                  </Text>
+                </>
+              )}
               {now && (
                 <Pop style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}>
                   <Dot

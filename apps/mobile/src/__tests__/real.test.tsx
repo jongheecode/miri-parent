@@ -47,6 +47,7 @@ jest.mock('@/api', () => ({
     deleteMe: jest.fn(),
     logout: jest.fn(),
     timeline: jest.fn(),
+    parentingItems: jest.fn(),
   },
 }));
 const mocked = api as unknown as Record<string, jest.Mock<(...a: unknown[]) => Promise<unknown>>>;
@@ -87,25 +88,48 @@ beforeEach(() => {
   mocked.child.mockResolvedValue(child);
 });
 
-describe('성향 설문', () => {
-  test('20문항에 답하면 서버에 보내고 다음 화면(가족이 없으면 커플 연결)으로 간다', async () => {
+const parentingItems = Array.from({ length: 12 }, (_, k) => ({
+  situation: `상황 ${k + 1}`,
+  options: [`가 ${k}`, `나 ${k}`, `다 ${k}`, `라 ${k}`],
+}));
+
+describe('성향·양육관 설문', () => {
+  test('성향 20문항과 양육관 12문항에 답하면 서버에 보내고 다음 화면으로 간다', async () => {
+    mocked.parentingItems.mockResolvedValue(parentingItems);
     mocked.survey.mockResolvedValue({});
     (startRoute as jest.Mock<typeof startRoute>).mockResolvedValue('/couple');
     await render(<Survey />);
-    expect(screen.getByText(surveyItems[0])).toBeTruthy();
+    expect(await screen.findByText('1/32')).toBeTruthy();
     for (let i = 0; i < surveyItems.length; i++) {
       await fireEvent.press(screen.getByText('그런 편이다'));
     }
-    expect(mocked.survey).toHaveBeenCalledWith(Array(20).fill(4));
+    expect(screen.getByText('상황 1')).toBeTruthy();
+    expect(screen.getByText('이럴 때 나는…')).toBeTruthy();
+    for (let k = 0; k < 12; k++) {
+      await act(async () => {
+        await fireEvent.press(screen.getByText(`나 ${k}`));
+      });
+    }
+    expect(mocked.survey).toHaveBeenCalledWith(Array(20).fill(4), Array(12).fill(1));
     expect(router.replace).toHaveBeenCalledWith('/couple');
   });
 
-  test('뒤로 가면 직전 답을 지운다', async () => {
+  test('뒤로 가면 직전 답을 지운다 (양육관에서 성향으로도 돌아간다)', async () => {
+    mocked.parentingItems.mockResolvedValue(parentingItems);
     await render(<Survey />);
+    await screen.findByText('1/32');
     await fireEvent.press(screen.getByText('매우 그렇다'));
     expect(screen.getByText(surveyItems[1])).toBeTruthy();
     await fireEvent.press(screen.getByLabelText('이전 문항'));
     expect(screen.getByText(surveyItems[0])).toBeTruthy();
+    for (let i = 0; i < surveyItems.length; i++) {
+      await fireEvent.press(screen.getByText('보통이다'));
+    }
+    await fireEvent.press(screen.getByText('가 0'));
+    expect(screen.getByText('상황 2')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('이전 문항'));
+    await fireEvent.press(screen.getByLabelText('이전 문항'));
+    expect(screen.getByText(surveyItems[19])).toBeTruthy();
   });
 });
 

@@ -91,6 +91,7 @@ data class WeeklyReport(
     val tip: Tip,
     val couple: CoupleReport?,
     val talked: Boolean? = null, // 이번 주 질문으로 실제로 이야기했는지 (내 답, 아직 안 했으면 null)
+    val startCoord: Coord? = null, // 양육관 설문으로 본 '처음 생각한 나' (설문 전이면 null)
 )
 
 data class TalkedRequest(
@@ -335,8 +336,17 @@ class ReportController(
             tips.getValue(tipReason),
             couple(child.familyId, week, from),
             talked(child.familyId, jwt.userId, from),
+            startCoord(jwt.userId),
         )
     }
+
+    private fun startCoord(userId: Long): Coord? =
+        jdbc
+            .sql("select parenting_w, parenting_s from trait_profile where user_id = ? and parenting_w is not null")
+            .param(userId)
+            .query { rs, _ -> Coord(((rs.getDouble(1) + 2) * 25).roundToInt(), ((rs.getDouble(2) + 2) * 25).roundToInt()) }
+            .optional()
+            .orElse(null)
 
     private fun period(from: LocalDate) = "${from.get(IsoFields.WEEK_BASED_YEAR)}-W${from.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR)}"
 

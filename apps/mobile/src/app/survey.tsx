@@ -1,36 +1,61 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { api, startRoute } from '@/api';
+import { api, startRoute, type ParentingItem } from '@/api';
 import { Backdrop, Stage } from '@/components/screen';
 import { Choice, Gauge, IconButton, Panel, Plate } from '@/components/ui';
 import { balconyImage } from '@/data';
 import { scaleLabels, surveyItems } from '@/survey';
 import { colors, fonts } from '@/theme';
 
-// 성향 설문 20문항. 답은 서버로 보내 점수만 저장하고, 문항별 답은 남기지 않는다
+// 성향 설문 20문항 + 양육관 설문 12문항 (기획서 화면 2). 답은 서버로 보내 점수만 저장하고, 문항별 답은 남기지 않는다
 export default function Survey() {
   const [answers, setAnswers] = useState<number[]>([]);
+  const [parenting, setParenting] = useState<number[]>([]);
+  const [items, setItems] = useState<ParentingItem[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const i = answers.length;
+  useEffect(() => {
+    api
+      .parentingItems()
+      .then(setItems)
+      .catch(() => setError('양육관 문항을 불러오지 못했어요.'));
+  }, []);
+  const total = surveyItems.length + items.length;
+  const i = answers.length + parenting.length;
+  const inParenting = answers.length === surveyItems.length && items.length > 0;
+  const item = inParenting ? items[Math.min(parenting.length, items.length - 1)] : null;
 
-  const pick = async (value: number) => {
-    const next = [...answers, value];
-    if (next.length < surveyItems.length) return setAnswers(next);
-    setAnswers(next);
+  const finish = async (nextAnswers: number[], nextParenting: number[]) => {
     setBusy(true);
     setError('');
     try {
-      await api.survey(next);
+      await api.survey(nextAnswers, nextParenting);
       router.replace(await startRoute()); // 가족이 없으면 커플 연결 화면으로
     } catch {
-      setAnswers(answers); // 마지막 답만 되돌려 다시 고를 수 있게
+      // 마지막 답만 되돌려 다시 고를 수 있게
+      setParenting(nextParenting.slice(0, -1));
       setError('저장하지 못했어요. 다시 골라 주세요.');
     } finally {
       setBusy(false);
     }
+  };
+
+  const pick = (value: number) => {
+    if (!inParenting) {
+      if (answers.length < surveyItems.length) setAnswers([...answers, value]);
+      return;
+    }
+    const next = [...parenting, value];
+    setParenting(next);
+    if (next.length === items.length) finish(answers, next);
+  };
+
+  const back = () => {
+    if (parenting.length > 0) setParenting(parenting.slice(0, -1));
+    else if (answers.length > 0) setAnswers(answers.slice(0, -1));
+    else router.back();
   };
 
   return (
@@ -58,19 +83,15 @@ export default function Survey() {
           gap: 12,
         }}
       >
-        <IconButton
-          icon="back"
-          label="이전 문항"
-          onPress={() => (i > 0 ? setAnswers(answers.slice(0, -1)) : router.back())}
-        />
+        <IconButton icon="back" label="이전 문항" onPress={back} />
         <Gauge
-          value={(Math.min(i, surveyItems.length) / surveyItems.length) * 100}
+          value={(Math.min(i, total) / Math.max(total, 1)) * 100}
           color={colors.pink}
           height={12}
           style={{ flex: 1 }}
         />
         <Text style={{ fontFamily: fonts.title, fontSize: 15, color: colors.ink }}>
-          {Math.min(i + 1, surveyItems.length)}/{surveyItems.length}
+          {Math.min(i + 1, total)}/{total}
         </Text>
       </View>
 
@@ -85,7 +106,7 @@ export default function Survey() {
           color: colors.ink,
         }}
       >
-        나는 평소에…
+        {inParenting ? '이럴 때 나는…' : '나는 평소에…'}
       </Text>
 
       <Panel
@@ -99,7 +120,7 @@ export default function Survey() {
           paddingBottom: 18,
         }}
       >
-        <Plate label="성향 설문" />
+        <Plate label={inParenting ? '양육관 설문' : '성향 설문'} />
         <Text
           accessibilityLiveRegion="polite"
           style={{
@@ -110,12 +131,21 @@ export default function Survey() {
             color: colors.ink,
           }}
         >
-          {surveyItems[Math.min(i, surveyItems.length - 1)]}
+          {item ? item.situation : surveyItems[Math.min(i, surveyItems.length - 1)]}
         </Text>
         <View style={{ marginTop: 14, gap: 8 }}>
-          {scaleLabels.map((label, k) => (
-            <Choice key={label} label={label} disabled={busy} onPress={() => pick(k + 1)} />
-          ))}
+          {item
+            ? item.options.map((label, k) => (
+                <Choice key={label} label={label} disabled={busy} onPress={() => pick(k)} />
+              ))
+            : scaleLabels.map((label, k) => (
+                <Choice
+                  key={label}
+                  label={label}
+                  disabled={busy || (answers.length === surveyItems.length && items.length === 0)}
+                  onPress={() => pick(k + 1)}
+                />
+              ))}
         </View>
         {error !== '' && (
           <Text style={{ marginTop: 10, fontFamily: fonts.body, fontSize: 13, color: colors.down }}>
@@ -136,7 +166,9 @@ export default function Survey() {
           color: colors.ink2,
         }}
       >
-        Mini-IPIP 성격 문항이에요. 다섯 가지 성향 점수만 저장하고, 문항별 답은 저장하지 않아요.
+        {inParenting
+          ? '정답은 없어요. 지금 내 생각에 가장 가까운 걸 골라 주세요. 평균만 저장하고, 결산에서 실제 내 답과 나란히 보여 드려요.'
+          : 'Mini-IPIP 성격 문항이에요. 다섯 가지 성향 점수만 저장하고, 문항별 답은 저장하지 않아요.'}
       </Text>
     </Stage>
   );

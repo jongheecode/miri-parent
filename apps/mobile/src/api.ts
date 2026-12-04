@@ -71,6 +71,7 @@ export type Me = {
   partnerRole: Role | null; // 커플로 연결됐으면 상대
   inviteCode: string | null;
 };
+export type ParentingItem = { situation: string; options: string[] };
 /** 아이가 부르는 이름: mom 엄마, dad 아빠 */
 export type Role = 'mom' | 'dad';
 export type TodayEvent = {
@@ -161,6 +162,7 @@ export type WeeklyReport = {
     question: string;
   } | null;
   talked?: boolean | null; // 이번 주 질문으로 실제로 이야기했는지 (내 답)
+  startCoord?: Coord | null; // 양육관 설문으로 본 '처음 생각한 나'
 };
 
 export const api = {
@@ -171,7 +173,10 @@ export const api = {
     await store.set(r.accessToken);
   },
   me: () => call<Me>('GET', '/me'),
-  survey: (answers: number[]) => call<Record<string, number>>('POST', '/me/survey', { answers }),
+  survey: (answers: number[], parenting?: number[]) =>
+    call<Record<string, number>>('POST', '/me/survey', { answers, parenting }),
+  /** 양육관 설문 12문항 (점수 없이 문장만) */
+  parentingItems: () => call<ParentingItem[]>('GET', '/survey/parenting'),
   createFamily: (role: Role) => call<{ familyId: number }>('POST', '/families', { role }),
   invite: () => call<{ code: string }>('POST', '/families/me/invite'),
   join: (code: string, role: Role) =>
