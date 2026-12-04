@@ -65,4 +65,26 @@ class EventRulesTest {
     fun `맞는 이벤트가 없으면 보내지 않는다`() {
         assertNull(EventRules.pick(listOf(ev("x", EventType.DAILY, Condition(minAge = 10))), calm, emptyList(), SplittableRandom(1)))
     }
+
+    @Test
+    fun `시즌 이벤트는 그날 가장 먼저, 한 해에 한 번`() {
+        val day = java.time.LocalDate.of(2027, 5, 5)
+        val ctx = calm.copy(today = day)
+        val rnd = java.util.SplittableRandom(1)
+        assertEquals("season_childrens_day", EventRules.pick(Catalog.events, ctx, emptyList(), rnd)?.id)
+        val again = EventRules.pick(Catalog.events, ctx, listOf(Delivered("season_childrens_day", 2)), rnd)
+        kotlin.test.assertNotEquals("season_childrens_day", again?.id)
+        val nextDay = EventRules.pick(Catalog.events, calm.copy(today = day.plusDays(1)), emptyList(), rnd)
+        kotlin.test.assertNotEquals("season_childrens_day", nextDay?.id)
+        // 날짜가 없으면(배속 모드) 시즌 이벤트가 없다
+        kotlin.test.assertNotEquals("season_childrens_day", EventRules.pick(Catalog.events, calm, emptyList(), rnd)?.id)
+    }
+
+    @Test
+    fun `시즌 날짜 범위는 해를 넘길 수 있다`() {
+        val s = Season("12-31", "01-01")
+        assertTrue(s.contains(java.time.LocalDate.of(2026, 12, 31)))
+        assertTrue(s.contains(java.time.LocalDate.of(2027, 1, 1)))
+        kotlin.test.assertFalse(s.contains(java.time.LocalDate.of(2027, 1, 2)))
+    }
 }

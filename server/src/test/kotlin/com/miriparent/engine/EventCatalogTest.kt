@@ -79,4 +79,13 @@ class EventCatalogTest {
             assertTrue(pool.size >= Rules.EVENT_REPEAT_COOLDOWN_DAYS, "${age}살: ${pool.size}개")
         }
     }
+
+    @Test
+    fun `시즌 이벤트만 날짜 범위가 있다`() {
+        events.forEach { e ->
+            assertEquals(e.type == EventType.SEASON, e.season != null, e.id)
+            e.season?.let { s -> assertTrue(listOf(s.from, s.to).all { Regex("""\d{2}-\d{2}""").matches(it) }, e.id) }
+        }
+        assertTrue(events.count { it.type == EventType.SEASON } >= 4)
+    }
 }

@@ -128,7 +128,7 @@ class ChildService(
         // 같은 아이·같은 날이면 같은 이벤트 (재실행해도 결과가 같다)
         val rnd = SplittableRandom(child.seed xor date.toEpochDay())
         val event =
-            EventRules.pick(Catalog.events, EventContext(age.years, stats, child.temperament.current, open), history, rnd)
+            EventRules.pick(Catalog.events, EventContext(age.years, stats, child.temperament.current, open, date), history, rnd)
                 ?: return null
         val id =
             jdbc

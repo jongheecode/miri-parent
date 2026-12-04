@@ -54,9 +54,10 @@ class BalanceTest {
     @Test
     fun `모든 이벤트가 나온다`() {
         val seen = rows.flatMap { it.seen }.toSet()
+        val calendarFree = Catalog.events.filter { it.type != EventType.SEASON } // 시즌 이벤트는 실제 날짜에만 나온다
         assertTrue(
-            Catalog.events.all { it.id in seen },
-            Catalog.events
+            calendarFree.all { it.id in seen },
+            calendarFree
                 .map { it.id }
                 .filter { it !in seen }
                 .toString(),

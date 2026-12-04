@@ -667,5 +667,53 @@
       { "id": "scold", "label": "사람들 앞에서 크게 혼내기", "warmth": -2, "structure": 2, "tags": ["비난"] },
       { "id": "buy", "label": "원하는 걸 사 주고 달래기", "warmth": 1, "structure": -2 }
     ]
+  },
+  {
+    "id": "season_childrens_day",
+    "type": "SEASON",
+    "condition": { "minAge": 2, "maxAge": 18 },
+    "childLine": "오늘 어린이날이야! 나 오늘 뭐 해?",
+    "season": { "from": "05-01", "to": "05-05" },
+    "choices": [
+      { "id": "plan_together", "label": "오늘 뭐 하고 싶은지 같이 정해 보자", "warmth": 2, "structure": 1, "tags": ["선택권_부여"], "extra": {"SELF_ESTEEM": 1.0} },
+      { "id": "big_gift", "label": "갖고 싶은 거 다 사 줄게", "warmth": 1, "structure": -2 },
+      { "id": "usual", "label": "어린이날도 평소처럼 지내자", "warmth": -1, "structure": 0 }
+    ]
+  },
+  {
+    "id": "season_new_class",
+    "type": "SEASON",
+    "condition": { "minAge": 2, "maxAge": 6 },
+    "childLine": "새 반 됐어… 선생님도 바뀌었어.",
+    "season": { "from": "03-02", "to": "03-06" },
+    "choices": [
+      { "id": "listen", "label": "새 반은 어땠는지 하나씩 들어 주기", "warmth": 2, "structure": 0, "tags": ["경청"], "extra": {"STRESS": -1.0} },
+      { "id": "get_used", "label": "금방 익숙해질 거야", "warmth": 0, "structure": 1 },
+      { "id": "busy", "label": "응, 그랬구나 (하던 일 계속하기)", "warmth": -1, "structure": -1, "tags": ["무시"] }
+    ]
+  },
+  {
+    "id": "season_christmas",
+    "type": "SEASON",
+    "condition": { "minAge": 2, "maxAge": 12 },
+    "childLine": "산타 할아버지 진짜 와? 나 올해 착한 어린이였어?",
+    "season": { "from": "12-20", "to": "12-25" },
+    "choices": [
+      { "id": "recall", "label": "올해 잘한 일을 같이 떠올려 보자", "warmth": 2, "structure": 1, "tags": ["칭찬"], "extra": {"SELF_ESTEEM": 1.0} },
+      { "id": "threat", "label": "말 안 들으면 선물 없어", "warmth": -1, "structure": 2, "tags": ["위협"] },
+      { "id": "sure", "label": "응, 그럼 (휴대폰 보면서)", "warmth": 0, "structure": 0, "tags": ["무시"] }
+    ]
+  },
+  {
+    "id": "season_new_year",
+    "type": "SEASON",
+    "condition": { "minAge": 3, "maxAge": 18 },
+    "childLine": "새해야! 나 소원 빌어도 돼?",
+    "season": { "from": "12-31", "to": "01-01" },
+    "choices": [
+      { "id": "wish_together", "label": "같이 소원을 말하고, 하나는 올해 같이 해 보자", "warmth": 2, "structure": 1, "tags": ["약속"] },
+      { "id": "childish", "label": "소원 같은 건 유치해", "warmth": -1, "structure": 0, "tags": ["무시"] },
+      { "id": "all_yes", "label": "소원 다 들어줄게", "warmth": 1, "structure": -2 }
+    ]
   }
 ]

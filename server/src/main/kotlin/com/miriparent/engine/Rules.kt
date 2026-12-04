@@ -77,4 +77,5 @@ object Rules {
     const val EVENT_REPEAT_COOLDOWN_DAYS = 7
     const val CRISIS_COOLDOWN_DAYS = 7 // 같은 위기 이벤트끼리
     const val CRISIS_MIN_GAP_DAYS = 3 // 위기 이벤트 사이 (일상이 사라지지 않게)
+    const val SEASON_REPEAT_DAYS = 300 // 시즌 이벤트는 한 해에 한 번
 }
