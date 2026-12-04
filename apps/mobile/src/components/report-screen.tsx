@@ -181,7 +181,7 @@ function StyleMap({ data, couple }: { data: WeeklyReport; couple: boolean }) {
                       edge={roleOf(p.label).dot}
                       label={p.label}
                       ink={roleOf(p.label).ink}
-                      below
+                      below={at(p.coord).y < H - 36} // 맨 아래면 축 글씨와 겹치지 않게 위로
                     />
                   ),
               )}
@@ -241,6 +241,7 @@ function StyleMap({ data, couple }: { data: WeeklyReport; couple: boolean }) {
                     edge={colors.pinkEdge}
                     label="이번 주"
                     ink={colors.pinkInk}
+                    below={now.y < 60} // 위쪽 모서리 글씨와 겹치지 않게
                   />
                 </Pop>
               )}

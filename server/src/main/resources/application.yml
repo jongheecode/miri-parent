@@ -16,6 +16,9 @@ miri:
     dev-login: ${DEV_TOOLS:false}
     kakao-app-id: ${KAKAO_APP_ID:}
     google-client-ids: ${GOOGLE_CLIENT_IDS:}
+  llm:
+    # 없으면 LLM 없이 미리 만든 대사와 규칙 분류로 동작한다
+    api-key: ${ANTHROPIC_API_KEY:}
 
 management:
   endpoints:

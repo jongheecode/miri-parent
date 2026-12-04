@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
 
 import { api, ApiError, type ChildView, type TalkResult } from '@/api';
-import { Backdrop, Stage } from '@/components/screen';
+import { Backdrop, Stage, STAGE_H } from '@/components/screen';
 import {
   ChildAvatar,
   Chip,
@@ -154,7 +154,8 @@ export default function Chat() {
       </View>
 
       {!done && step === 'choose' && (
-        <Pop style={{ position: 'absolute', left: 16, right: 16, top: 248 }}>
+        // 아래(아이 사진 위)에 붙여서, 선택지·안내 문구가 늘면 위로 자란다
+        <Pop style={{ position: 'absolute', left: 16, right: 16, bottom: STAGE_H - 506 }}>
           <Panel style={{ padding: 16, paddingHorizontal: 14 }}>
             <Text
               accessibilityRole="header"
