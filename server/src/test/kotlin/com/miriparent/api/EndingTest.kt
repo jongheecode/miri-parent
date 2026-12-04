@@ -1,0 +1,97 @@
+package com.miriparent.api
+
+import com.miriparent.IntegrationTest
+import com.miriparent.child.ChildRepository
+import com.miriparent.engine.AgeClock
+import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.http.MediaType
+import org.springframework.jdbc.core.simple.JdbcClient
+import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.ResultActionsDsl
+import org.springframework.test.web.servlet.get
+import org.springframework.test.web.servlet.post
+import tools.jackson.databind.JsonNode
+import tools.jackson.databind.json.JsonMapper
+import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
+
+/** 18세 엔딩과 평행세계 리플레이 */
+class EndingTest(
+    @Autowired val mvc: MockMvc,
+    @Autowired val json: JsonMapper,
+    @Autowired val repo: ChildRepository,
+    @Autowired val jdbc: JdbcClient,
+) : IntegrationTest() {
+    private fun ResultActionsDsl.body(): JsonNode = json.readTree(andReturn().response.contentAsString)
+
+    private fun post(
+        t: String,
+        url: String,
+        body: String = "{}",
+    ) = mvc.post(url) {
+        header("Authorization", "Bearer $t")
+        contentType = MediaType.APPLICATION_JSON
+        content = body
+    }
+
+    private fun get(
+        t: String,
+        url: String,
+    ) = mvc.get(url) { header("Authorization", "Bearer $t") }
+
+    /** 열여덟 살을 다 채우게 한다: 태어난 날을 18년 앞당기고 하루를 넘긴다 */
+    private fun growUp(
+        t: String,
+        id: Long,
+    ) {
+        jdbc
+            .sql("update child set born_on = born_on - ? where id = ?")
+            .param(AgeClock.firstDayOfAge(18))
+            .param(id)
+            .update()
+        post(t, "/dev/children/$id/next-day").andExpect { status { isOk() } }
+        assertEquals("ended", repo.find(id)!!.status)
+    }
+
+    @Test
+    fun `18살이 되면 엔딩이 열리고, 실제 기록으로만 회고하고, 같은 아이를 다시 키워 비교한다`() {
+        val t =
+            mvc
+                .post("/auth/dev") {
+                    contentType = MediaType.APPLICATION_JSON
+                    content = """{"token":"ending-${System.nanoTime()}"}"""
+                }.body()["accessToken"]
+                .asString()
+        post(t, "/me/survey", """{"answers":${List(20) { 4 }}}""")
+        post(t, "/families", """{"role":"dad"}""")
+        val first = post(t, "/children", """{"name":"하린","seed":11}""").body()["childId"].asLong()
+        get(t, "/children/$first/ending").andExpect { status { isConflict() } } // 아직 0살
+        val today = get(t, "/children/$first").body()["today"]
+        post(t, "/child-events/${today["childEventId"].asLong()}/answer", """{"choiceId":"smile_back"}""")
+
+        growUp(t, first)
+        val ending = get(t, "/children/$first/ending").andExpect { status { isOk() } }.body()
+        assertEquals(2, ending["profile"].size())
+        assertEquals(5, ending["interview"].size())
+        assertTrue(ending["interview"][0]["answer"].asString().contains("헤에")) // 기억 카드를 인용한다 (LLM 없이)
+        assertTrue(ending["notice"].asString().contains("예측하지 않아요"))
+        assertTrue(ending["previous"].isNull)
+        assertEquals(1, ending["answers"].asInt())
+        // 한 번 만들면 저장된 것을 돌려준다
+        assertEquals(ending.toString(), get(t, "/children/$first/ending").body().toString())
+
+        // 평행세계: 같은 시드, 같은 기질로 다시 태어난다
+        val again = post(t, "/children/$first/replay").andExpect { status { isOk() } }.body()["childId"].asLong()
+        assertNotEquals(first, again)
+        assertEquals(again, get(t, "/me").body()["childId"].asLong())
+        assertEquals(repo.find(first)!!.temperament.born, repo.find(again)!!.temperament.born)
+        post(t, "/children/$again/replay").andExpect { status { isConflict() } } // 아직 자라는 중
+
+        growUp(t, again)
+        val second = get(t, "/children/$again/ending").body()
+        assertEquals(first, second["previous"]["childId"].asLong())
+        assertEquals(6, second["previous"]["stats"].size())
+    }
+}
