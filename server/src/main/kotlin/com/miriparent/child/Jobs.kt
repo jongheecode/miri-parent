@@ -15,6 +15,7 @@ class Jobs(
     private val repo: ChildRepository,
     private val push: com.miriparent.api.Push,
     private val clock: java.time.Clock,
+    private val friends: com.miriparent.api.FriendService,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
 
@@ -25,8 +26,17 @@ class Jobs(
             children.dailyTick(it)
             children.morning(it)
         }
+        runCatching { friends.schedule() }
+            .onSuccess { if (it > 0) log.info("공동 사건: ${it}개") }
+            .onFailure { log.error("공동 사건 배정 실패", it) }
         val purged = repo.purgeStopped(SettingsController.DELETE_AFTER_DAYS, java.time.LocalDate.now(clock))
         if (purged > 0) log.info("성장이 멈춘 지 30일 지난 가족 삭제: ${purged}개")
+    }
+
+    /** 매시: 마감(24시간)이 지난 공동 사건을 양육 좌표로 대신 골라 끝낸다 */
+    @Scheduled(cron = "0 30 * * * *", zone = "Asia/Seoul")
+    fun settleShared() {
+        runCatching { friends.settle() }.onFailure { log.error("공동 사건 마감 실패", it) }
     }
 
     /** 매시 정각(6~22시): 이 시간에 받기로 한 사람에게, 아직 답하지 않은 오늘 이벤트를 알린다 */

@@ -1,0 +1,296 @@
+[
+  {
+    "id": "sandbox_shovel",
+    "minAge": 2,
+    "maxAge": 4,
+    "place": "park",
+    "title": "모래놀이터 삽 다툼",
+    "facts": "놀이터 모래밭에서 {me}와 {friend}가 삽 하나를 서로 갖겠다고 잡아당기다가 둘 다 울었어요.",
+    "line": "{friend}가 내 삽 뺏었어! 내가 먼저 갖고 놀았는데!",
+    "choices": [
+      {
+        "id": "listen",
+        "label": "{me} 이야기부터 들어 줄래요",
+        "warmth": 2,
+        "structure": 1
+      },
+      {
+        "id": "share_first",
+        "label": "{me}에게 먼저 빌려주라고 할래요",
+        "warmth": 0,
+        "structure": 2
+      },
+      {
+        "id": "scold_both",
+        "label": "둘 다 그만하라고 혼낼래요",
+        "warmth": -1,
+        "structure": 2
+      }
+    ],
+    "outcomes": [
+      [
+        {
+          "title": "다음 날 둘이 삽을 번갈아 썼어요",
+          "friendship": 2,
+          "trust": 1,
+          "chat": [
+            "내가 먼저 하고 너 줄게",
+            "응! 그다음엔 내 차례"
+          ]
+        },
+        {
+          "title": "{friend}만 양보해서 조금 어색해요",
+          "friendship": 0,
+          "trust": 1
+        },
+        {
+          "title": "{friend}가 혼나고 {me} 곁에 안 와요",
+          "friendship": -1,
+          "trust": 1
+        }
+      ],
+      [
+        {
+          "title": "{me}가 억울해하면서 삽을 건넸어요",
+          "friendship": 0,
+          "trust": -1,
+          "stats": {
+            "REGULATION": 1.0
+          }
+        },
+        {
+          "title": "서로 빌려주며 겉으로는 화해했어요",
+          "friendship": 1,
+          "trust": 0,
+          "stats": {
+            "REGULATION": 1.0
+          }
+        },
+        {
+          "title": "{me}만 양보한 것 같아 서운해해요",
+          "friendship": 0,
+          "trust": -1
+        }
+      ],
+      [
+        {
+          "title": "{me}가 서운해서 {friend}를 피해요",
+          "friendship": -1,
+          "trust": -1
+        },
+        {
+          "title": "{me}는 혼나고 {friend}는 양보해서 서먹해요",
+          "friendship": 0,
+          "trust": -1
+        },
+        {
+          "title": "둘 다 혼나고 나서 오히려 한편이 됐어요",
+          "friendship": 2,
+          "trust": -1,
+          "chat": [
+            "우리 둘 다 혼났어",
+            "어른들은 몰라. 내일 또 놀자"
+          ]
+        }
+      ]
+    ]
+  },
+  {
+    "id": "daycare_lunch_fight",
+    "minAge": 3,
+    "maxAge": 6,
+    "place": "home",
+    "title": "어린이집 점심시간 다툼",
+    "facts": "점심시간에 {me}와 {friend}가 서로 밀쳤어요. 선생님이 바로 말려서 다친 곳은 없어요.",
+    "line": "{friend}가 먼저 내 반찬에 손댔어…",
+    "choices": [
+      {
+        "id": "listen",
+        "label": "{me} 이야기부터 들어 줄래요",
+        "warmth": 2,
+        "structure": 1
+      },
+      {
+        "id": "apologize",
+        "label": "{me}에게 먼저 사과하라고 할래요",
+        "warmth": 0,
+        "structure": 2
+      },
+      {
+        "id": "scold_both",
+        "label": "둘 다 잘못했다고 혼낼래요",
+        "warmth": -1,
+        "structure": 2
+      }
+    ],
+    "outcomes": [
+      [
+        {
+          "title": "다음 날 둘이 먼저 화해했어요",
+          "friendship": 2,
+          "trust": 1,
+          "chat": [
+            "{friend}야, 어제 밀어서 미안해",
+            "나도 미안. 내일 같이 앉을래?"
+          ]
+        },
+        {
+          "title": "{friend}만 사과해서 조금 어색해요",
+          "friendship": 0,
+          "trust": 1
+        },
+        {
+          "title": "{friend}가 혼나서 {me}를 피해요",
+          "friendship": -1,
+          "trust": 1
+        }
+      ],
+      [
+        {
+          "title": "{me}가 억울해해요",
+          "friendship": 0,
+          "trust": -1
+        },
+        {
+          "title": "억지로 사과해서 겉만 화해했어요",
+          "friendship": 1,
+          "trust": 0,
+          "stats": {
+            "REGULATION": 1.0
+          }
+        },
+        {
+          "title": "{me}만 사과한 것 같아 서운해해요",
+          "friendship": 0,
+          "trust": -1
+        }
+      ],
+      [
+        {
+          "title": "{me}가 서운해서 {friend}를 피해요",
+          "friendship": -1,
+          "trust": -1
+        },
+        {
+          "title": "{me}는 혼나고 {friend}만 사과해서 서먹해요",
+          "friendship": 0,
+          "trust": -1
+        },
+        {
+          "title": "두 아이가 한편이 됐어요",
+          "friendship": 2,
+          "trust": -1,
+          "chat": [
+            "우리 둘 다 혼났어",
+            "어른들은 진짜 몰라. 내일 같이 놀자"
+          ]
+        }
+      ]
+    ]
+  },
+  {
+    "id": "saturday_playground",
+    "minAge": 3,
+    "maxAge": 6,
+    "place": "park",
+    "title": "토요일 놀이터 약속",
+    "facts": "{me}와 {friend}가 토요일에 놀이터에서 같이 놀기로 약속했대요.",
+    "line": "토요일에 {friend}랑 놀이터 가도 돼? 약속했어!",
+    "choices": [
+      {
+        "id": "go_with_time",
+        "label": "같이 데려가고 끝나는 시간도 정할래요",
+        "warmth": 2,
+        "structure": 1
+      },
+      {
+        "id": "go_free",
+        "label": "마음껏 놀게 할래요",
+        "warmth": 1,
+        "structure": -2
+      },
+      {
+        "id": "skip",
+        "label": "이번 주는 쉬자고 할래요",
+        "warmth": -1,
+        "structure": 1
+      }
+    ],
+    "outcomes": [
+      [
+        {
+          "title": "둘이 신나게 놀고 제시간에 헤어졌어요",
+          "friendship": 2,
+          "trust": 1,
+          "stats": {
+            "SOCIAL": 1.0
+          },
+          "chat": [
+            "다음에 또 놀자!",
+            "응, 다음엔 그네 타자"
+          ]
+        },
+        {
+          "title": "{friend}는 더 놀고 싶어 했지만 {me}는 제시간에 왔어요",
+          "friendship": 1,
+          "trust": 1,
+          "stats": {
+            "SOCIAL": 1.0
+          }
+        },
+        {
+          "title": "{friend}가 안 나와서 {me}가 기다리다 왔어요",
+          "friendship": -1,
+          "trust": 0,
+          "stats": {
+            "SOCIAL": -0.5
+          }
+        }
+      ],
+      [
+        {
+          "title": "{me}는 더 놀고 싶어 했지만 재미있었대요",
+          "friendship": 1,
+          "trust": 1,
+          "stats": {
+            "SOCIAL": 1.0,
+            "REGULATION": -0.5
+          }
+        },
+        {
+          "title": "해 질 때까지 놀다가 둘 다 지쳐서 울었어요",
+          "friendship": 1,
+          "trust": 0,
+          "stats": {
+            "HEALTH": -0.5
+          }
+        },
+        {
+          "title": "{friend}가 안 나와서 {me}가 시무룩해요",
+          "friendship": -1,
+          "trust": 0,
+          "stats": {
+            "SOCIAL": -0.5
+          }
+        }
+      ],
+      [
+        {
+          "title": "{friend}가 기다렸다는 말을 듣고 {me}가 미안해해요",
+          "friendship": -1,
+          "trust": -1
+        },
+        {
+          "title": "{me}가 못 가서 {friend}가 서운해했대요",
+          "friendship": -1,
+          "trust": -1
+        },
+        {
+          "title": "이번 주는 둘 다 집에서 쉬었어요",
+          "friendship": 0,
+          "trust": 0
+        }
+      ]
+    ]
+  }
+]
