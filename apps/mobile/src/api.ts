@@ -33,7 +33,11 @@ export class ApiError extends Error {
   }
 }
 
-async function call<T>(method: 'GET' | 'POST', path: string, body?: unknown): Promise<T> {
+async function call<T>(
+  method: 'GET' | 'POST' | 'PUT' | 'DELETE',
+  path: string,
+  body?: unknown,
+): Promise<T> {
   const token = await store.get();
   const res = await fetch(BASE + path, {
     method,
@@ -91,6 +95,32 @@ export type ChildView = {
   places: Record<string, 'LOCKED' | 'AVAILABLE' | 'OPEN' | 'CLOSED'>;
   today: TodayEvent | null;
   grandparentCare: boolean;
+  status?: 'growing' | 'stopped' | 'ended';
+  pausedUntil?: string | null; // 휴가 중이면 마지막 날 (YYYY-MM-DD)
+  deleteOn?: string | null; // 성장이 멈춘 아이가 지워지는 날
+};
+export type Settings = {
+  pushHour: number;
+  mode: 'solo' | 'couple' | null;
+  partnerRole: Role | null;
+  childId: number | null;
+  childStatus: 'growing' | 'stopped' | 'ended' | null;
+  pausedUntil: string | null;
+  deleteOn: string | null;
+};
+export type Timeline = {
+  milestones: {
+    date: string;
+    ageYears: number;
+    childLine: string;
+    answers: { label: string; said: string }[];
+  }[];
+  memories: {
+    date: string | null;
+    childSaid: string | null;
+    parentSaid: string | null;
+    text: string;
+  }[];
 };
 export type Change = { stat: string; delta: number };
 /** 답·대화의 결과. sent=false면 안전 안내로 대신해 아이에게 전해지지 않았다 */
@@ -163,13 +193,23 @@ export const api = {
   report: (childId: number) => call<WeeklyReport>('GET', `/children/${childId}/report`),
   talked: (childId: number, talked: boolean) =>
     call<{ talked: boolean }>('POST', `/children/${childId}/report/talked`, { talked }),
+  settings: () => call<Settings>('GET', '/me/settings'),
+  setPushHour: (pushHour: number) => call<Settings>('PUT', '/me/settings', { pushHour }),
+  startVacation: (childId: number, days: number) =>
+    call<Settings>('POST', `/children/${childId}/vacation`, { days }),
+  endVacation: (childId: number) => call<Settings>('DELETE', `/children/${childId}/vacation`),
+  unlink: () => call<Settings>('POST', '/families/me/unlink'),
+  deleteMe: () => call<{ deleted: boolean }>('DELETE', '/me'),
+  timeline: (childId: number) => call<Timeline>('GET', `/children/${childId}/timeline`),
   registerDevice: (token: string) => call<void>('POST', '/devices', { token }),
   devNextDay: (childId: number) => call<void>('POST', `/dev/children/${childId}/next-day`),
 };
 
 /** 로그인 상태에 따라 처음 갈 화면 */
-export async function startRoute(): Promise<'/login' | '/survey' | '/couple' | '/birth' | '/home'> {
-  if (!(await api.hasToken())) return '/login';
+export async function startRoute(): Promise<
+  '/onboarding' | '/login' | '/survey' | '/couple' | '/birth' | '/home'
+> {
+  if (!(await api.hasToken())) return '/onboarding'; // 소개 3장 → 로그인
   try {
     const me = await api.me();
     if (!me.hasTraits) return '/survey';

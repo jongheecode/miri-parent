@@ -93,6 +93,13 @@ const subByStage: Record<ChildView['stage'], string> = {
   TEEN: '청소년',
 };
 
+/** 2026-12-04 → 12월 4일 */
+export function koDate(iso?: string | null): string {
+  if (!iso) return '';
+  const [, m, d] = iso.split('-').map(Number);
+  return `${m}월 ${d}일`;
+}
+
 export function toRealChild(c: ChildView, onNextDay?: () => void): RealChild {
   const place = (c.place in placeById ? c.place : 'home') as PlaceId;
   const called = callName(c.name);
@@ -103,11 +110,16 @@ export function toRealChild(c: ChildView, onNextDay?: () => void): RealChild {
     sub: subByStage[c.stage],
     place,
     title: `${placeById[place].short} · 태어난 지 ${c.daysOld + 1}일째`,
-    text: c.grandparentCare
-      ? `며칠 답이 없어서 ${called}는 할머니 댁에서 지내요. 다시 답하면 함께 자라요.`
-      : unanswered
-        ? `${called}가 먼저 말을 걸었어요. 답해 주세요.`
-        : '오늘 이야기는 끝났어요. 내일 아침에 또 말을 걸 거예요.',
+    text:
+      c.status === 'stopped'
+        ? `커플 연결이 해제돼 ${called}의 성장이 멈췄어요. ${koDate(c.deleteOn)}까지 기록을 볼 수 있어요.`
+        : c.pausedUntil
+          ? `휴가 중이에요. ${koDate(c.pausedUntil)}까지 ${called}도 쉬어요.`
+          : c.grandparentCare
+            ? `며칠 답이 없어서 ${called}는 할머니 댁에서 지내요. 다시 답하면 함께 자라요.`
+            : unanswered
+              ? `${called}가 먼저 말을 걸었어요. 답해 주세요.`
+              : '오늘 이야기는 끝났어요. 내일 아침에 또 말을 걸 거예요.',
     say: unanswered ? c.today!.childLine : '',
     mood: c.mood,
     unanswered,
@@ -571,12 +583,23 @@ export function HomeScreen({ real }: { real?: RealChild }) {
         >
           {sim === 'now' ? cfg.time : sim === 'moving' ? '오후 4:01' : '오후 4:05'}
         </Text>
-        <IconButton
-          icon="bell"
-          label="알림 1개, 담임 선생님 문자"
-          badge={real ? undefined : '1'}
-          onPress={() => router.push('/teacher')}
-        />
+        {real ? (
+          <>
+            <IconButton icon="log" label="성장 기록" onPress={() => router.push('/timeline')} />
+            <IconButton
+              icon="bell"
+              label="설정: 알림 시간, 휴가"
+              onPress={() => router.push('/settings')}
+            />
+          </>
+        ) : (
+          <IconButton
+            icon="bell"
+            label="알림 1개, 담임 선생님 문자"
+            badge="1"
+            onPress={() => router.push('/teacher')}
+          />
+        )}
         <IconButton
           icon="report"
           label="1주차 결산"

@@ -64,7 +64,15 @@ export default function Chat() {
       setText('');
       setStep('reply');
     } catch (e) {
-      if (e instanceof ApiError && e.status === 429) {
+      if (e instanceof ApiError && e.status === 409) {
+        setError(
+          child.pausedUntil
+            ? '휴가 중이라 지금은 이야기할 수 없어요.'
+            : child.status === 'stopped'
+              ? '성장이 멈춰서 더 이야기할 수 없어요.'
+              : '이미 답했어요.',
+        );
+      } else if (e instanceof ApiError && e.status === 429) {
         setTurnsLeft(0);
         setError('오늘 대화는 여기까지예요. 내일 또 이야기해요.');
       } else {

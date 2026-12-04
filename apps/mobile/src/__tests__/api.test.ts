@@ -24,9 +24,9 @@ describe('첫 화면 고르기', () => {
     jest.restoreAllMocks();
   });
 
-  test('토큰이 없으면 로그인', async () => {
+  test('토큰이 없으면 서비스 소개부터', async () => {
     await api.logout();
-    expect(await startRoute()).toBe('/login');
+    expect(await startRoute()).toBe('/onboarding');
   });
 
   test('설문 전이면 설문, 가족이 없으면 커플 연결, 아이가 없으면 탄생, 있으면 홈', async () => {

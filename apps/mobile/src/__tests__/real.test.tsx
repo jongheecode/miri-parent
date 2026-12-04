@@ -7,6 +7,9 @@ import Birth from '@/app/birth';
 import Chat from '@/app/chat';
 import Couple from '@/app/couple';
 import Report from '@/app/report';
+import Onboarding from '@/app/onboarding';
+import SettingsScreen from '@/app/settings';
+import TimelineScreen from '@/app/timeline';
 import { demoReport } from '@/app/demo-report';
 import Survey from '@/app/survey';
 import { toRealChild } from '@/components/home-screen';
@@ -36,6 +39,14 @@ jest.mock('@/api', () => ({
     join: jest.fn(),
     report: jest.fn(),
     talked: jest.fn(),
+    settings: jest.fn(),
+    setPushHour: jest.fn(),
+    startVacation: jest.fn(),
+    endVacation: jest.fn(),
+    unlink: jest.fn(),
+    deleteMe: jest.fn(),
+    logout: jest.fn(),
+    timeline: jest.fn(),
   },
 }));
 const mocked = api as unknown as Record<string, jest.Mock<(...a: unknown[]) => Promise<unknown>>>;
@@ -328,5 +339,100 @@ describe('주간 결산 (실제 아이)', () => {
     expect(
       screen.getByRole('radio', { name: '이야기했어요' }).props.accessibilityState.checked,
     ).toBe(true);
+  });
+});
+
+const settings = {
+  pushHour: 8,
+  mode: 'couple' as const,
+  partnerRole: 'dad' as const,
+  childId: 1,
+  childStatus: 'growing' as const,
+  pausedUntil: null,
+  deleteOn: null,
+};
+
+describe('설정', () => {
+  test('알림 시간을 한 시간씩 옮긴다', async () => {
+    mocked.settings.mockResolvedValue(settings);
+    mocked.setPushHour.mockResolvedValue({ ...settings, pushHour: 7 });
+    await render(<SettingsScreen />);
+    expect(await screen.findByText('오전 8시')).toBeTruthy();
+    await act(async () => {
+      await fireEvent.press(screen.getByText('더 일찍'));
+    });
+    expect(mocked.setPushHour).toHaveBeenCalledWith(7);
+    expect(screen.getByText('오전 7시')).toBeTruthy();
+  });
+
+  test('휴가 일수를 골라 시작하고, 휴가 중이면 끝낼 수 있다', async () => {
+    mocked.settings.mockResolvedValue(settings);
+    mocked.startVacation.mockResolvedValue({ ...settings, pausedUntil: '2026-12-10' });
+    await render(<SettingsScreen />);
+    await fireEvent.press(await screen.findByText('3일'));
+    await act(async () => {
+      await fireEvent.press(screen.getByText('3일 동안 쉬기'));
+    });
+    expect(mocked.startVacation).toHaveBeenCalledWith(1, 3);
+    expect(screen.getByText('12월 10일까지 휴가 중이에요.')).toBeTruthy();
+    expect(screen.getByText('휴가 끝내기')).toBeTruthy();
+  });
+
+  test('커플 해제와 계정 삭제는 한 번 더 눌러야 한다', async () => {
+    mocked.settings.mockResolvedValue(settings);
+    mocked.unlink.mockResolvedValue({
+      ...settings,
+      childStatus: 'stopped',
+      deleteOn: '2027-01-04',
+    });
+    mocked.deleteMe.mockResolvedValue({ deleted: true });
+    await render(<SettingsScreen />);
+    await fireEvent.press(await screen.findByText('연결 해제하기'));
+    expect(mocked.unlink).not.toHaveBeenCalled();
+    await act(async () => {
+      await fireEvent.press(screen.getByText('정말 해제하기'));
+    });
+    expect(mocked.unlink).toHaveBeenCalled();
+    expect(screen.getByText('성장이 멈췄어요')).toBeTruthy();
+
+    await fireEvent.press(screen.getByText('계정 삭제하기'));
+    await act(async () => {
+      await fireEvent.press(screen.getByText('정말 지우기'));
+    });
+    expect(mocked.deleteMe).toHaveBeenCalled();
+    expect(mocked.logout).toHaveBeenCalled();
+    expect(router.replace).toHaveBeenCalledWith('/');
+  });
+});
+
+describe('성장 기록', () => {
+  test('이정표와 기억 카드를 보여 준다', async () => {
+    mocked.timeline.mockResolvedValue({
+      milestones: [
+        {
+          date: '2026-12-04',
+          ageYears: 0,
+          childLine: '헤에…',
+          answers: [{ label: '엄마', said: '같이 웃으면서 말 걸기' }],
+        },
+      ],
+      memories: [{ date: '2026-12-04', childSaid: '헤에…', parentSaid: '같이 웃기', text: '' }],
+    });
+    await render(<TimelineScreen />);
+    expect(await screen.findByText(/같이 웃으면서 말 걸기/)).toBeTruthy();
+    expect(screen.getByText('같이 웃기')).toBeTruthy();
+    expect(screen.getAllByText('12월 4일 · 0살').length).toBe(1);
+  });
+});
+
+describe('온보딩', () => {
+  test('소개 3장을 넘기고 마지막 장에 고지를 보여 준 뒤 로그인으로', async () => {
+    await render(<Onboarding />);
+    expect(screen.getByText('두 사람을 닮은 아이')).toBeTruthy();
+    await fireEvent.press(screen.getByText('다음'));
+    await fireEvent.press(screen.getByText('다음'));
+    expect(screen.getByText(/실제 유전 예측이 아니에요/)).toBeTruthy();
+    await fireEvent.press(screen.getByText('시작하기'));
+    expect(router.replace).toHaveBeenCalledWith('/login');
   });
 });
