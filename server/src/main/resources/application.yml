@@ -8,6 +8,9 @@ spring:
     url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/miri}
     username: ${POSTGRES_USER:miri}
     password: ${POSTGRES_PASSWORD:miri}
+    hikari:
+      # '오늘'(created_at >= 날짜) 비교를 앱 Clock(Asia/Seoul)과 맞춘다. 없으면 JVM 시간대를 따라가 UTC 서버에서 0~9시에 어긋난다
+      connection-init-sql: SET TIME ZONE 'Asia/Seoul'
 
 miri:
   dev-tools: ${DEV_TOOLS:false}
