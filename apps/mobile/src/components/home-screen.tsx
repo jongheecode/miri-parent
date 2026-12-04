@@ -577,7 +577,11 @@ export function HomeScreen({ real }: { real?: RealChild }) {
           badge={real ? undefined : '1'}
           onPress={() => router.push('/teacher')}
         />
-        <IconButton icon="report" label="1주차 결산" onPress={() => router.push('/report')} />
+        <IconButton
+          icon="report"
+          label="1주차 결산"
+          onPress={() => router.push(real ? '/report' : '/demo-report')}
+        />
       </View>
 
       {inside && (

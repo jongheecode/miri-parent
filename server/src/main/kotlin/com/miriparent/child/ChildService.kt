@@ -3,6 +3,7 @@ package com.miriparent.child
 import com.miriparent.engine.AgeClock
 import com.miriparent.engine.Catalog
 import com.miriparent.engine.ChildStats
+import com.miriparent.engine.Couple
 import com.miriparent.engine.DailyTick
 import com.miriparent.engine.Delivered
 import com.miriparent.engine.Effects
@@ -11,6 +12,7 @@ import com.miriparent.engine.EventRules
 import com.miriparent.engine.PlaceRules
 import com.miriparent.engine.PlaceStatus
 import com.miriparent.engine.Response
+import com.miriparent.engine.Rules
 import com.miriparent.engine.inherit
 import org.springframework.http.HttpStatus
 import org.springframework.jdbc.core.simple.JdbcClient
@@ -18,6 +20,7 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.server.ResponseStatusException
 import java.time.Clock
+import java.time.Instant
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import java.util.SplittableRandom
@@ -173,7 +176,98 @@ class ChildService(
         return OpenEvent(childId, eventId as String, date as LocalDate)
     }
 
-    /** 이벤트에 답한다: 선택지든 분류된 자유 입력이든, 상태 변화는 규칙 엔진(Effects)만 계산한다 */
+    /** 커플 모드에서 먼저 온 답 (아직 반영 전) */
+    data class Pending(
+        val userId: Long,
+        val response: Response,
+        val said: String,
+    )
+
+    /** 한 명만 답한 이벤트(partial)의 그 답. 없으면 null */
+    fun pending(childEventId: Long): Pending? =
+        jdbc
+            .sql(
+                """
+                select i.user_id, i.event_id, i.choice_id, i.input_text, i.warmth, i.structure, i.tags::text
+                from interaction i join child_event e on e.id = i.child_event_id
+                where e.id = ? and e.status = 'partial' order by i.id limit 1
+                """,
+            ).param(childEventId)
+            .query { rs, _ ->
+                val choice =
+                    rs.getString(3)?.let { cid ->
+                        Catalog.events
+                            .firstOrNull { it.id == rs.getString(2) }
+                            ?.choices
+                            ?.firstOrNull { it.id == cid }
+                    }
+                val tags =
+                    Regex("\"([^\"]*)\"")
+                        .findAll(rs.getString(7))
+                        .map { it.groupValues[1] }
+                        .toSet()
+                Pending(
+                    rs.getLong(1),
+                    choice?.toResponse() ?: Response(rs.getInt(5), rs.getInt(6), tags),
+                    choice?.label ?: rs.getString(4).orEmpty(),
+                )
+            }.optional()
+            .orElse(null)
+
+    /** 커플 모드의 첫 답: 기록만 하고 상태는 그대로 둔다. 상대가 답하거나 12시간이 지나면 반영된다 */
+    @Transactional
+    fun answerFirst(
+        userId: Long,
+        childEventId: Long,
+        response: Response,
+        choiceId: String?,
+        inputText: String?,
+    ) {
+        val open = openEvent(userId, childEventId)
+        if (pending(childEventId) != null) throw ResponseStatusException(HttpStatus.CONFLICT, "이미 답했다")
+        record(userId, open.childId, response, childEventId, open.eventId, choiceId, inputText)
+        repo.touchResponse(open.childId, open.date)
+        jdbc.sql("update child_event set status = 'partial' where id = ?").param(childEventId).update()
+    }
+
+    /** 한 명만 답하고 12시간이 지난 이벤트는 그 답만으로 반영한다. 반영한 이벤트 수 */
+    @Transactional
+    fun settleWaiting(now: Instant = clock.instant()): Int {
+        val ids =
+            jdbc
+                .sql(
+                    """
+                    select e.id from child_event e where e.status = 'partial'
+                    and (select min(i.created_at) from interaction i where i.child_event_id = e.id) < ?
+                    """,
+                ).param(java.sql.Timestamp.from(now.minusSeconds(Rules.COUPLE_WAIT_HOURS * 3600)))
+                .query(Long::class.java)
+                .list()
+                .filterNotNull()
+        ids.forEach { id ->
+            val first = pending(id) ?: return@forEach
+            val childId =
+                jdbc
+                    .sql("select child_id from child_event where id = ?")
+                    .param(id)
+                    .query(Long::class.java)
+                    .single()
+            val child = repo.find(childId)!!
+            val (date, stats) = repo.latestState(childId)!!
+            val age = AgeClock.ageAt(ChronoUnit.DAYS.between(child.bornOn, date).toInt())
+            repo.saveState(
+                childId,
+                date,
+                Effects.apply(stats, first.response, child.temperament.current, age.years),
+                grandparentCare = false,
+            )
+            jdbc.sql("update child_event set status = 'answered' where id = ?").param(id).update()
+        }
+        return ids.size
+    }
+
+    /** 이벤트에 답한다: 선택지든 분류된 자유 입력이든, 상태 변화는 규칙 엔진(Effects·Couple)만 계산한다.
+     *  [partner]가 있으면 커플의 두 번째 답이다 */
     @Transactional
     fun answerWith(
         userId: Long,
@@ -181,9 +275,10 @@ class ChildService(
         response: Response,
         choiceId: String?,
         inputText: String?,
+        partner: Response? = null,
     ): ChildStats {
         val open = openEvent(userId, childEventId)
-        val next = applyResponse(userId, open.childId, open.date, response, childEventId, open.eventId, choiceId, inputText)
+        val next = applyResponse(userId, open.childId, open.date, response, childEventId, open.eventId, choiceId, inputText, partner)
         jdbc.sql("update child_event set status = 'answered' where id = ?").param(childEventId).update()
         return next
     }
@@ -199,14 +294,36 @@ class ChildService(
         eventId: String? = null,
         choiceId: String? = null,
         inputText: String? = null,
+        partner: Response? = null,
     ): ChildStats {
         val child = repo.find(childId)!!
         if (!repo.isMember(child.familyId, userId)) throw ResponseStatusException(HttpStatus.FORBIDDEN)
         val (stats, _) = repo.state(childId, date) ?: throw ResponseStatusException(HttpStatus.CONFLICT, "오늘 상태가 없다")
         val age = AgeClock.ageAt(ChronoUnit.DAYS.between(child.bornOn, date).toInt())
-        val next = Effects.apply(stats, response, child.temperament.current, age.years)
+        val t = child.temperament.current
+        val next =
+            if (partner ==
+                null
+            ) {
+                Effects.apply(stats, response, t, age.years)
+            } else {
+                Couple.apply(stats, partner, response, t, age.years)
+            }
         repo.saveState(childId, date, next, grandparentCare = false)
         repo.touchResponse(childId, date)
+        record(userId, childId, response, childEventId, eventId, choiceId, inputText)
+        return next
+    }
+
+    private fun record(
+        userId: Long,
+        childId: Long,
+        response: Response,
+        childEventId: Long?,
+        eventId: String?,
+        choiceId: String?,
+        inputText: String?,
+    ) {
         jdbc
             .sql(
                 """
@@ -223,6 +340,5 @@ class ChildService(
             .param(response.structure)
             .param(response.tags.joinToString(prefix = "[", postfix = "]") { "\"$it\"" })
             .update()
-        return next
     }
 }

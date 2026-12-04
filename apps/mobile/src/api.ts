@@ -63,13 +63,20 @@ export type Me = {
   hasTraits: boolean;
   familyId: number | null;
   childId: number | null;
+  role: Role | null;
+  partnerRole: Role | null; // 커플로 연결됐으면 상대
+  inviteCode: string | null;
 };
+/** 아이가 부르는 이름: mom 엄마, dad 아빠 */
+export type Role = 'mom' | 'dad';
 export type TodayEvent = {
   childEventId: number;
   eventId: string;
   answered: boolean;
   childLine: string;
   choices: { id: string; label: string }[];
+  waitingFor?: string | null; // 내가 먼저 답했고 상대('아빠')를 기다린다
+  partnerAnswered?: string | null; // 상대('엄마')가 먼저 답했다
 };
 export type ChildView = {
   id: number;
@@ -95,6 +102,34 @@ export type TalkResult = {
   turnsLeft: number;
   notice: string | null;
   sent: boolean;
+  waitingFor?: string | null; // 커플: 상대를 기다린다. 아직 지표 변화 없음
+};
+
+export type Coord = { warmth: number; rules: number };
+/** 주간 결산 (GET /children/{id}/report) */
+export type WeeklyReport = {
+  from: string;
+  to: string;
+  title: string;
+  titleText: string;
+  coord: Coord | null;
+  lastCoord: Coord | null;
+  meters: { label: string; value: number; delta: number | null }[];
+  stamps: ('stamp' | 'miss' | 'none')[]; // 월~일
+  missed: { day: string; title: string; text: string }[];
+  tip: { title: string; text: string };
+  couple: {
+    parents: {
+      role: Role;
+      label: string;
+      style: string | null;
+      coord: Coord | null;
+      answers: number;
+    }[];
+    harmony: number | null;
+    splits: { title: string; answers: { label: string; said: string }[]; quote: string | null }[];
+    question: string;
+  } | null;
 };
 
 export const api = {
@@ -106,7 +141,10 @@ export const api = {
   },
   me: () => call<Me>('GET', '/me'),
   survey: (answers: number[]) => call<Record<string, number>>('POST', '/me/survey', { answers }),
-  createFamily: () => call<{ familyId: number }>('POST', '/families'),
+  createFamily: (role: Role) => call<{ familyId: number }>('POST', '/families', { role }),
+  invite: () => call<{ code: string }>('POST', '/families/me/invite'),
+  join: (code: string, role: Role) =>
+    call<{ familyId: number }>('POST', '/families/join', { code, role }),
   birthPreview: (seed: number) =>
     call<{ temperament: Temperament; source: Record<Axis, Source>; parents: Temperament[] }>(
       'GET',
@@ -121,16 +159,18 @@ export const api = {
   /** 자유 대화 (하루 10턴, 넘으면 429) */
   talk: (childId: number, text: string) =>
     call<TalkResult>('POST', `/children/${childId}/talk`, { text }),
+  report: (childId: number) => call<WeeklyReport>('GET', `/children/${childId}/report`),
   registerDevice: (token: string) => call<void>('POST', '/devices', { token }),
   devNextDay: (childId: number) => call<void>('POST', `/dev/children/${childId}/next-day`),
 };
 
 /** 로그인 상태에 따라 처음 갈 화면 */
-export async function startRoute(): Promise<'/login' | '/survey' | '/birth' | '/home'> {
+export async function startRoute(): Promise<'/login' | '/survey' | '/couple' | '/birth' | '/home'> {
   if (!(await api.hasToken())) return '/login';
   try {
     const me = await api.me();
     if (!me.hasTraits) return '/survey';
+    if (!me.familyId) return '/couple';
     if (!me.childId) return '/birth';
     return '/home';
   } catch (e) {

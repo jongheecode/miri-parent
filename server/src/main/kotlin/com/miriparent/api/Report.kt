@@ -1,0 +1,387 @@
+package com.miriparent.api
+
+import com.miriparent.auth.userId
+import com.miriparent.child.ChildRepository
+import com.miriparent.engine.AgeClock
+import com.miriparent.engine.Catalog
+import com.miriparent.engine.Couple
+import com.miriparent.engine.Effects
+import com.miriparent.engine.Response
+import com.miriparent.engine.Rules
+import com.miriparent.engine.Stat
+import com.miriparent.engine.Temperament
+import org.springframework.http.HttpStatus
+import org.springframework.jdbc.core.simple.JdbcClient
+import org.springframework.security.core.annotation.AuthenticationPrincipal
+import org.springframework.security.oauth2.jwt.Jwt
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.bind.annotation.RestController
+import org.springframework.web.server.ResponseStatusException
+import java.time.Clock
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.OffsetDateTime
+import java.time.temporal.ChronoUnit
+import java.time.temporal.IsoFields
+import kotlin.math.roundToInt
+
+/** 양육 좌표: W·S 평균(−2~2)을 0~100으로 */
+data class Coord(
+    val warmth: Int,
+    val rules: Int,
+)
+
+data class Meter(
+    val label: String,
+    val value: Int,
+    val delta: Int?, // 지난주와 비교 (지난주 기록이 없으면 null)
+)
+
+data class Moment(
+    val day: String,
+    val title: String,
+    val text: String,
+)
+
+data class Tip(
+    val title: String,
+    val text: String,
+)
+
+data class ParentSide(
+    val role: String,
+    val label: String,
+    val style: String?,
+    val coord: Coord?,
+    val answers: Int, // 육아 분담: 이번 주 이벤트에 답한 횟수
+)
+
+data class SplitAnswer(
+    val label: String,
+    val said: String,
+)
+
+data class Split(
+    val title: String,
+    val answers: List<SplitAnswer>,
+    val quote: String?,
+)
+
+data class CoupleReport(
+    val parents: List<ParentSide>,
+    val harmony: Int?, // 둘 다 답한 이벤트 중 의견이 맞은 비율 (없으면 null)
+    val splits: List<Split>,
+    val question: String,
+)
+
+data class WeeklyReport(
+    val from: LocalDate,
+    val to: LocalDate,
+    val title: String,
+    val titleText: String,
+    val coord: Coord?,
+    val lastCoord: Coord?,
+    val meters: List<Meter>,
+    val stamps: List<String>, // 월~일: stamp | miss | none
+    val missed: List<Moment>,
+    val tip: Tip,
+    val couple: CoupleReport?,
+)
+
+/**
+ * 주간 리포트 (기획서 '리포트·엔딩·교육 효과', Report.dc.html). 점수가 아니라 패턴과 근거를 보여 준다.
+ * 모든 값은 interaction 기록과 규칙 엔진(Effects·Couple)으로 다시 계산한다. LLM은 쓰지 않는다.
+ * '잘못'이 아니라 '차이'로 쓴다.
+ * ponytail: 요청할 때마다 계산한다. report 표 스냅샷은 지난 리포트 목록이 필요해질 때 주간 작업으로 저장한다
+ */
+@RestController
+class ReportController(
+    private val jdbc: JdbcClient,
+    private val repo: ChildRepository,
+    private val clock: Clock,
+) {
+    private data class Row(
+        val userId: Long,
+        val childEventId: Long?,
+        val eventId: String?,
+        val response: Response,
+        val said: String,
+        val day: LocalDate,
+    )
+
+    private enum class Reason { SENSITIVE_CONTROL, CURIOUS_DISMISS, ACTIVE_RESTRICT, COLD, LOOSE, OTHER }
+
+    companion object {
+        private val DAYS = listOf("월", "화", "수", "목", "금", "토", "일")
+
+        /** 받침이 있는 이름은 '이'를 붙여 부른다 (하린 → 하린이) */
+        fun called(name: String): String {
+            val last = name.lastOrNull() ?: return name
+            return if (last in '가'..'힣' && (last - '가') % 28 != 0) "${name}이" else name
+        }
+
+        private val questions =
+            listOf(
+                "아이가 친구와 다퉜을 때, 우리 집은 무엇부터 물어볼까요?",
+                "아이가 거짓말을 했을 때, 우리 둘은 어떻게 말해 줄까요?",
+                "게임이나 영상 시간은 누가, 어떻게 정할까요?",
+                "아이가 떼를 쓸 때, 기다려 줄까요 바로 정해 줄까요?",
+                "우리 어릴 때 가장 듣고 싶었던 말은 무엇이었나요?",
+                "한 사람이 안 된다고 했을 때, 다른 사람은 어떻게 할까요?",
+            )
+
+        private val tips =
+            mapOf(
+                Reason.OTHER to
+                    Tip("감정 먼저, 규칙은 그다음", "아이의 감정을 먼저 말로 인정해 주면, 뒤따르는 규칙을 덜 반발하며 받아들이는 경우가 많아요."),
+                Reason.COLD to
+                    Tip("감정 먼저, 규칙은 그다음", "아이의 감정을 먼저 말로 인정해 주면, 뒤따르는 규칙을 덜 반발하며 받아들이는 경우가 많아요."),
+                Reason.SENSITIVE_CONTROL to
+                    Tip("이유를 한 줄 덧붙이기", "예민한 아이는 지시만 들을 때보다 이유를 함께 들을 때 덜 긴장하는 경우가 많아요."),
+                Reason.CURIOUS_DISMISS to
+                    Tip("질문은 짧게라도 받아 주기", "호기심 많은 아이는 질문이 받아들여질 때 배우려는 마음이 이어지는 경우가 많아요."),
+                Reason.ACTIVE_RESTRICT to
+                    Tip("막기 전에 다른 길 보여 주기", "활발한 아이는 '안 돼'만 들을 때보다 대신 할 수 있는 놀이를 함께 들을 때 덜 답답해해요."),
+                Reason.LOOSE to
+                    Tip("작은 약속 하나 정하기", "아이는 지킬 수 있는 작은 약속이 있을 때 스스로 조절하는 연습을 하기 쉬워요."),
+            )
+    }
+
+    private fun coord(rows: List<Row>): Coord? =
+        if (rows.isEmpty()) {
+            null
+        } else {
+            Coord(
+                ((rows.map { it.response.warmth }.average() + 2) * 25).roundToInt(),
+                ((rows.map { it.response.structure }.average() + 2) * 25).roundToInt(),
+            )
+        }
+
+    /** 이 답이 보이는 지표에 준 영향 (스트레스는 빼서 계산). 음수면 기질에 덜 맞았던 순간 */
+    private fun score(
+        r: Response,
+        t: Temperament,
+        age: Int,
+    ): Double {
+        val d = Effects.deltas(r, t, age)
+        return listOf(Stat.ATTACHMENT, Stat.REGULATION, Stat.SELF_ESTEEM, Stat.SOCIAL, Stat.LEARNING).sumOf { d[it] ?: 0.0 } -
+            (d[Stat.STRESS] ?: 0.0)
+    }
+
+    private fun reason(
+        r: Response,
+        t: Temperament,
+    ): Reason =
+        when {
+            t.sensitivity >= Rules.HIGH && r.structure == 2 && r.warmth <= 0 -> Reason.SENSITIVE_CONTROL
+            t.curiosity >= Rules.HIGH && Rules.TAG_DISMISS_QUESTION in r.tags -> Reason.CURIOUS_DISMISS
+            t.activity >= Rules.HIGH && Rules.TAG_RESTRICT_OUTING in r.tags -> Reason.ACTIVE_RESTRICT
+            r.warmth < 0 -> Reason.COLD
+            r.structure < 0 -> Reason.LOOSE
+            else -> Reason.OTHER
+        }
+
+    private fun explain(
+        reason: Reason,
+        name: String,
+    ): String =
+        when (reason) {
+            Reason.SENSITIVE_CONTROL -> "예민한 편인 ${name}에게는 이유 없는 지시가 스트레스로 쌓였어요."
+            Reason.CURIOUS_DISMISS -> "호기심 많은 ${name}는 질문이 막히자 궁금한 마음도 같이 줄었어요."
+            Reason.ACTIVE_RESTRICT -> "활발한 ${name}는 밖에 못 나가게 되자 친구와 어울릴 기회가 줄었어요."
+            Reason.COLD -> "${name}는 마음을 알아주지 않는다고 느꼈어요."
+            Reason.LOOSE -> "정해 준 것이 없어서 ${name}가 어떻게 해야 할지 헷갈렸어요."
+            Reason.OTHER -> "${name}에게는 조금 어려운 답이었어요."
+        }
+
+    private fun rows(
+        childId: Long,
+        from: LocalDate,
+        to: LocalDate,
+    ): List<Row> =
+        jdbc
+            .sql(
+                """
+                select user_id, child_event_id, event_id, choice_id, input_text, warmth, structure, tags::text, created_at
+                from interaction where child_id = ? and created_at >= ?::date and created_at < ?::date order by id
+                """,
+            ).param(childId)
+            .param(from)
+            .param(to.plusDays(1))
+            .query { rs, _ ->
+                val choice =
+                    rs.getString(4)?.let { cid ->
+                        Catalog.events
+                            .firstOrNull { it.id == rs.getString(3) }
+                            ?.choices
+                            ?.firstOrNull { it.id == cid }
+                    }
+                val tags =
+                    Regex("\"([^\"]*)\"")
+                        .findAll(rs.getString(8))
+                        .map { it.groupValues[1] }
+                        .toSet()
+                Row(
+                    userId = rs.getLong(1),
+                    childEventId = rs.getLong(2).takeIf { !rs.wasNull() },
+                    eventId = rs.getString(3),
+                    response = choice?.toResponse() ?: Response(rs.getInt(6), rs.getInt(7), tags),
+                    said = choice?.label ?: rs.getString(5).orEmpty(),
+                    day =
+                        rs
+                            .getObject(9, OffsetDateTime::class.java)
+                            .atZoneSameInstant(clock.zone)
+                            .toLocalDate(),
+                )
+            }.list()
+
+    private fun short(
+        text: String,
+        max: Int,
+    ) = if (text.length <= max) text else text.take(max - 1) + "…"
+
+    @GetMapping("/children/{id}/report")
+    fun weekly(
+        @AuthenticationPrincipal jwt: Jwt,
+        @PathVariable id: Long,
+    ): WeeklyReport {
+        val child = repo.find(id)?.takeIf { repo.isMember(it.familyId, jwt.userId) } ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+        val today = LocalDate.now(clock)
+        val from = today.with(DayOfWeek.MONDAY)
+        val to = from.plusDays(6)
+        val name = called(child.name)
+        val t = child.temperament.current
+        val age = AgeClock.ageAt(ChronoUnit.DAYS.between(child.bornOn, today).toInt()).years
+
+        val week = rows(id, from, to)
+        val mine = week.filter { it.userId == jwt.userId }
+        val lastMine = rows(id, from.minusDays(7), from.minusDays(1)).filter { it.userId == jwt.userId }
+        val coord = coord(mine)
+        val lastCoord = coord(lastMine)
+
+        // 칭호: 이번 주 좌표가 어느 쪽에 있는지 (판정이 아니라 경향)
+        val (title, titleText) =
+            when {
+                coord == null -> "쉬어 간 주" to "이번 주는 답한 일이 없었어요. 다음 주에 다시 만나요."
+                coord.warmth >= 60 && coord.rules >= 60 -> "다정한 규칙쟁이" to "따뜻하게 들어 주면서 할 일도 분명히 알려 줬어요."
+                coord.warmth >= 60 -> "포근한 이야기꾼" to "규칙보다 마음을 먼저 들어 주는 편이었어요."
+                coord.rules >= 60 -> "든든한 원칙파" to "할 일과 한계를 분명히 정해 주는 편이었어요."
+                else -> "느긋한 관찰자" to "한 걸음 물러서서 지켜보는 편이었어요."
+            }
+
+        val attachment = (repo.latestState(id)?.second?.get(Stat.ATTACHMENT) ?: 50.0).roundToInt()
+        val lastAttachment =
+            repo
+                .state(id, from.minusDays(1))
+                ?.first
+                ?.get(Stat.ATTACHMENT)
+                ?.roundToInt()
+        val meters =
+            listOfNotNull(
+                coord?.let { Meter("따뜻함", it.warmth, lastCoord?.let { l -> it.warmth - l.warmth }) },
+                coord?.let { Meter("규칙과 설명", it.rules, lastCoord?.let { l -> it.rules - l.rules }) },
+                Meter("$name 애착", attachment, lastAttachment?.let { attachment - it }),
+            )
+
+        val scored = mine.map { it to score(it.response, t, age) }
+        val stamps =
+            (0..6).map { i ->
+                val day = from.plusDays(i.toLong())
+                val that = scored.filter { it.first.day == day }
+                when {
+                    that.isEmpty() -> "none"
+                    that.any { it.second < 0 } -> "miss"
+                    else -> "stamp"
+                }
+            }
+        val worst = scored.filter { it.second < 0 }.sortedBy { it.second }.take(3)
+        val missed =
+            worst.sortedBy { it.first.day }.map { (r, _) ->
+                val line =
+                    r.eventId?.let { e -> Catalog.events.firstOrNull { it.id == e }?.childLine }?.let { "${short(it, 10)}에 " } ?: ""
+                Moment(
+                    DAYS[r.day.dayOfWeek.value - 1],
+                    "$line“${short(r.said, 12)}”",
+                    explain(reason(r.response, t), name),
+                )
+            }
+        val tipReason =
+            worst
+                .map { reason(it.first.response, t) }
+                .groupingBy { it }
+                .eachCount()
+                .maxByOrNull { it.value }
+                ?.key ?: Reason.OTHER
+
+        return WeeklyReport(
+            from,
+            to,
+            title,
+            titleText,
+            coord,
+            lastCoord,
+            meters,
+            stamps,
+            missed,
+            tips.getValue(tipReason),
+            couple(child.familyId, week, from),
+        )
+    }
+
+    private fun couple(
+        familyId: Long,
+        week: List<Row>,
+        from: LocalDate,
+    ): CoupleReport? {
+        val members =
+            jdbc
+                .sql("select user_id, role from family_member where family_id = ? order by user_id")
+                .param(familyId)
+                .query { rs, _ -> rs.getLong(1) to rs.getString(2) }
+                .list()
+        if (members.size < 2) return null
+        val roleOf = members.toMap()
+        val parents =
+            members.map { (uid, role) ->
+                val rows = week.filter { it.userId == uid }
+                val c = coord(rows)
+                ParentSide(
+                    role,
+                    Roles.label(role),
+                    c?.let { if (it.warmth >= it.rules) "먼저 들어 주는 편" else "먼저 정해 주는 편" },
+                    c,
+                    rows.count { it.childEventId != null },
+                )
+            }
+        // 둘 다 답한 이벤트
+        val both =
+            week
+                .filter { it.childEventId != null }
+                .groupBy { it.childEventId!! }
+                .filter { (_, rs) -> rs.map { it.userId }.distinct().size == 2 }
+        val splitIds = both.filter { (_, rs) -> Couple.mismatch(rs[0].response, rs[1].response) }
+        val reactions =
+            if (splitIds.isEmpty()) {
+                emptyMap()
+            } else {
+                jdbc
+                    .sql("select id, reaction from child_event where id = any(?)")
+                    .param(splitIds.keys.toTypedArray())
+                    .query { rs, _ -> rs.getLong(1) to rs.getString(2) }
+                    .list()
+                    .toMap()
+            }
+        val splits =
+            splitIds.entries.take(3).map { (eid, rs) ->
+                Split(
+                    short(rs[0].eventId?.let { e -> Catalog.events.firstOrNull { it.id == e }?.childLine } ?: "", 16),
+                    rs.map { SplitAnswer(Roles.label(roleOf[it.userId]), short(it.said, 14)) },
+                    reactions[eid]?.let { "“$it”" },
+                )
+            }
+        val harmony = if (both.isEmpty()) null else (100.0 * (both.size - splitIds.size) / both.size).roundToInt()
+        val question = questions[from.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR) % questions.size]
+        return CoupleReport(parents, harmony, splits, question)
+    }
+}

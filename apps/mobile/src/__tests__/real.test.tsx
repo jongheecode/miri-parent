@@ -2,9 +2,12 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { beforeEach, describe, expect, jest, test } from '@jest/globals';
 import { router } from 'expo-router';
 
-import { api, ApiError, type ChildView, type TalkResult } from '@/api';
+import { api, ApiError, startRoute, type ChildView, type TalkResult } from '@/api';
 import Birth from '@/app/birth';
 import Chat from '@/app/chat';
+import Couple from '@/app/couple';
+import Report from '@/app/report';
+import { demoReport } from '@/app/demo-report';
 import Survey from '@/app/survey';
 import { toRealChild } from '@/components/home-screen';
 import { surveyItems } from '@/survey';
@@ -19,6 +22,7 @@ jest.mock(
 );
 jest.mock('@/api', () => ({
   ...(jest.requireActual('@/api') as object),
+  startRoute: jest.fn(),
   api: {
     me: jest.fn(),
     survey: jest.fn(),
@@ -28,6 +32,9 @@ jest.mock('@/api', () => ({
     child: jest.fn(),
     answer: jest.fn(),
     talk: jest.fn(),
+    invite: jest.fn(),
+    join: jest.fn(),
+    report: jest.fn(),
   },
 }));
 const mocked = api as unknown as Record<string, jest.Mock<(...a: unknown[]) => Promise<unknown>>>;
@@ -69,16 +76,16 @@ beforeEach(() => {
 });
 
 describe('성향 설문', () => {
-  test('20문항에 답하면 서버에 보내고 가족을 만든 뒤 탄생 화면으로 간다', async () => {
+  test('20문항에 답하면 서버에 보내고 다음 화면(가족이 없으면 커플 연결)으로 간다', async () => {
     mocked.survey.mockResolvedValue({});
-    mocked.createFamily.mockResolvedValue({ familyId: 1 });
+    (startRoute as jest.Mock<typeof startRoute>).mockResolvedValue('/couple');
     await render(<Survey />);
     expect(screen.getByText(surveyItems[0])).toBeTruthy();
     for (let i = 0; i < surveyItems.length; i++) {
       await fireEvent.press(screen.getByText('그런 편이다'));
     }
     expect(mocked.survey).toHaveBeenCalledWith(Array(20).fill(4));
-    expect(router.replace).toHaveBeenCalledWith('/birth');
+    expect(router.replace).toHaveBeenCalledWith('/couple');
   });
 
   test('뒤로 가면 직전 답을 지운다', async () => {
@@ -211,5 +218,100 @@ describe('대화 (실제 아이)', () => {
     mocked.child.mockResolvedValue({ ...child, today: { ...child.today!, answered: true } });
     await render(<Chat />);
     expect(await screen.findByText(/오늘 하린이와 나눈 이야기는 끝났어요/)).toBeTruthy();
+  });
+});
+
+describe('커플 연결', () => {
+  test('부를 이름을 고르고 초대 코드를 만든다. 상대가 들어오면 탄생 화면으로', async () => {
+    mocked.createFamily.mockResolvedValue({ familyId: 1 });
+    mocked.invite.mockResolvedValue({ code: 'AB23CD' });
+    await render(<Couple />);
+    await fireEvent.press(screen.getByText('엄마'));
+    await act(async () => {
+      await fireEvent.press(screen.getByText('초대 코드 만들기'));
+    });
+    expect(mocked.createFamily).toHaveBeenCalledWith('mom');
+    expect(screen.getByText('AB23CD')).toBeTruthy();
+
+    mocked.me.mockResolvedValue({
+      userId: 1,
+      hasTraits: true,
+      familyId: 1,
+      childId: null,
+      partnerRole: null,
+    });
+    await act(async () => {
+      await fireEvent.press(screen.getByText('연결됐는지 확인하기'));
+    });
+    expect(screen.getByText(/아직 연결되지 않았어요/)).toBeTruthy();
+    mocked.me.mockResolvedValue({
+      userId: 1,
+      hasTraits: true,
+      familyId: 1,
+      childId: null,
+      partnerRole: 'dad',
+    });
+    await act(async () => {
+      await fireEvent.press(screen.getByText('연결됐는지 확인하기'));
+    });
+    expect(router.replace).toHaveBeenCalledWith('/birth');
+  });
+
+  test('받은 코드로 함께하기. 없는 코드면 알려 준다', async () => {
+    mocked.join.mockRejectedValueOnce(new ApiError(404, ''));
+    await render(<Couple />);
+    await fireEvent.press(screen.getByText('아빠'));
+    await fireEvent.changeText(screen.getByLabelText('받은 초대 코드'), 'ab23cd');
+    await act(async () => {
+      await fireEvent.press(screen.getByText('함께하기'));
+    });
+    expect(mocked.join).toHaveBeenCalledWith('AB23CD', 'dad');
+    expect(screen.getByText(/코드를 찾지 못했어요/)).toBeTruthy();
+
+    mocked.join.mockResolvedValue({ familyId: 1 });
+    (startRoute as jest.Mock<typeof startRoute>).mockResolvedValue('/home');
+    await act(async () => {
+      await fireEvent.press(screen.getByText('함께하기'));
+    });
+    expect(router.replace).toHaveBeenCalledWith('/home'); // 상대 집에 아이가 이미 있다
+  });
+});
+
+describe('커플 동시 응답', () => {
+  test('먼저 답하면 상대를 기다린다고 알린다', async () => {
+    mocked.answer.mockResolvedValue(talked({ reply: null, changes: [], waitingFor: '아빠' }));
+    await render(<Chat />);
+    await fireEvent.press(await screen.findByText('안아서 토닥이며 달래기'));
+    await act(async () => {
+      await fireEvent.press(screen.getByLabelText('답 보내기'));
+    });
+    expect(screen.getByText(/아빠 답을 기다리고 있어요/)).toBeTruthy();
+  });
+
+  test('상대가 먼저 답했으면 내 차례라고 알린다', async () => {
+    mocked.child.mockResolvedValue({
+      ...child,
+      today: { ...child.today!, partnerAnswered: '엄마' },
+    });
+    await render(<Chat />);
+    expect(await screen.findByText('엄마는 먼저 답했어요. 이제 내 차례예요.')).toBeTruthy();
+  });
+});
+
+describe('주간 결산 (실제 아이)', () => {
+  test('서버 결산을 보여 주고, 혼자 키우면 우리 두 사람 탭이 없다', async () => {
+    mocked.report.mockResolvedValue({ ...demoReport, couple: null, title: '든든한 원칙파' });
+    await render(<Report />);
+    expect(await screen.findByText('든든한 원칙파')).toBeTruthy();
+    expect(screen.getByText('1주차 결산')).toBeTruthy();
+    expect(screen.queryByText('우리 두 사람')).toBeNull();
+  });
+
+  test('커플이면 두 사람의 답과 분담을 보여 준다', async () => {
+    mocked.report.mockResolvedValue(demoReport);
+    await render(<Report />);
+    await fireEvent.press(await screen.findByText('우리 두 사람'));
+    expect(screen.getByText('이번 주 5번 답했어요')).toBeTruthy();
+    expect(screen.getByText('의견이 갈린 일 2번')).toBeTruthy();
   });
 });

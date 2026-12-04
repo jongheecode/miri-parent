@@ -62,6 +62,13 @@ object Rules {
     const val DAILY_STRESS_RECOVERY = 2.0
     const val ABSENCE_DAYS_FOR_GRANDPARENT = 3 // 3일 넘게 답이 없으면 조부모 돌봄: 지표 변화 멈춤
 
+    // 커플 모드: 두 사람이 같은 이벤트에 따로 답한다. 둘 다 답하면 효과의 평균, 한 명만 답하고 12시간이 지나면 그 답으로
+    const val COUPLE_WAIT_HOURS = 12L
+    const val COUPLE_MISMATCH_GAP = 2 // W나 S가 이만큼 벌어지면 '의견이 갈림': 아이가 혼란스러워한다
+    const val COUPLE_MISMATCH_STRESS = 3.0
+    const val COUPLE_MISMATCH_TRUST = -2.0
+    const val COUPLE_MISMATCH_REGULATION = -1.0
+
     // 이벤트
     const val EVENT_REPEAT_COOLDOWN_DAYS = 7
     const val CRISIS_COOLDOWN_DAYS = 7

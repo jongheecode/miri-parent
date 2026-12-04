@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, jest, test } from '@jest/globals';
 import Chat from '@/app/demo-chat';
 import Friend from '@/app/friend';
 import Home from '@/app/demo';
-import Report from '@/app/report';
+import DemoReport from '@/app/demo-report';
 import Teacher from '@/app/teacher';
 
 import { router as mockRouter } from 'expo-router';
@@ -101,7 +101,7 @@ describe('홈 지도 (데모)', () => {
 
 describe('주간 결산', () => {
   test('나 / 우리 두 사람 탭을 오간다', async () => {
-    await render(<Report />);
+    await render(<DemoReport />);
     expect(screen.getByText('다정한 규칙쟁이')).toBeTruthy();
     await fireEvent.press(screen.getByText('우리 두 사람'));
     expect(screen.getByText('부부 호흡')).toBeTruthy();

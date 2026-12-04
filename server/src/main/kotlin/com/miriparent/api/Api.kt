@@ -33,6 +33,13 @@ data class MeView(
     val hasTraits: Boolean,
     val familyId: Long?,
     val childId: Long?,
+    val role: String?, // mom | dad
+    val partnerRole: String?, // 커플로 연결됐으면 상대의 역할
+    val inviteCode: String?, // 아직 혼자이고 초대 코드를 만들었으면
+)
+
+data class CreateFamilyRequest(
+    val role: String = "mom",
 )
 
 data class SurveyRequest(
@@ -65,9 +72,11 @@ data class Change(
 data class TodayEvent(
     val childEventId: Long,
     val eventId: String,
-    val answered: Boolean,
+    val answered: Boolean, // 내가 답했다 (커플이면 상대를 기다리는 중일 수 있다)
     val childLine: String,
     val choices: List<Map<String, String>>,
+    val waitingFor: String? = null, // 내가 먼저 답하고 상대("아빠")를 기다리는 중
+    val partnerAnswered: String? = null, // 상대("엄마")가 먼저 답했다
 )
 
 data class ChildView(
@@ -172,7 +181,37 @@ class Api(
                     .optional()
                     .orElse(null)
             }
-        return MeView(uid, hasTraits, fid, childId)
+
+        data class Member(
+            val userId: Long,
+            val role: String,
+        )
+        val members =
+            fid?.let {
+                jdbc
+                    .sql("select user_id, role from family_member where family_id = ?")
+                    .param(it)
+                    .query { rs, _ -> Member(rs.getLong(1), rs.getString(2)) }
+                    .list()
+            } ?: emptyList()
+        val invite =
+            fid?.let {
+                jdbc
+                    .sql("select invite_code from family where id = ?")
+                    .param(it)
+                    .query(String::class.java)
+                    .optional()
+                    .orElse(null)
+            }
+        return MeView(
+            uid,
+            hasTraits,
+            fid,
+            childId,
+            role = members.firstOrNull { it.userId == uid }?.role,
+            partnerRole = members.firstOrNull { it.userId != uid }?.role,
+            inviteCode = invite,
+        )
     }
 
     /** 설문 답을 받아 축 점수만 저장한다. 문항별 답은 여기서 버린다 */
@@ -200,20 +239,23 @@ class Api(
         return s.mapKeys { it.key.name }
     }
 
-    /** 혼자 시작하기. 커플 연결(초대 코드)은 Phase 6 */
+    /** 가족을 만든다 (혼자 시작하기, 또는 초대 코드를 만들기 전). 커플 연결은 FamilyController */
     @PostMapping("/families")
     fun createFamily(
         @AuthenticationPrincipal jwt: Jwt,
+        @RequestBody(required = false) body: CreateFamilyRequest?,
     ): Map<String, Long> {
+        val role = Roles.check(body?.role ?: "mom")
         familyOf(jwt.userId)?.let { return mapOf("familyId" to it) }
         val fid =
             jdbc
                 .sql(
                     """
                     with f as (insert into family (mode) values ('solo') returning id)
-                    insert into family_member (family_id, user_id, role) select id, ?, 'parent' from f returning family_id
+                    insert into family_member (family_id, user_id, role) select id, ?, ? from f returning family_id
                     """,
                 ).param(jwt.userId)
+                .param(role)
                 .query(Long::class.java)
                 .single()
         return mapOf("familyId" to fid)
@@ -268,6 +310,23 @@ class Api(
                 .optional()
                 .orElse(null)
         val def = ev?.let { e -> Catalog.events.first { it.id == e.second } }
+        // 커플: 한 명만 답한 이벤트(partial)에서 누가 답했는지
+        val firstBy = ev?.takeIf { it.third == "partial" }?.let { children.pending(it.first) }
+        val roleOf = { userId: Long ->
+            jdbc
+                .sql("select role from family_member where user_id = ?")
+                .param(userId)
+                .query(String::class.java)
+                .single()
+        }
+        val partnerRole =
+            jdbc
+                .sql("select role from family_member where family_id = ? and user_id <> ?")
+                .param(c.familyId)
+                .param(jwt.userId)
+                .query(String::class.java)
+                .optional()
+                .orElse(null)
         return ChildView(
             id = c.id,
             name = c.name,
@@ -291,9 +350,11 @@ class Api(
                     TodayEvent(
                         ev.first,
                         ev.second,
-                        ev.third == "answered",
+                        ev.third == "answered" || firstBy?.userId == jwt.userId,
                         def.childLine,
                         def.choices.map { mapOf("id" to it.id, "label" to it.label) },
+                        waitingFor = if (firstBy?.userId == jwt.userId) Roles.label(partnerRole) else null,
+                        partnerAnswered = firstBy?.takeIf { it.userId != jwt.userId }?.let { Roles.label(roleOf(it.userId)) },
                     )
                 } else {
                     null

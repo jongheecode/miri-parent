@@ -4,6 +4,7 @@ import com.miriparent.child.ChildRepository
 import com.miriparent.child.ChildService
 import com.miriparent.engine.AgeClock
 import com.miriparent.engine.Catalog
+import com.miriparent.engine.Couple
 import com.miriparent.engine.EventType
 import com.miriparent.engine.Response
 import com.miriparent.llm.ChildSheet
@@ -30,6 +31,7 @@ data class TalkResult(
     val turnsLeft: Int,
     val notice: String?, // 안전 안내 (위기·학대·성적 입력)
     val sent: Boolean, // false면 아이에게 전해지지 않았다 (상태 변화 없음)
+    val waitingFor: String? = null, // 커플: 내가 먼저 답했고 상대("아빠")를 기다린다. 아직 상태 변화 없음
 )
 
 /**
@@ -45,6 +47,7 @@ class Conversation(
     private val memory: Memory,
     private val jdbc: JdbcClient,
     private val clock: Clock,
+    private val push: Push,
 ) {
     companion object {
         const val DAILY_TURNS = 10 // 기획서: 무료 사용자 하루 자유 대화 10턴
@@ -74,6 +77,20 @@ class Conversation(
             .apply { if (todayOnly) param(today()) }
             .query(Int::class.java)
             .single()
+
+    /** 가족 안에서 나와 상대의 역할 (상대가 없으면 null) */
+    private fun roles(
+        familyId: Long,
+        userId: Long,
+    ): Pair<String, String?> {
+        val rows =
+            jdbc
+                .sql("select user_id, role from family_member where family_id = ?")
+                .param(familyId)
+                .query { rs, _ -> rs.getLong(1) to rs.getString(2) }
+                .list()
+        return rows.first { it.first == userId }.second to rows.firstOrNull { it.first != userId }?.second
+    }
 
     private fun sheet(childId: Long): Pair<ChildSheet, Int> {
         val c = repo.find(childId)!!
@@ -125,6 +142,44 @@ class Conversation(
                 classifier.classify(said, "아이가 \"${event.childLine}\"라고 말한 상황")
             }
         val left = DAILY_TURNS - parentTurnsToday(open.childId)
+        val familyId = repo.find(open.childId)!!.familyId
+        val (myRole, partnerRole) = roles(familyId, userId)
+        val me =
+            com.miriparent.api.Roles
+                .label(myRole)
+        val mine = choice?.toResponse() ?: Response(c.warmth, c.structure, c.tags)
+        val inputText = if (choice == null) said else null
+
+        // 커플: 같은 이벤트가 두 사람에게 따로 간다. 먼저 답한 쪽은 기록만 하고 상대를 기다린다 (위험한 입력은 아래에서 바로 처리)
+        val first = if (partnerRole != null) children.pending(childEventId) else null
+        if (first?.userId == userId) throw ResponseStatusException(HttpStatus.CONFLICT, "이미 답했다")
+        if (partnerRole != null && first == null && c.safety == SafetyLabel.OK) {
+            children.answerFirst(userId, childEventId, mine, choice?.id, inputText)
+            memory.say(open.childId, "child", event.childLine)
+            memory.say(open.childId, "parent", said)
+            val child = repo.find(open.childId)!!
+            push.toFamily(familyId, child.name, "${me}가 먼저 답했어요. 같이 답해 주세요", mapOf("childId" to open.childId), exceptUser = userId)
+            val mood = repo.state(open.childId, today())?.first?.let { moodWords(it) } ?: emptyList()
+            return TalkResult(null, null, emptyList(), mood, left, null, sent = true, waitingFor = Roles.label(partnerRole))
+        }
+
+        val split = first != null && Couple.mismatch(first.response, mine)
+        val firstLabel = first?.let { Roles.label(partnerRole) }
+        val situation =
+            when {
+                first == null -> {
+                    "아이가 \"${event.childLine}\"라고 말했더니 부모가 \"$said\"라고 답했다"
+                }
+
+                split -> {
+                    "아이가 \"${event.childLine}\"라고 말했더니 ${firstLabel}는 \"${first.said}\", ${me}는 \"$said\"라고 서로 다르게 답했다. " +
+                        "아이는 누구 말을 들어야 할지 헷갈린다"
+                }
+
+                else -> {
+                    "아이가 \"${event.childLine}\"라고 말했더니 ${firstLabel}는 \"${first.said}\", ${me}는 \"$said\"라고 답했다"
+                }
+            }
         val result =
             respond(
                 userId,
@@ -132,14 +187,34 @@ class Conversation(
                 c,
                 said,
                 left,
-                situation = "아이가 \"${event.childLine}\"라고 말했더니 부모가 \"$said\"라고 답했다",
-                wants = "부모의 답에 반응하고 싶다",
-                eventLine = event.childLine,
+                situation = situation,
+                wants = if (split) "엄마 아빠 말이 왜 다른지 묻고 싶다" else "부모의 답에 반응하고 싶다",
+                eventLine = if (first == null) event.childLine else null,
+                confused = if (split) "${firstLabel}랑 $me 말이 달라… 누구 말 들어?" else null,
             ) {
-                val response = if (choice != null) choice.toResponse() else it
-                children.answerWith(userId, childEventId, response, choice?.id, if (choice == null) said else null)
+                children.answerWith(
+                    userId,
+                    childEventId,
+                    if (c.safety ==
+                        SafetyLabel.ABUSIVE
+                    ) {
+                        it
+                    } else {
+                        mine
+                    },
+                    choice?.id,
+                    inputText,
+                    first?.response,
+                )
             }
-        if (result.sent && (event.type != EventType.DAILY || kotlin.math.abs(c.warmth) == 2)) {
+        if (split && result.reply != null) {
+            jdbc
+                .sql("update child_event set reaction = ? where id = ?")
+                .param(result.reply)
+                .param(childEventId)
+                .update()
+        }
+        if (result.sent && (event.type != EventType.DAILY || kotlin.math.abs(c.warmth) == 2 || split)) {
             val importance = if (event.type == EventType.DAILY) 2 else 3
             memory.card(open.childId, "${open.date} 아이: \"${event.childLine}\" → 부모: \"$said\"", importance)
         }
@@ -156,6 +231,7 @@ class Conversation(
         situation: String,
         wants: String,
         eventLine: String? = null,
+        confused: String? = null, // 커플 의견이 갈렸을 때 LLM이 없으면 쓸 대사
         apply: (Response) -> com.miriparent.engine.ChildStats,
     ): TalkResult {
         val before = repo.state(childId, today())?.first
@@ -198,7 +274,15 @@ class Conversation(
         eventLine?.let { memory.say(childId, "child", it) }
         memory.say(childId, "parent", said)
         val (sheet, _) = sheet(childId)
-        val line = dialogue.speak(DialogueInput(sheet, moodWords(after), memory.view(childId), situation, wants))
+        val spoken = dialogue.speak(DialogueInput(sheet, moodWords(after), memory.view(childId), situation, wants))
+        val line =
+            if (confused != null && !spoken.fromLlm &&
+                sheet.ageYears > 1
+            ) {
+                spoken.copy(utterance = confused, emotion = "혼란")
+            } else {
+                spoken
+            }
         memory.say(childId, "child", line.utterance)
         return TalkResult(line.utterance, line.emotion, topChanges(before ?: after, after), moodWords(after), turnsLeft, null, sent = true)
     }

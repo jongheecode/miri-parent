@@ -43,7 +43,7 @@ class ChildFlowTest(
                 .param(if (users.size > 1) "couple" else "solo")
                 .query(Long::class.java)
                 .single()
-        users.forEach { jdbc.sql("insert into family_member values (?, ?, 'parent')").params(fid, it).update() }
+        users.forEach { jdbc.sql("insert into family_member values (?, ?, 'mom')").params(fid, it).update() }
         return fid
     }
 

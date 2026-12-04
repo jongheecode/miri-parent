@@ -22,6 +22,13 @@ class Jobs(
     @Scheduled(cron = "0 0 8 * * *", zone = "Asia/Seoul")
     fun morning() = each("아침 이벤트") { morningWithPush(it) }
 
+    /** 커플 중 한 명만 답하고 12시간이 지난 이벤트를 그 답으로 반영한다 */
+    @Scheduled(cron = "0 */10 * * * *", zone = "Asia/Seoul")
+    fun settleWaiting() {
+        val n = children.settleWaiting()
+        if (n > 0) log.info("커플 대기 반영: ${n}건")
+    }
+
     /** 아침 이벤트를 고르고 아이 이름으로 푸시를 보낸다. 문장은 Phase 5에서 LLM이 쓴다 */
     fun morningWithPush(childId: Long) {
         val sent = children.morning(childId) ?: return

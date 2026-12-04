@@ -18,17 +18,19 @@ class Push(
     private val log = LoggerFactory.getLogger(javaClass)
     private val client = builder.baseUrl("https://exp.host").build()
 
-    /** 가족 구성원 모두의 기기로 보낸다 */
+    /** 가족 구성원의 기기로 보낸다 ([exceptUser]는 빼고) */
     fun toFamily(
         familyId: Long,
         title: String,
         body: String,
         data: Map<String, Any>,
+        exceptUser: Long? = null,
     ) {
         val tokens =
             jdbc
-                .sql("select d.token from device d join family_member m on m.user_id = d.user_id where m.family_id = ?")
+                .sql("select d.token from device d join family_member m on m.user_id = d.user_id where m.family_id = ? and m.user_id <> ?")
                 .param(familyId)
+                .param(exceptUser ?: -1L)
                 .query(String::class.java)
                 .list()
         if (tokens.isEmpty()) return

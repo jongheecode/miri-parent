@@ -21,6 +21,7 @@ class PushTest {
                 jdbc
                     .sql(Mockito.anyString())
                     .param(Mockito.any())
+                    .param(Mockito.any())
                     .query(String::class.java)
                     .list(),
             ).thenReturn(tokens)

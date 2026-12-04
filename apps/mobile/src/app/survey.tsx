@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
-import { api } from '@/api';
+import { api, startRoute } from '@/api';
 import { Backdrop, Stage } from '@/components/screen';
 import { Choice, Gauge, IconButton, Panel, Plate } from '@/components/ui';
 import { balconyImage } from '@/data';
@@ -24,8 +24,7 @@ export default function Survey() {
     setError('');
     try {
       await api.survey(next);
-      await api.createFamily();
-      router.replace('/birth');
+      router.replace(await startRoute()); // 가족이 없으면 커플 연결 화면으로
     } catch {
       setAnswers(answers); // 마지막 답만 되돌려 다시 고를 수 있게
       setError('저장하지 못했어요. 다시 골라 주세요.');

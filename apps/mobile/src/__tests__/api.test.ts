@@ -29,14 +29,15 @@ describe('첫 화면 고르기', () => {
     expect(await startRoute()).toBe('/login');
   });
 
-  test('설문 전이면 설문, 아이가 없으면 탄생, 있으면 홈', async () => {
+  test('설문 전이면 설문, 가족이 없으면 커플 연결, 아이가 없으면 탄생, 있으면 홈', async () => {
     const fetchMock = jest.spyOn(globalThis, 'fetch');
     fetchMock.mockImplementationOnce(() => respond(200, { accessToken: 't' }));
     await api.devLogin('me');
     for (const [me, route] of [
-      [{ hasTraits: false, childId: null }, '/survey'],
-      [{ hasTraits: true, childId: null }, '/birth'],
-      [{ hasTraits: true, childId: 3 }, '/home'],
+      [{ hasTraits: false, familyId: null, childId: null }, '/survey'],
+      [{ hasTraits: true, familyId: null, childId: null }, '/couple'],
+      [{ hasTraits: true, familyId: 1, childId: null }, '/birth'],
+      [{ hasTraits: true, familyId: 1, childId: 3 }, '/home'],
     ] as const) {
       fetchMock.mockImplementationOnce(() => respond(200, me));
       expect(await startRoute()).toBe(route);

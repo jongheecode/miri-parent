@@ -101,17 +101,21 @@ export default function Chat() {
   const said = step === 'said';
   const writing = step === 'write';
   const changes = result?.changes ?? [];
-  const line = done
-    ? `오늘 ${called}와 나눈 이야기는 끝났어요. 내일 아침에 또 말을 걸 거예요.`
-    : step === 'choose'
-      ? today!.childLine
-      : said
-        ? picked!.label
-        : step === 'reply'
-          ? result?.sent
-            ? (result.reply ?? '…')
-            : `이 말은 ${called}에게 전하지 않았어요.`
-          : '';
+  // 커플: 내가 먼저 답했으면 상대를 기다린다 (12시간 안에 답이 없으면 내 답으로 진행)
+  const waiting = step === 'reply' ? result?.waitingFor : done ? today?.waitingFor : null;
+  const line = waiting
+    ? `${waiting} 답을 기다리고 있어요. 12시간 안에 답이 없으면 내 답으로 진행해요.`
+    : done
+      ? `오늘 ${called}와 나눈 이야기는 끝났어요. 내일 아침에 또 말을 걸 거예요.`
+      : step === 'choose'
+        ? today!.childLine
+        : said
+          ? picked!.label
+          : step === 'reply'
+            ? result?.sent
+              ? (result.reply ?? '…')
+              : `이 말은 ${called}에게 전하지 않았어요.`
+            : '';
   const now = new Date();
   const time = `${now.getHours() < 12 ? '오전' : '오후'} ${now.getHours() % 12 || 12}:${String(now.getMinutes()).padStart(2, '0')}`;
 
@@ -164,6 +168,20 @@ export default function Chat() {
             >
               어떻게 답할까요?
             </Text>
+            {today?.partnerAnswered && (
+              <Text
+                style={{
+                  marginLeft: 4,
+                  marginTop: -4,
+                  marginBottom: 10,
+                  fontFamily: fonts.body,
+                  fontSize: 14,
+                  color: colors.ink2,
+                }}
+              >
+                {today.partnerAnswered}는 먼저 답했어요. 이제 내 차례예요.
+              </Text>
+            )}
             <View style={{ gap: 8 }}>
               {today!.choices.map((c) => (
                 <Choice
@@ -321,8 +339,8 @@ export default function Chat() {
           <Text
             accessibilityLiveRegion="polite"
             style={{
-              fontFamily: step === 'reply' && result?.sent ? fonts.hand : fonts.body,
-              fontSize: step === 'reply' && result?.sent ? 21 : 17,
+              fontFamily: step === 'reply' && result?.reply ? fonts.hand : fonts.body,
+              fontSize: step === 'reply' && result?.reply ? 21 : 17,
               lineHeight: 17 * 1.6,
               color: colors.ink,
             }}
