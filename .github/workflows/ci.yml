@@ -18,6 +18,8 @@ jobs:
           cache: npm
           cache-dependency-path: apps/mobile/package-lock.json
       - run: npm ci
+      # expo start가 만들어 주는 타입 참조 파일 (gitignore 대상). 없으면 웹 전용 타입(hovered 등)을 모른다
+      - run: echo '/// <reference types="expo/types" />' > expo-env.d.ts
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
