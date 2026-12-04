@@ -42,5 +42,5 @@ object Couple {
         b: Response,
         t: Temperament,
         ageYears: Int,
-    ): ChildStats = stats.plus(deltas(a, b, t, ageYears))
+    ): ChildStats = stats.plusSoft(deltas(a, b, t, ageYears))
 }

@@ -58,8 +58,12 @@ object Rules {
     const val TAG_DISMISS_QUESTION = "질문_무시"
     const val TAG_SMALL_GOAL_PRAISE = "작은목표_칭찬"
 
+    // 응답 효과는 끝(0·100)에 가까울수록 줄어든다: 50을 넘어 올라가거나 50 밑으로 내려가면 남은 거리에 비례
+    const val SOFT_LIMIT_FROM = 50.0
+
     // 하루 갱신
     const val DAILY_STRESS_RECOVERY = 2.0
+    const val DAILY_RETURN = 0.04 // 밤마다 스트레스 외 지표가 시작값 쪽으로 4% 돌아온다: 지표가 '최근 양육'을 따라간다
     const val ABSENCE_DAYS_FOR_GRANDPARENT = 3 // 3일 넘게 답이 없으면 조부모 돌봄: 지표 변화 멈춤
 
     // 커플 모드: 두 사람이 같은 이벤트에 따로 답한다. 둘 다 답하면 효과의 평균, 한 명만 답하고 12시간이 지나면 그 답으로
@@ -71,5 +75,6 @@ object Rules {
 
     // 이벤트
     const val EVENT_REPEAT_COOLDOWN_DAYS = 7
-    const val CRISIS_COOLDOWN_DAYS = 7
+    const val CRISIS_COOLDOWN_DAYS = 7 // 같은 위기 이벤트끼리
+    const val CRISIS_MIN_GAP_DAYS = 3 // 위기 이벤트 사이 (일상이 사라지지 않게)
 }

@@ -81,8 +81,19 @@ class EffectsTest {
         var s = ChildStats.START
         repeat(200) { s = Effects.apply(s, Response(-2, 2), plain, school) }
         Stat.entries.forEach { assertTrue(s[it] in 0.0..100.0) }
-        assertEquals(100.0, s[Stat.STRESS])
-        assertEquals(0.0, s[Stat.ATTACHMENT])
+        assertTrue(s[Stat.STRESS] > 99.0 && s[Stat.ATTACHMENT] < 1.0)
+    }
+
+    @Test
+    fun `끝에 가까울수록 같은 답의 효과가 줄어든다`() {
+        val warm = Response(2, 0)
+        val mid = ChildStats.START
+        val high = ChildStats(mid.values + (Stat.ATTACHMENT to 90.0))
+        val low = ChildStats(mid.values + (Stat.ATTACHMENT to 20.0))
+        assertEquals(53.0, Effects.apply(mid, warm, plain, school)[Stat.ATTACHMENT]) // 50 → 그대로 +3
+        assertEquals(90.0 + 3.0 * 10 / 50, Effects.apply(high, warm, plain, school)[Stat.ATTACHMENT], 1e-9) // 남은 10만큼만
+        assertEquals(23.0, Effects.apply(low, warm, plain, school)[Stat.ATTACHMENT]) // 50 아래에서 오를 땐 그대로
+        assertEquals(20.0 - 3.0 * 20 / 50, Effects.apply(low, Response(-2, 0), plain, school)[Stat.ATTACHMENT], 1e-9)
     }
 
     @Test

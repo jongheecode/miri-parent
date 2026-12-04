@@ -33,6 +33,12 @@ object PlaceRules {
         }
     }
 
+    /** 부모가 허락한 장소를 연다. 나이가 되어 '열릴 수 있는 상태'(AVAILABLE)인 곳만 */
+    fun open(
+        current: Map<String, PlaceStatus>,
+        ids: Set<String>,
+    ): Map<String, PlaceStatus> = current.mapValues { (id, s) -> if (id in ids && s == PlaceStatus.AVAILABLE) PlaceStatus.OPEN else s }
+
     fun update(
         places: List<PlaceDef>,
         ageYears: Int,

@@ -1,0 +1,65 @@
+package com.miriparent.engine
+
+import org.junit.jupiter.api.Test
+import kotlin.test.assertTrue
+
+/**
+ * 28주 밸런스 목표 (Phase 7). 수치를 바꾸면 여기서 먼저 깨진다. 표는 build/balance-report.md
+ * - 어떤 양육이든 지표가 0·100에 붙어 버리지 않는다 (스트레스 0은 '편안함'이라 허용)
+ * - 따뜻함 > 섞음 > 무작위 > 엄함 순으로 애착이 높다
+ * - 엄하면 스트레스가 쌓이고 위기가 열린다. 허용하면 애착은 높지만 정서 조절이 낮다 (바움린드 유형)
+ * - 같은 엄한 양육에도 예민한 아이가 더 힘들다 (기질 적합도)
+ * - 61개 이벤트가 모두 어떤 양육에서든 한 번은 나온다
+ */
+class BalanceTest {
+    private val rows = BalanceReport.run().also { BalanceReport.write(it) }
+
+    private fun row(
+        policy: String,
+        temperament: String = "보통",
+    ) = rows.first { it.policy == policy && it.temperament == temperament }
+
+    @Test
+    fun `지표가 끝에 붙어 버리지 않는다`() {
+        rows.forEach { r ->
+            Stat.entries.filter { it != Stat.STRESS }.forEach { s ->
+                assertTrue(r.pinnedDays.getValue(s) <= 5, "${r.policy}/${r.temperament} $s ${r.pinnedDays[s]}일")
+            }
+        }
+    }
+
+    @Test
+    fun `양육 방식에 따라 애착이 갈린다`() {
+        val att = listOf("따뜻함", "섞음", "무작위", "엄함").map { row(it).final.getValue(Stat.ATTACHMENT) }
+        assertTrue(att.zipWithNext().all { (a, b) -> a > b + 2 }, att.toString())
+        assertTrue(att.first() in 65.0..90.0 && att.last() < 40, att.toString())
+    }
+
+    @Test
+    fun `엄하면 스트레스와 위기, 허용하면 낮은 정서 조절`() {
+        val strict = row("엄함")
+        val warm = row("따뜻함")
+        val loose = row("허용")
+        assertTrue(strict.final.getValue(Stat.STRESS) >= 50 && strict.crises >= 10)
+        assertTrue(warm.final.getValue(Stat.STRESS) <= 20 && warm.crises == 0)
+        assertTrue(loose.final.getValue(Stat.REGULATION) < 45 && loose.final.getValue(Stat.ATTACHMENT) > 60)
+        assertTrue(loose.crises >= 5)
+    }
+
+    @Test
+    fun `예민한 아이에게 엄한 양육은 더 힘들다`() {
+        assertTrue(row("엄함", "예민").final.getValue(Stat.STRESS) > row("엄함").final.getValue(Stat.STRESS) + 3)
+    }
+
+    @Test
+    fun `모든 이벤트가 나온다`() {
+        val seen = rows.flatMap { it.seen }.toSet()
+        assertTrue(
+            Catalog.events.all { it.id in seen },
+            Catalog.events
+                .map { it.id }
+                .filter { it !in seen }
+                .toString(),
+        )
+    }
+}

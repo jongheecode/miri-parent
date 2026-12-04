@@ -34,7 +34,11 @@ object DailyTick {
         if (daysSinceLastResponse > Rules.ABSENCE_DAYS_FOR_GRANDPARENT) {
             return DayState(stats, temperament, grandparentCare = true)
         }
-        val next = stats.plus(mapOf(Stat.STRESS to -Rules.DAILY_STRESS_RECOVERY))
+        val back =
+            Stat.entries
+                .filter { it != Stat.STRESS }
+                .associateWith { Rules.DAILY_RETURN * (ChildStats.START[it] - stats[it]) }
+        val next = stats.plus(back + (Stat.STRESS to -Rules.DAILY_STRESS_RECOVERY))
         var t = temperament
         if (daysSinceBirth > 0 && daysSinceBirth % Rules.TEMPERAMENT_DRIFT_EVERY_DAYS == 0) {
             for ((stat, axis, dir) in drift) {

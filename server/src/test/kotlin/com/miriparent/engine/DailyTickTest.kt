@@ -30,4 +30,12 @@ class DailyTickTest {
         for (day in 1..7 * 30) t = DailyTick.tick(high, t, born, day, 0).temperament
         assertEquals(60, t.activity)
     }
+
+    @Test
+    fun `밤마다 스트레스 외 지표가 시작값 쪽으로 조금 돌아온다`() {
+        val high = ChildStats(ChildStats.START.values + (Stat.ATTACHMENT to 90.0) + (Stat.SOCIAL to 10.0))
+        val next = DailyTick.tick(high, born, born, 1, 0).stats
+        assertEquals(90.0 - Rules.DAILY_RETURN * 40, next[Stat.ATTACHMENT], 1e-9)
+        assertEquals(10.0 + Rules.DAILY_RETURN * 40, next[Stat.SOCIAL], 1e-9)
+    }
 }

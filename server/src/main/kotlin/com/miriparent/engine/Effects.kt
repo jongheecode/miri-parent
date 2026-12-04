@@ -82,5 +82,5 @@ object Effects {
         r: Response,
         t: Temperament,
         ageYears: Int,
-    ): ChildStats = stats.plus(deltas(r, t, ageYears))
+    ): ChildStats = stats.plusSoft(deltas(r, t, ageYears))
 }

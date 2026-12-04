@@ -36,8 +36,10 @@ class CatalogAndSimulatorTest {
         assertTrue(days.all { it.eventId != null })
         assertEquals(1, days.count { it.eventId == "first_word" })
         assertEquals(1, days.count { it.eventId == "kindergarten_first_day" })
-        // 5살이 되면 학원이 '열릴 수 있는 상태'
-        assertEquals(PlaceStatus.AVAILABLE, days.last().places["academy"])
+        // 5살이 되면 학원이 '열릴 수 있는 상태'가 되고, 태권도 조르기에 허락하면 열린다
+        assertTrue(days.last().places["academy"] in setOf(PlaceStatus.AVAILABLE, PlaceStatus.OPEN))
+        assertEquals(PlaceStatus.AVAILABLE, sim.run(born, 1, mvpDays, Policies.STRICTEST).last().places["academy"]) // "아직은 안 돼"
+        assertEquals(PlaceStatus.OPEN, sim.run(born, 1, mvpDays, BalanceReport.OPENER).last().places["academy"])
         days.forEach { d ->
             Stat.entries.forEach { assertTrue(d.stats[it] in 0.0..100.0) }
             Axis.entries.forEach { assertTrue(kotlin.math.abs(d.temperament.get(it) - born.get(it)) <= 10) }

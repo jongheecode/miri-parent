@@ -60,16 +60,16 @@ class ChildFlowTest(
         assertEquals(PlaceStatus.OPEN, repo.places(childId)["home"])
         assertEquals(PlaceStatus.LOCKED, repo.places(childId)["academy"])
 
-        // 아침 이벤트: 0살이라 영아 이벤트, 같은 날 두 번 돌려도 하나만
+        // 아침 이벤트: 태어난 날은 첫 이정표(첫 웃음), 같은 날 두 번 돌려도 하나만
         val sent = assertNotNull(children.morning(childId, today))
-        assertEquals("infant_night_cry", sent.eventId)
+        assertEquals("first_smile", sent.eventId)
         assertEquals(null, children.morning(childId, today))
 
         // 따뜻하게 답하면 애착이 오른다 (영아기 1.5배)
         val before = repo.state(childId, today)!!.first
-        val after = children.answer(dad, sent.childEventId, "hold")
-        assertEquals(before[Stat.ATTACHMENT] + 4.5, after[Stat.ATTACHMENT])
-        assertFailsWith<ResponseStatusException> { children.answer(mom, sent.childEventId, "hold") } // 이미 답함
+        val after = children.answer(dad, sent.childEventId, "smile_back")
+        assertEquals(before[Stat.ATTACHMENT] + (3.0 + 2.0) * 1.5, after[Stat.ATTACHMENT]) // (W 효과 + 이벤트 고유 효과) × 영아기 1.5
+        assertFailsWith<ResponseStatusException> { children.answer(mom, sent.childEventId, "smile_back") } // 이미 답함
 
         // 이틀 뒤 갱신하면 빠진 하루도 채운다: 스트레스 2일치 회복
         val later = today.plusDays(2)

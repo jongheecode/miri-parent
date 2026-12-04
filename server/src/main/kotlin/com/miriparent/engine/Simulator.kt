@@ -28,6 +28,9 @@ object Policies {
     val WARMEST = Policy { e, _, _ -> e.choices.maxBy { it.warmth * 10 - kotlin.math.abs(it.structure - 1) } }
     val STRICTEST = Policy { e, _, _ -> e.choices.maxBy { it.structure * 10 - it.warmth } }
     val NEVER = Policy { _, _, _ -> null }
+
+    /** 허용형: 규칙을 가장 적게 (같으면 더 따뜻한 쪽) */
+    val LOOSEST = Policy { e, _, _ -> e.choices.minBy { it.structure * 10 - it.warmth } }
 }
 
 /**
@@ -65,6 +68,7 @@ class Simulator(
                 choice = policy.answer(event, day, rnd)
                 if (choice != null) {
                     stats = Effects.apply(stats, choice.toResponse(), temperament, age.years)
+                    placeStatus = PlaceRules.open(placeStatus, choice.opens)
                     lastResponseDay = day
                 }
             }

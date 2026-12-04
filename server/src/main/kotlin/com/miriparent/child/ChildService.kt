@@ -176,11 +176,22 @@ class ChildService(
         return OpenEvent(childId, eventId as String, date as LocalDate)
     }
 
+    private fun openPlaces(
+        childId: Long,
+        date: LocalDate,
+        ids: Set<String>,
+    ) {
+        if (ids.isEmpty()) return
+        val before = repo.places(childId)
+        repo.savePlaces(childId, date, before, PlaceRules.open(before, ids))
+    }
+
     /** 커플 모드에서 먼저 온 답 (아직 반영 전) */
     data class Pending(
         val userId: Long,
         val response: Response,
         val said: String,
+        val opens: Set<String> = emptySet(),
     )
 
     /** 한 명만 답한 이벤트(partial)의 그 답. 없으면 null */
@@ -210,6 +221,7 @@ class ChildService(
                     rs.getLong(1),
                     choice?.toResponse() ?: Response(rs.getInt(5), rs.getInt(6), tags),
                     choice?.label ?: rs.getString(4).orEmpty(),
+                    choice?.opens ?: emptySet(),
                 )
             }.optional()
             .orElse(null)
@@ -261,6 +273,7 @@ class ChildService(
                 Effects.apply(stats, first.response, child.temperament.current, age.years),
                 grandparentCare = false,
             )
+            openPlaces(childId, date, first.opens)
             jdbc.sql("update child_event set status = 'answered' where id = ?").param(id).update()
         }
         return ids.size
@@ -278,7 +291,15 @@ class ChildService(
         partner: Response? = null,
     ): ChildStats {
         val open = openEvent(userId, childEventId)
+        val first = if (partner != null) pending(childEventId) else null
         val next = applyResponse(userId, open.childId, open.date, response, childEventId, open.eventId, choiceId, inputText, partner)
+        val mine =
+            Catalog.events
+                .firstOrNull { it.id == open.eventId }
+                ?.choices
+                ?.firstOrNull { it.id == choiceId }
+                ?.opens ?: emptySet()
+        openPlaces(open.childId, open.date, mine + (first?.opens ?: emptySet())) // 커플: 한 사람이라도 허락하면 연다
         jdbc.sql("update child_event set status = 'answered' where id = ?").param(childEventId).update()
         return next
     }
