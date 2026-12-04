@@ -234,4 +234,38 @@ class ConversationFlowTest(
         assertTrue(res["reply"].asString() in (0..3).map { Dialogue.pool(0, it) })
         assertTrue(llm.calls.none { it.model == props.dialogueModel })
     }
+
+    @Test
+    fun `선택 통계는 응답이 100건 이상일 때만 보인다`() {
+        val seed = { child: Long, event: String, n: Int, choice: String ->
+            repeat(n) {
+                jdbc
+                    .sql("insert into interaction (child_id, event_id, choice_id, warmth, structure) values (?, ?, ?, 0, 0)")
+                    .param(child)
+                    .param(event)
+                    .param(choice)
+                    .update()
+            }
+        }
+        // 다른 이벤트로 바꿔 두 경우를 나눈다: 98건 + 내 답 = 99건이면 숨김
+        val (t, id) = child()
+        answer("""{"warmth":1,"structure":0,"tags":[],"safety":"ok"}""")
+        val today = get(t, "/children/$id").body()["today"]
+        val eventId = today["eventId"].asString()
+        val first = today["choices"][0]["id"].asString()
+        val second = today["choices"][1]["id"].asString()
+        jdbc.sql("delete from interaction where event_id = ?").param(eventId).update()
+        seed(id, eventId, 98, second)
+        val hidden = post(t, "/child-events/${today["childEventId"].asLong()}/answer", """{"choiceId":"$first"}""").body()
+        assertTrue(hidden["stats"].isNull)
+
+        val (t2, id2) = child()
+        val today2 = get(t2, "/children/$id2").body()["today"]
+        assertEquals(eventId, today2["eventId"].asString()) // 같은 나이·같은 시드라 같은 이벤트
+        val shown = post(t2, "/child-events/${today2["childEventId"].asLong()}/answer", """{"choiceId":"$first"}""").body()
+        val stats = shown["stats"]
+        assertEquals(today["choices"].size(), stats.size()) // 99 + 1 = 100건
+        assertEquals(2, stats[0]["percent"].asInt()) // first 2건
+        assertEquals(98, stats[1]["percent"].asInt())
+    }
 }

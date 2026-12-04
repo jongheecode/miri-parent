@@ -8,6 +8,7 @@ import {
   ChildAvatar,
   Chip,
   Choice,
+  Gauge,
   Gradient,
   IconButton,
   Panel,
@@ -248,6 +249,39 @@ export default function Chat() {
             </Pop>
           ))}
         </View>
+      )}
+
+      {step === 'reply' && !result?.notice && result?.stats && (
+        // 기획서 '선택 통계': 같은 순간에 다른 부모들은 어떻게 답했는지
+        <Pop delay={400} style={{ position: 'absolute', left: 16, right: 16, top: 270 }}>
+          <Panel style={{ padding: 14, paddingHorizontal: 16, gap: 6 }}>
+            <Text style={{ fontFamily: fonts.title, fontSize: 15, color: colors.ink2 }}>
+              다른 부모들은 이렇게 답했어요
+            </Text>
+            {result.stats.map((st) => (
+              <View key={st.label} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Text
+                  numberOfLines={1}
+                  style={{ flex: 1, fontFamily: fonts.body, fontSize: 13, color: colors.ink }}
+                >
+                  {st.label}
+                </Text>
+                <Gauge value={st.percent} color={colors.mint} height={8} style={{ width: 70 }} />
+                <Text
+                  style={{
+                    width: 36,
+                    textAlign: 'right',
+                    fontFamily: fonts.title,
+                    fontSize: 13,
+                    color: colors.ink2,
+                  }}
+                >
+                  {st.percent}%
+                </Text>
+              </View>
+            ))}
+          </Panel>
+        </Pop>
       )}
 
       {step === 'reply' && result?.notice && (

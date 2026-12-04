@@ -32,6 +32,12 @@ data class TalkResult(
     val notice: String?, // 안전 안내 (위기·학대·성적 입력)
     val sent: Boolean, // false면 아이에게 전해지지 않았다 (상태 변화 없음)
     val waitingFor: String? = null, // 커플: 내가 먼저 답했고 상대("아빠")를 기다린다. 아직 상태 변화 없음
+    val stats: List<ChoiceStat>? = null, // 같은 이벤트에 다른 부모들이 고른 비율 (응답 100건 미만이면 null)
+)
+
+data class ChoiceStat(
+    val label: String,
+    val percent: Int,
 )
 
 /**
@@ -219,7 +225,21 @@ class Conversation(
             val importance = if (event.type == EventType.DAILY) 2 else 3
             memory.card(open.childId, "${open.date} 아이: \"${event.childLine}\" → 부모: \"$said\"", importance)
         }
-        return result
+        return result.copy(stats = choiceStats(event))
+    }
+
+    /** 기획서 커뮤니티 '선택 통계': 같은 이벤트에서 선택지별 비율. 소수 응답으로 특정 집을 짐작하지 못하게 100건 미만은 숨긴다 */
+    private fun choiceStats(event: com.miriparent.engine.EventDef): List<ChoiceStat>? {
+        val counts =
+            jdbc
+                .sql("select choice_id, count(*) from interaction where event_id = ? and choice_id is not null group by choice_id")
+                .param(event.id)
+                .query { rs, _ -> rs.getString(1) to rs.getInt(2) }
+                .list()
+                .toMap()
+        val total = counts.values.sum()
+        if (total < FriendService.STATS_MIN) return null
+        return event.choices.map { ChoiceStat(it.label, Math.round(100.0 * (counts[it.id] ?: 0) / total).toInt()) }
     }
 
     /** 안전 분류에 따라 처리하고, 괜찮으면 엔진 적용(apply) 후 아이 대답을 만든다 */

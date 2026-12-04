@@ -134,6 +134,7 @@ export type TalkResult = {
   notice: string | null;
   sent: boolean;
   waitingFor?: string | null; // 커플: 상대를 기다린다. 아직 지표 변화 없음
+  stats?: { label: string; percent: number }[] | null; // 다른 부모들의 선택 비율 (응답이 적으면 없음)
 };
 
 export type Coord = { warmth: number; rules: number };

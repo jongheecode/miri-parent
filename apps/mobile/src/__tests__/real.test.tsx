@@ -229,6 +229,24 @@ describe('대화 (실제 아이)', () => {
     expect(screen.getByText('음마, 음마')).toBeTruthy();
   });
 
+  test('응답이 충분하면 다른 부모들의 선택 비율을 보여 준다', async () => {
+    mocked.answer.mockResolvedValue(
+      talked({
+        stats: [
+          { label: '안아서 토닥이며 달래기', percent: 64 },
+          { label: '조금 기다렸다가 다시 가 보기', percent: 36 },
+        ],
+      }),
+    );
+    await render(<Chat />);
+    await fireEvent.press(await screen.findByText('안아서 토닥이며 달래기'));
+    await act(async () => {
+      await fireEvent.press(screen.getByLabelText('답 보내기'));
+    });
+    expect(screen.getByText('다른 부모들은 이렇게 답했어요')).toBeTruthy();
+    expect(screen.getByText('64%')).toBeTruthy();
+  });
+
   test('안전 안내가 오면 안내 카드를 보여 주고 아이에게 전하지 않았다고 알린다', async () => {
     mocked.answer.mockResolvedValue(
       talked({ reply: null, changes: [], sent: false, notice: '혼자 견디지 않으셔도 돼요.' }),
