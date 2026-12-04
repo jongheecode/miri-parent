@@ -23,10 +23,10 @@ export default function EndingScreen() {
       .then((me) => {
         if (!me.childId) return router.replace('/');
         // 편지 받는 사람: 우리 집 부모 (혼자 키웠으면 한 사람)
-        const names = [me.role, me.partnerRole]
-          .filter(Boolean)
+        const names = ['mom', 'dad'] // 누가 열어도 같은 순서로 (엄마 먼저)
+          .filter((r) => r === me.role || r === me.partnerRole)
           .map((r) => (r === 'dad' ? '아빠' : '엄마'));
-        if (names.length) setTo(`${[...new Set(names)].join(' ')}에게`);
+        if (names.length) setTo(`${names.join(' ')}에게`);
         return api.ending(me.childId).then(setE);
       })
       .catch(() => setError('엔딩을 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요.'));
@@ -155,6 +155,23 @@ export default function EndingScreen() {
             {called}가
           </Text>
         </View>
+
+        {prev && prev.interview.length > 0 && (
+          // 기획서: 평행세계 엔딩에서 두 아이의 회고를 나란히
+          <View style={{ marginTop: 18, marginHorizontal: 10, gap: 8 }}>
+            <Text style={{ fontFamily: fonts.title, fontSize: 15, color: colors.ink2 }}>
+              처음 키운 {called}의 편지
+            </Text>
+            {prev.interview.map((q) => (
+              <Text
+                key={q.question}
+                style={{ fontFamily: fonts.hand, fontSize: 17, lineHeight: 23, color: colors.ink3 }}
+              >
+                {q.answer}
+              </Text>
+            ))}
+          </View>
+        )}
 
         <Panel style={{ marginTop: 24, padding: 16, gap: 10 }}>
           <Text style={{ fontFamily: fonts.title, fontSize: 18, color: colors.ink }}>

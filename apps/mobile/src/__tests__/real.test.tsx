@@ -626,10 +626,13 @@ describe('18세 엔딩', () => {
         childId: 0,
         profile: ['거리를 두는 어른형', '불안한 모범생형'],
         stats: [{ label: '애착', value: 40 }],
+        interview: [{ question: '가장 기억나는 날은 언제예요?', answer: '잘 기억나지 않아요.' }],
       },
     });
     await render(<EndingScreen />);
     expect(await screen.findByText('두 번 키운 아이')).toBeTruthy();
     expect(screen.getByText('처음 키운 하린이는 거리를 두는 어른형에 가까웠어요.')).toBeTruthy();
+    expect(screen.getByText('처음 키운 하린이의 편지')).toBeTruthy();
+    expect(screen.getByText('잘 기억나지 않아요.')).toBeTruthy();
   });
 });

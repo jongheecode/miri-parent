@@ -12,8 +12,11 @@ import kotlin.test.assertTrue
  * - 61개 이벤트가 모두 어떤 양육에서든 한 번은 나온다
  */
 class BalanceTest {
-    private val rows = BalanceReport.run()
-    private val full = BalanceReport.run(span = BalanceReport.fullDays).also { BalanceReport.write(rows, it) }
+    // 시뮬레이션은 무거워서 테스트 클래스마다 한 번만 돌린다 (JUnit은 메서드마다 새 인스턴스를 만든다)
+    companion object {
+        private val rows by lazy { BalanceReport.run() }
+        private val full by lazy { BalanceReport.run(span = BalanceReport.fullDays).also { BalanceReport.write(rows, it) } }
+    }
 
     private fun row(
         policy: String,

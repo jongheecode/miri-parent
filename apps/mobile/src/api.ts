@@ -149,7 +149,12 @@ export type Ending = {
   answers: number;
   coord: Coord | null;
   milestones: number;
-  previous: { childId: number; profile: string[]; stats: EndingStat[] } | null;
+  previous: {
+    childId: number;
+    profile: string[];
+    stats: EndingStat[];
+    interview: { question: string; answer: string }[];
+  } | null;
   notice: string;
 };
 export type Friend = {

@@ -88,10 +88,38 @@ class EndingTest(
         assertEquals(again, get(t, "/me").body()["childId"].asLong())
         assertEquals(repo.find(first)!!.temperament.born, repo.find(again)!!.temperament.born)
         post(t, "/children/$again/replay").andExpect { status { isConflict() } } // 아직 자라는 중
+        post(t, "/children/$first/replay").andExpect { status { isConflict() } } // 이미 다시 키우는 중 (두 번 눌러도 한 아이)
+        // 엔딩은 아이 하나에 한 장: 같은 아이로 또 넣어도 무시된다
+        val dup =
+            jdbc
+                .sql("insert into report (family_id, period, kind, payload) values (1, ?, 'ending', '{}') on conflict do nothing")
+                .param(first.toString())
+                .update()
+        assertEquals(0, dup)
 
         growUp(t, again)
         val second = get(t, "/children/$again/ending").body()
         assertEquals(first, second["previous"]["childId"].asLong())
+        assertEquals(5, second["previous"]["interview"].size()) // 두 아이의 회고를 나란히
         assertEquals(6, second["previous"]["stats"].size())
+    }
+
+    @Test
+    fun `부모가 쓴 심한 말은 편지에 인용되지 않는다`() {
+        val t =
+            mvc
+                .post("/auth/dev") {
+                    contentType = MediaType.APPLICATION_JSON
+                    content = """{"token":"ending-safe-${System.nanoTime()}"}"""
+                }.body()["accessToken"]
+                .asString()
+        post(t, "/me/survey", """{"answers":${List(20) { 3 }}}""")
+        post(t, "/families", """{"role":"mom"}""")
+        val id = post(t, "/children", """{"name":"서아","seed":3}""").body()["childId"].asLong()
+        val today = get(t, "/children/$id").body()["today"]
+        post(t, "/child-events/${today["childEventId"].asLong()}/answer", """{"text":"한 번만 더 울면 맞을래"}""")
+        growUp(t, id)
+        val letter = get(t, "/children/$id/ending").body()["interview"].toString()
+        kotlin.test.assertFalse(letter.contains("맞을래"))
     }
 }

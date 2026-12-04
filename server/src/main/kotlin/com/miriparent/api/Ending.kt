@@ -9,6 +9,8 @@ import com.miriparent.engine.Stat
 import com.miriparent.llm.Classifier
 import com.miriparent.llm.Llm
 import com.miriparent.llm.LlmProperties
+import com.miriparent.llm.Safety
+import com.miriparent.llm.SafetyLabel
 import org.springframework.http.HttpStatus
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.security.core.annotation.AuthenticationPrincipal
@@ -36,6 +38,7 @@ data class EndingRun(
     val childId: Long,
     val profile: List<String>, // 가까운 두 유형 이름
     val stats: List<EndingStat>,
+    val interview: List<InterviewAnswer> = emptyList(),
 )
 
 data class Ending(
@@ -86,7 +89,6 @@ class EndingController(
                 Stat.LEARNING to "학습 흥미",
                 Stat.HEALTH to "건강",
             )
-        private val CARD = Regex("""^(\d{4}-\d{2}-\d{2}) 아이: "(.*)" → 부모: "(.*)"$""")
     }
 
     private fun myChild(
@@ -112,17 +114,19 @@ class EndingController(
         if (child.status != "ended") throw ResponseStatusException(HttpStatus.CONFLICT, "아직 18살이 되지 않았다")
         stored(id)?.let { return it }
         val e = build(id)
+        // 두 사람이 동시에 열어도 한 장만 남는다 (report_ending 고유 인덱스). 늦은 쪽은 먼저 저장된 엔딩을 본다
         jdbc
-            .sql("insert into report (family_id, period, kind, payload) values (?, ?, 'ending', cast(? as jsonb))")
+            .sql("insert into report (family_id, period, kind, payload) values (?, ?, 'ending', cast(? as jsonb)) on conflict do nothing")
             .param(child.familyId)
             .param(id.toString())
             .param(json.writeValueAsString(e))
             .update()
-        return e
+        return stored(id) ?: e
     }
 
     /** 평행세계 리플레이: 같은 시드로 같은 아이를 처음부터 다시 키운다. 앞의 아이 기록은 엔딩 비교용으로 남는다 */
     @PostMapping("/children/{id}/replay")
+    @org.springframework.transaction.annotation.Transactional
     fun replay(
         @AuthenticationPrincipal jwt: Jwt,
         @PathVariable id: Long,
@@ -130,6 +134,19 @@ class EndingController(
         val child = myChild(jwt.userId, id)
         if (child.status != "ended") throw ResponseStatusException(HttpStatus.CONFLICT, "엔딩을 본 아이만 다시 키울 수 있다")
         ending(jwt, id) // 비교할 엔딩을 먼저 남긴다
+        jdbc
+            .sql("select id from family where id = ? for update")
+            .param(child.familyId)
+            .query(Long::class.java)
+            .single()
+        val already =
+            jdbc
+                .sql("select exists(select 1 from child where family_id = ? and (status = 'growing' or id > ?))")
+                .param(child.familyId)
+                .param(id)
+                .query(Boolean::class.java)
+                .single()
+        if (already) throw ResponseStatusException(HttpStatus.CONFLICT, "이미 다시 키우는 중이다") // 두 사람이 같이 눌러도 한 아이만
         val again = children.create(child.familyId, child.name, child.seed)
         children.morning(again)
         return mapOf("childId" to again)
@@ -144,7 +161,12 @@ class EndingController(
         val line: String,
         val said: String,
         val warmth: Int,
-    )
+        val curated: Boolean, // 정해 둔 선택지 문장 (부모가 직접 쓴 말이 아니다)
+        val milestone: Boolean,
+    ) {
+        /** 편지에 그대로 옮겨도 되는 말: 선택지 문장이거나, 안전 필터를 통과한 부모의 말 */
+        val quotable get() = curated || (Safety.checkParent(said) == SafetyLabel.OK && Safety.childLineOk(said))
+    }
 
     /** 실제로 있었던 일: 아이가 한 말과 부모의 답 (따뜻함 순으로 고르기 위해 W도 같이) */
     private fun records(childId: Long): List<Said> =
@@ -154,7 +176,15 @@ class EndingController(
             .query { rs, _ ->
                 val event = Catalog.events.firstOrNull { it.id == rs.getString(1) }
                 val choice = rs.getString(2)?.let { cid -> event?.choices?.firstOrNull { it.id == cid }?.label }
-                event?.let { Said(it.childLine, choice ?: rs.getString(3).orEmpty(), rs.getInt(4)) }
+                event?.let {
+                    Said(
+                        it.childLine,
+                        choice ?: rs.getString(3).orEmpty(),
+                        rs.getInt(4),
+                        curated = choice != null,
+                        milestone = it.type == com.miriparent.engine.EventType.MILESTONE,
+                    )
+                }
             }.list()
             .filterNotNull()
 
@@ -162,7 +192,7 @@ class EndingController(
         val child = repo.find(childId)!!
         val final = repo.latestState(childId)!!.second
         val profile = Adulthood.profile(final)
-        val recs = records(childId)
+        val recs = records(childId).filter { it.quotable } // 심한 말은 편지에도, LLM 입력에도 넣지 않는다
         val cards =
             jdbc
                 .sql("select content from memory where child_id = ? and kind = 'card' order by importance desc, created_at")
@@ -170,6 +200,14 @@ class EndingController(
                 .query(String::class.java)
                 .list()
                 .filterNotNull()
+                .filter { Safety.checkParent(it) == SafetyLabel.OK }
+        // 6. 커플이면 한 이벤트에 두 줄이 쌓이므로 이벤트 수로 센다
+        val answered =
+            jdbc
+                .sql("select count(distinct coalesce(child_event_id, -id)) from interaction where child_id = ?")
+                .param(childId)
+                .query(Int::class.java)
+                .single()
         val coord =
             jdbc
                 .sql("select avg(warmth), avg(structure), count(*) from interaction where child_id = ?")
@@ -190,7 +228,7 @@ class EndingController(
                 .param(milestoneIds.toTypedArray())
                 .query(Int::class.java)
                 .single()
-        val fallback = fallbackInterview(cards, recs, profile.first().id)
+        val fallback = fallbackInterview(recs, profile.first().id)
         val interview = llmInterview(child.name, profile.map { it.name }, cards, recs, fallback) ?: fallback
         val previous =
             jdbc
@@ -206,6 +244,7 @@ class EndingController(
                         prev,
                         p?.profile?.map { it.getValue("name") } ?: Adulthood.profile(repo.latestState(prev)!!.second).map { it.name },
                         statsOf(prev),
+                        p?.interview ?: emptyList(), // 기획서: 두 아이의 지표와 회고를 나란히
                     )
                 }
         return Ending(
@@ -214,7 +253,7 @@ class EndingController(
             profile.map { mapOf("name" to it.name, "text" to it.text) },
             interview.mapIndexed { i, a -> InterviewAnswer(QUESTIONS[i], a) },
             statsOf(childId),
-            recs.size,
+            answered,
             coord,
             milestones,
             previous,
@@ -224,14 +263,13 @@ class EndingController(
 
     /** LLM 없이도: 실제 기록을 그대로 인용한다 (없는 일은 만들지 않는다) */
     private fun fallbackInterview(
-        cards: List<String>,
         recs: List<Said>,
         type: String,
     ): List<String> {
-        val best = cards.firstNotNullOfOrNull { CARD.matchEntire(it) }
-        val warm = recs.maxByOrNull { it.warmth }
-        val cold = recs.filter { it.warmth < 0 }.minByOrNull { it.warmth }
-        val q1 = best?.let { "내가 \"${it.groupValues[2]}\"라고 했을 때 \"${it.groupValues[3]}\"라고 해 준 날이요." } ?: "특별한 날보다, 그냥 같이 있던 날들이 기억나요."
+        val day = recs.filter { it.milestone && it.warmth > 0 }.maxByOrNull { it.warmth } // 따뜻했던 이정표
+        val warm = recs.filter { it.warmth > 0 && it != day }.maxByOrNull { it.warmth }
+        val cold = recs.filter { it.curated && it.warmth < 0 }.minByOrNull { it.warmth } // 정해 둔 선택지 문장만
+        val q1 = day?.let { "내가 \"${it.line}\" 했을 때 \"${it.said}\"라고 해 준 날이요." } ?: "특별한 날보다, 그냥 같이 있던 날들이 기억나요."
         val q2 = cold?.let { "\"${it.line}\" 했을 때 \"${it.said}\"라는 말은 조금 서운했어요." } ?: "크게 서운했던 일은 떠오르지 않아요."
         val q3 = warm?.let { "\"${it.said}\"라는 말이요. 지금도 기억나요." } ?: "말보다 곁에 있어 준 게 고마웠어요."
         val q4 =
@@ -293,7 +331,8 @@ class EndingController(
         // 문장마다 안전 검사를 하고, 못 넘으면 그 문장만 기록 인용으로 바꾼다
         return (0 until node.size()).map { i ->
             val a = node[i].asString().trim()
-            if (a.isNotEmpty() && classifier.childLineSafe(a.take(120))) a.take(200) else fallback[i]
+            val cut = a.take(120)
+            if (cut.isNotEmpty() && classifier.childLineSafe(cut)) cut else fallback[i]
         }
     }
 }
