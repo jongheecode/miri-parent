@@ -1,5 +1,5 @@
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
 import { api, type ChildView } from '@/api';
@@ -13,6 +13,11 @@ export default function Home() {
   const [child, setChild] = useState<ChildView | null>(null);
   const [error, setError] = useState(false);
   const [friendAlert, setFriendAlert] = useState(false);
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), 60_000); // 홈을 켜 둬도 아이가 일과대로 움직이게
+    return () => clearInterval(t);
+  }, []);
   useRegisterPush();
 
   const load = useCallback(() => {
@@ -53,5 +58,5 @@ export default function Home() {
     );
   }
   const nextDay = __DEV__ ? () => api.devNextDay(child.id).then(load) : undefined;
-  return <HomeScreen real={toRealChild(child, nextDay, friendAlert)} />;
+  return <HomeScreen real={toRealChild(child, nextDay, friendAlert, now)} />;
 }

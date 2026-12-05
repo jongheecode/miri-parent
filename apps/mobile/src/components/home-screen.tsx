@@ -102,11 +102,19 @@ export function koDate(iso?: string | null): string {
 }
 
 /** 저녁 하루 요약 (기획서 일일 루프 4): 오늘 달라진 지표의 방향만 말로 */
+const dayMood: Record<string, string> = {
+  '기분 좋음': '기분 좋은 하루였어요.',
+  '기분 보통': '무난한 하루였어요.',
+  속상함: '조금 속상한 하루였어요.',
+};
+
+/** 저녁 하루 요약 (기획서 일일 루프 4): 오늘 기분과, 달라진 지표의 방향만 말로 */
 function eveningSummary(c: ChildView): string {
+  const mood = dayMood[c.mood[0]] ?? '';
   const diff = c.todayDiff ?? [];
-  if (diff.length === 0) return '오늘은 큰 변화 없이 하루가 지나갔어요.';
+  if (diff.length === 0) return `${mood} 지표는 큰 변화가 없었어요.`.trim();
   const parts = diff.map((d) => `${josa(d.stat, '이', '가')} ${d.up ? '올랐' : '내려갔'}`);
-  return `오늘 하루, ${parts.join('고 ')}어요.`;
+  return `${mood} ${parts.join('고 ')}어요.`.trim();
 }
 
 export function toRealChild(
@@ -117,7 +125,8 @@ export function toRealChild(
 ): RealChild {
   const called = callName(c.name);
   const unanswered = !!c.today && !c.today.answered && c.status !== 'stopped';
-  const missedYesterday = (c.daysAway ?? 0) >= 2 && unanswered; // 기획서 부재 처리: "어제 바빴어?"
+  // 기획서 부재 처리: 하루 놓치면 "어제 바빴어?", 사흘 넘으면 조부모 돌봄
+  const missedYesterday = c.daysAway === 2 && unanswered && !c.grandparentCare;
   const waitingFor = c.today?.waitingFor;
   const day = routine(
     c.ageYears,
@@ -126,12 +135,16 @@ export function toRealChild(
   );
   // 먼저 말을 걸었으면 그 일이 일어난 곳에, 아니면 하루 일과대로
   const eventPlace = (c.place in placeById ? c.place : 'home') as PlaceId;
-  const place: PlaceId = c.grandparentCare ? 'home' : unanswered ? eventPlace : day.place;
+  const resting = !!c.pausedUntil || c.status === 'stopped'; // 휴가 중이거나 성장이 멈춘 아이는 돌아다니지 않는다
+  const place: PlaceId =
+    c.grandparentCare || resting ? 'home' : unanswered ? eventPlace : day.place;
   const where = c.grandparentCare
     ? '할머니 댁'
-    : unanswered
-      ? placeById[eventPlace].short
-      : day.where;
+    : resting
+      ? '집'
+      : unanswered
+        ? placeById[eventPlace].short
+        : day.where;
   const evening = now.getHours() >= 18;
   return {
     name: c.name,

@@ -24,6 +24,9 @@ class SharedTest {
                 }
             }
             assertTrue(Safety.childLineOk(Shared.fill(e.line, "하린이", "도윤이")), e.id)
+            // 사실은 두 집에 같은 문장이라 두 아이가 모두 나오고, 한쪽 집 이야기로 치우치지 않는다
+            assertTrue("{me}" in e.facts && "{friend}" in e.facts, e.id)
+            assertTrue(listOf("{me}네", "{friend}네", "{me}가 쓴", "{friend}가 쓴").none { it in e.facts }, e.id)
             // 한 칸에 정답이 몰리지 않게: 우정은 오르는데 신뢰가 떨어지는 칸이 있다 (기획서)
             assertTrue(e.outcomes.flatten().any { it.friendship > 0 && it.trust <= 0 }, e.id)
         }

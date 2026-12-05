@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { api, ApiError, type ChildView, type TalkResult } from '@/api';
 import { Backdrop, LoadState, Stage, STAGE_H } from '@/components/screen';
@@ -17,6 +17,7 @@ import {
   PrimaryButton,
   SecondaryButton,
 } from '@/components/ui';
+import { toRealChild } from '@/components/home-screen';
 import { interiorImages, placeById, type PlaceId } from '@/data';
 import { callName } from '@/lib/korean';
 import { colors, fonts } from '@/theme';
@@ -35,7 +36,12 @@ export default function Chat() {
   const [busy, setBusy] = useState(false);
   const [focused, setFocused] = useState(false);
   const [logOpen, setLogOpen] = useState(false);
-  const [log, setLog] = useState<{ role: 'child' | 'parent'; text: string }[]>([]);
+  // 오늘 나눈 이야기: null은 불러오는 중, 'error'는 실패
+  const [log, setLog] = useState<{ role: 'child' | 'parent'; text: string }[] | null | 'error'>(
+    null,
+  );
+  const logRequest = useRef(0);
+  const [place, setPlace] = useState<PlaceId>('home'); // 홈과 같은 곳 (먼저 말을 건 곳, 아니면 하루 일과)
   const [turnsLeft, setTurnsLeft] = useState<number | null>(null);
 
   const [attempt, setAttempt] = useState(0);
@@ -47,7 +53,14 @@ export default function Chat() {
   useEffect(() => {
     api
       .me()
-      .then((me) => (me.childId ? api.child(me.childId).then(setChild) : router.replace('/')))
+      .then((me) =>
+        me.childId
+          ? api.child(me.childId).then((c) => {
+              setChild(c);
+              setPlace(toRealChild(c).place); // 들어올 때 한 번: 대화 중에 배경이 바뀌지 않게
+            })
+          : router.replace('/'),
+      )
       .catch(() => setError('불러오지 못했어요.'));
   }, [attempt]);
 
@@ -108,7 +121,6 @@ export default function Chat() {
     );
   }
 
-  const place = (child.place in placeById ? child.place : 'home') as PlaceId;
   const called = callName(child.name);
   const today = child.today;
   const done = !eventOpen && step === 'choose';
@@ -168,10 +180,14 @@ export default function Chat() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="오늘 나눈 이야기 보기"
-          onPress={async () => {
-            setLog([]);
+          onPress={() => {
+            const id = ++logRequest.current;
+            setLog(null);
             setLogOpen(true);
-            setLog(await api.messages(child.id).catch(() => []));
+            api
+              .messages(child.id)
+              .then((m) => id === logRequest.current && setLog(m))
+              .catch(() => id === logRequest.current && setLog('error'));
           }}
           style={{ marginLeft: 'auto' }}
         >
@@ -196,18 +212,31 @@ export default function Chat() {
               >
                 오늘 나눈 이야기
               </Text>
-              <IconButton icon="close" label="닫기" onPress={() => setLogOpen(false)} />
+              <IconButton
+                icon="close"
+                label="닫기"
+                onPress={() => {
+                  logRequest.current++; // 늦게 온 응답은 버린다
+                  setLogOpen(false);
+                }}
+              />
             </View>
             <ScrollView
               style={{ marginTop: 8 }}
               contentContainerStyle={{ gap: 10, paddingBottom: 8 }}
             >
-              {log.length === 0 && (
+              {log === null && <ActivityIndicator color={colors.pink} />}
+              {log === 'error' && (
+                <Text style={{ fontFamily: fonts.body, fontSize: 14, color: colors.ink2 }}>
+                  이야기를 불러오지 못했어요. 닫았다가 다시 열어 주세요.
+                </Text>
+              )}
+              {Array.isArray(log) && log.length === 0 && (
                 <Text style={{ fontFamily: fonts.body, fontSize: 14, color: colors.ink2 }}>
                   아직 오늘 나눈 이야기가 없어요.
                 </Text>
               )}
-              {log.map((m, i) => (
+              {(Array.isArray(log) ? log : []).map((m, i) => (
                 <View
                   key={i}
                   style={{

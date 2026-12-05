@@ -208,6 +208,28 @@ describe('홈 (실제 아이)', () => {
       tue10,
     );
     expect(waiting.text).toContain('아빠 답을 기다리는 중이에요');
+    // 사흘 넘게 놓친 조부모 돌봄은 '어제 바빴어?'가 아니다
+    const care = toRealChild(
+      { ...child, daysAway: 4, grandparentCare: true },
+      undefined,
+      false,
+      tue10,
+    );
+    expect(care.say).not.toBe('어제 바빴어?');
+    // 휴가 중인 8살은 평일 낮이어도 학교에 가지 않고 집에 있다
+    const vacation = toRealChild(
+      {
+        ...child,
+        ageYears: 8,
+        today: { ...child.today!, answered: true },
+        places: { home: 'OPEN', school: 'OPEN' },
+        pausedUntil: '2026-12-10',
+      },
+      undefined,
+      false,
+      tue10,
+    );
+    expect(vacation.place).toBe('home');
   });
 
   test('저녁에는 오늘 달라진 지표의 방향을 말로 보여 준다', () => {
@@ -224,7 +246,7 @@ describe('홈 (실제 아이)', () => {
       false,
       new Date(2026, 11, 8, 19, 0),
     );
-    expect(evening.text).toBe('오늘 하루, 애착이 올랐고 학습 흥미가 내려갔어요.');
+    expect(evening.text).toBe('기분 좋은 하루였어요. 애착이 올랐고 학습 흥미가 내려갔어요.');
   });
 });
 
