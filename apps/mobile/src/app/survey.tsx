@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { api, startRoute, type ParentingItem } from '@/api';
@@ -31,7 +31,10 @@ export default function Survey() {
   const inParenting = answers.length === surveyItems.length && items.length > 0 && !inMind;
   const item = inParenting ? items[Math.min(parenting.length, items.length - 1)] : null;
 
+  const finishing = useRef(false); // 마지막 답을 두 번 눌러도 한 번만 보낸다
   const finish = async (nextMind: number[]) => {
+    if (finishing.current) return;
+    finishing.current = true;
     setBusy(true);
     setError('');
     try {
@@ -40,6 +43,7 @@ export default function Survey() {
     } catch {
       // 마지막 답만 되돌려 다시 고를 수 있게
       setMind(nextMind.slice(0, -1));
+      finishing.current = false;
       setError('저장하지 못했어요. 다시 골라 주세요.');
     } finally {
       setBusy(false);

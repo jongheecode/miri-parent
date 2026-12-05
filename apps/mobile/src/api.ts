@@ -126,6 +126,7 @@ export type Timeline = {
   }[];
   /** 2·6·12살이 되는 날 앞 구간을 졸업한다 */
   graduations: {
+    fromAge: number;
     ageYears: number;
     date: string;
     stats: { label: string; from: number; to: number }[];

@@ -597,6 +597,7 @@ describe('성장 기록', () => {
       memories: [],
       graduations: [
         {
+          fromAge: 0,
           ageYears: 2,
           date: '2026-03-01',
           stats: [{ label: '애착', from: 50, to: 62 }],

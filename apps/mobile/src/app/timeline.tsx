@@ -13,13 +13,11 @@ import { colors, fonts } from '@/theme';
 const tilts = [-1.6, 1.2, -0.8, 1.6];
 
 type Graduation = Timeline['graduations'][number];
-const stageFrom: Record<number, number> = { 2: 0, 6: 2, 12: 6 };
 
 // 구간 졸업 (2·6·12살): 이정표 줄 사이에 끼우는 앨범 한 장. 숫자 대신 막대 두 줄(연한 줄이 구간 첫날)
 function GraduationCard({ g }: { g: Graduation }) {
   return (
     <View
-      accessibilityLabel={`${stageFrom[g.ageYears]}살부터 ${g.ageYears}살까지 졸업`}
       style={{
         marginBottom: 16,
         marginLeft: 4,
@@ -35,7 +33,7 @@ function GraduationCard({ g }: { g: Graduation }) {
     >
       <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
         <Text style={{ fontFamily: fonts.title, fontSize: 22, color: colors.pinkInk }}>
-          {`${stageFrom[g.ageYears]}~${g.ageYears}살 졸업`}
+          {`${g.fromAge}~${g.ageYears}살 졸업`}
         </Text>
         <Text style={{ fontFamily: fonts.title, fontSize: 13, color: colors.ink3 }}>
           {md(g.date).m}월 {md(g.date).d}일
@@ -54,7 +52,7 @@ function GraduationCard({ g }: { g: Graduation }) {
       ))}
       {g.stats.length > 0 && (
         <Text style={{ fontFamily: fonts.body, fontSize: 12, color: colors.ink3 }}>
-          연한 줄은 {stageFrom[g.ageYears]}살 때, 분홍 줄은 {g.ageYears}살이 된 날이에요.
+          연한 줄은 {g.fromAge}살 때, 분홍 줄은 {g.ageYears}살이 된 날이에요.
         </Text>
       )}
       {g.milestones > 0 && (

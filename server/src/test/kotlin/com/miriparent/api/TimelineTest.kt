@@ -109,6 +109,7 @@ class TimelineTest(
         val g = timeline()["graduations"]
         assertEquals(1, g.size())
         assertEquals(2, g[0]["ageYears"].asInt())
+        assertEquals(0, g[0]["fromAge"].asInt())
         assertEquals(child.bornOn.plusDays(day2.toLong()).toString(), g[0]["date"].asString())
         val attachment = g[0]["stats"][0]
         assertEquals("애착", attachment["label"].asString())

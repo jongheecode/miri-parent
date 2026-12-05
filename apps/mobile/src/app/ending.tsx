@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
 import { api, type Efficacy, type Ending } from '@/api';
@@ -283,6 +283,7 @@ export default function EndingScreen() {
 function MindCheck() {
   const [saved, setSaved] = useState<Efficacy | null>(null);
   const [now, setNow] = useState<number[]>([]);
+  const picked = useRef<number[]>([]); // 빠르게 두 번 눌러도 답이 겹치지 않게 (렌더 전 값)
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -295,7 +296,9 @@ function MindCheck() {
   if (!saved) return null;
 
   const pick = async (value: number) => {
-    const next = [...now, value];
+    if (picked.current.length >= mindItems.length) return;
+    const next = [...picked.current, value];
+    picked.current = next;
     setNow(next);
     if (next.length < mindItems.length) return;
     setBusy(true);
@@ -303,7 +306,8 @@ function MindCheck() {
     try {
       setSaved(await api.saveEfficacy(next));
     } catch {
-      setNow(next.slice(0, -1));
+      picked.current = next.slice(0, -1);
+      setNow(picked.current);
       setError('저장하지 못했어요. 다시 골라 주세요.');
     } finally {
       setBusy(false);
@@ -319,7 +323,7 @@ function MindCheck() {
       <Panel style={{ marginTop: 18, padding: 16, gap: 10 }}>
         <Text style={title}>18년을 키워 본 지금</Text>
         <Text style={{ fontFamily: fonts.body, fontSize: 13, lineHeight: 19, color: colors.ink2 }}>
-          {`처음 설문 끝에 답했던 질문이에요. 한 번 더 답하면 처음 답과 나란히 보여 드려요. (${now.length + 1}/${mindItems.length})`}
+          {`처음 설문 끝에 답했던 질문이에요. 한 번 더 답하면 처음 답과 나란히 보여 드려요. (${k + 1}/${mindItems.length})`}
         </Text>
         <Text
           accessibilityLiveRegion="polite"

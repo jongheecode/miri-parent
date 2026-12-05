@@ -39,6 +39,7 @@ data class GraduationStat(
 )
 
 data class Graduation(
+    val fromAge: Int,
     val ageYears: Int, // 2, 6, 12살이 된 날 앞 구간을 졸업한다
     val date: LocalDate,
     val stats: List<GraduationStat>, // 구간 첫날과 졸업 날의 보이는 지표
@@ -157,7 +158,7 @@ class TimelineController(
                 } else {
                     visibleStats.map { (k, label) -> GraduationStat(label, from[k].roundToInt(), to[k].roundToInt()) }
                 }
-            Graduation(age, date, stats, milestones.count { it.ageYears in fromAge until age }, next)
+            Graduation(fromAge, age, date, stats, milestones.count { it.ageYears in fromAge until age }, next)
         }
     }
 }
