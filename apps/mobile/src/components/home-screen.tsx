@@ -112,7 +112,7 @@ const dayMood: Record<string, string> = {
 function eveningSummary(c: ChildView): string {
   const mood = dayMood[c.mood[0]] ?? '';
   const diff = c.todayDiff ?? [];
-  if (diff.length === 0) return `${mood} 지표는 큰 변화가 없었어요.`.trim();
+  if (diff.length === 0) return `${mood} 큰 변화 없이 지나갔어요.`.trim();
   const parts = diff.map((d) => `${josa(d.stat, '이', '가')} ${d.up ? '올랐' : '내려갔'}`);
   return `${mood} ${parts.join('고 ')}어요.`.trim();
 }
