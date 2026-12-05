@@ -737,8 +737,30 @@ export function HomeScreen({ real }: { real?: RealChild }) {
                 </View>
               </View>
             )}
-            <View style={{ marginTop: real ? 0 : 10 }}>
+            <View
+              style={{
+                marginTop: real ? 0 : 10,
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+              }}
+            >
               <TitleRow dot={colors.pink} ring="#FFE0EA" text={cfg.title} />
+              {real?.onNextDay && (
+                // 개발용 하루 넘기기: 본 버튼 줄을 차지하지 않게 작은 글자 버튼으로
+                <Pressable accessibilityRole="button" onPress={real.onNextDay} hitSlop={8}>
+                  <Text
+                    style={{
+                      fontFamily: fonts.title,
+                      fontSize: 12,
+                      color: colors.ink3,
+                      textDecorationLine: 'underline',
+                    }}
+                  >
+                    다음 날로 (개발)
+                  </Text>
+                </Pressable>
+              )}
             </View>
             <Text
               style={{
@@ -757,15 +779,6 @@ export function HomeScreen({ real }: { real?: RealChild }) {
               ))}
             </View>
             <View style={{ marginTop: 'auto', flexDirection: 'row', gap: 8 }}>
-              {real?.onNextDay && (
-                <SecondaryButton
-                  label="다음 날로 (개발)"
-                  height={44}
-                  fontSize={16}
-                  onPress={real.onNextDay}
-                  style={{ flex: 1 }}
-                />
-              )}
               {real && (
                 <SecondaryButton
                   label={real.friendAlert ? '친구네 사건' : '친구네'}

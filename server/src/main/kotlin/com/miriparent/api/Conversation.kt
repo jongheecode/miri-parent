@@ -63,9 +63,10 @@ class Conversation(
 
     private fun today() = LocalDate.now(clock)
 
+    /** 오늘 쓴 자유 대화 턴: 이벤트에 답한 것은 세지 않는다 (기획서: 자유 대화 하루 10턴) */
     private fun parentTurnsToday(childId: Long): Int =
         jdbc
-            .sql("select count(*) from chat_message where child_id = ? and role = 'parent' and created_at >= ?::date")
+            .sql("select count(*) from interaction where child_id = ? and child_event_id is null and created_at >= ?::date")
             .param(childId)
             .param(today())
             .query(Int::class.java)

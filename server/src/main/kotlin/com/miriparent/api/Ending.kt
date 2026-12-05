@@ -178,7 +178,7 @@ class EndingController(
                 val choice = rs.getString(2)?.let { cid -> event?.choices?.firstOrNull { it.id == cid }?.label }
                 event?.let {
                     Said(
-                        it.childLine,
+                        it.childLine.replace(Regex("""\s*\([^)]*\)"""), "").ifBlank { it.childLine }, // 편지에 옮길 땐 '(웃는다)' 같은 지문을 뺀다
                         choice ?: rs.getString(3).orEmpty(),
                         rs.getInt(4),
                         curated = choice != null,

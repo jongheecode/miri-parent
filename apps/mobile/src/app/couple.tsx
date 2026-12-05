@@ -93,7 +93,16 @@ export default function Couple() {
       </Backdrop>
       <View style={{ position: 'absolute', left: 0, right: 0, top: 96, alignItems: 'center' }}>
         <OutlineTitle size={40}>함께 키울까요?</OutlineTitle>
-        <Text style={{ marginTop: 10, fontFamily: fonts.title, fontSize: 16, color: colors.ink }}>
+        <Text
+          style={{
+            marginTop: 10,
+            fontFamily: fonts.title,
+            fontSize: 16,
+            color: colors.ink,
+            textShadowColor: 'rgba(255,255,255,0.95)', // 사진 위에서도 읽히게
+            textShadowRadius: 8,
+          }}
+        >
           두 사람이 각자 답하면 아이가 두 사람을 닮아요
         </Text>
       </View>

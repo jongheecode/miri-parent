@@ -10,6 +10,7 @@ import {
   Choice,
   Gauge,
   IconButton,
+  OutlineTitle,
   Panel,
   Plate,
   PrimaryButton,
@@ -219,7 +220,12 @@ export default function Friends() {
         </View>
 
         {!friend ? (
-          <Invite onJoined={setFriends} />
+          <>
+            <OutlineTitle size={40} style={{ marginTop: 4, alignSelf: 'center' }}>
+              친구네
+            </OutlineTitle>
+            <Invite onJoined={setFriends} />
+          </>
         ) : (
           <>
             <View
@@ -341,13 +347,17 @@ export default function Friends() {
                       style={{
                         fontFamily: fonts.title,
                         fontSize: 15,
-                        color: event.result.friendship >= 0 ? colors.up : colors.down,
+                        color:
+                          event.result.friendship > 0
+                            ? colors.up
+                            : event.result.friendship < 0
+                              ? colors.down
+                              : colors.ink3,
                       }}
                     >
-                      우정{' '}
-                      {event.result.friendship > 0
-                        ? `+${event.result.friendship}`
-                        : event.result.friendship}
+                      {event.result.friendship === 0
+                        ? '우정 그대로'
+                        : `우정 ${event.result.friendship > 0 ? '+' : ''}${event.result.friendship}`}
                     </Text>
                     {event.result.chat.map((line, i) => (
                       <Text

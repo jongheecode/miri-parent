@@ -105,8 +105,9 @@ describe('주간 결산', () => {
     expect(screen.getByText('다정한 규칙쟁이')).toBeTruthy();
     await fireEvent.press(screen.getByText('우리 두 사람'));
     expect(screen.getByText('부부 호흡')).toBeTruthy();
-    await fireEvent.press(screen.getByText('미션 받기'));
-    expect(screen.getByText('미션을 받았어요')).toBeTruthy();
+    expect(
+      screen.getByText('아이가 친구와 다퉜을 때, 우리 집은 무엇부터 물어볼까요?'),
+    ).toBeTruthy();
   });
 });
 

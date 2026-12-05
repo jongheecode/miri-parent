@@ -27,7 +27,12 @@ class DevController(
     private val jdbc: org.springframework.jdbc.core.simple.JdbcClient,
     private val children: ChildService,
     private val jobs: Jobs,
+    private val friends: com.miriparent.api.FriendService,
 ) {
+    /** 새벽 작업을 기다리지 않고 친구 가족들의 공동 사건을 바로 배정한다. 개발 전용 */
+    @PostMapping("/dev/shared/schedule")
+    fun scheduleShared(): Map<String, Int> = mapOf("opened" to friends.schedule())
+
     /**
      * 하루 루프를 기다리지 않고 돌려 보기: 이 아이의 모든 날짜를 하루 앞당긴 뒤(= 하루가 지난 것과 같다)
      * 새벽 갱신과 아침 이벤트를 바로 돌린다. 개발 전용.

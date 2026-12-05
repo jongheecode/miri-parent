@@ -33,6 +33,7 @@ export default function Chat() {
   const [result, setResult] = useState<TalkResult | null>(null);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
+  const [focused, setFocused] = useState(false);
   const [turnsLeft, setTurnsLeft] = useState<number | null>(null);
 
   useEffect(() => {
@@ -324,12 +325,15 @@ export default function Chat() {
           paddingBottom: 16,
         }}
       >
-        <Plate
-          label={said || writing ? '나' : child.name}
-          tone={said || writing ? 'mom' : 'pink'}
-          style={{ left: 116, paddingHorizontal: 16 }}
-          textStyle={{ fontSize: 17 }}
-        />
+        {/* 안내 문장(기다리는 중, 오늘은 끝, 전하지 않음)은 아이가 한 말이 아니라 이름표를 달지 않는다 */}
+        {!(waiting || done || (step === 'reply' && result && !result.sent)) && (
+          <Plate
+            label={said || writing ? '나' : child.name}
+            tone={said || writing ? 'mom' : 'pink'}
+            style={{ left: 116, paddingHorizontal: 16 }}
+            textStyle={{ fontSize: 17 }}
+          />
+        )}
         {!done && step === 'choose' && (
           <Text
             style={{
@@ -368,6 +372,8 @@ export default function Chat() {
             maxLength={300}
             multiline
             autoFocus
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
             style={{
               height: 84,
               fontFamily: fonts.body,
@@ -375,7 +381,15 @@ export default function Chat() {
               lineHeight: 17 * 1.5,
               color: colors.ink,
               textAlignVertical: 'top',
-              outlineWidth: 0,
+              // 웹: 브라우저 기본 검은 포커스 테두리 대신 분홍 테두리 (포커스는 계속 보이게)
+              outlineStyle: 'solid',
+              outlineWidth: focused ? 2 : 0,
+              outlineColor: colors.pink,
+              borderWidth: 2,
+              borderColor: focused ? colors.pink : '#F6DCE6',
+              borderRadius: 14,
+              paddingHorizontal: 10,
+              paddingVertical: 6,
             }}
           />
         ) : (

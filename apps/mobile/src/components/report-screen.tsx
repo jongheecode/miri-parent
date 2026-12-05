@@ -4,7 +4,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import Svg, { Line } from 'react-native-svg';
 
 import { Backdrop, Stage } from '@/components/screen';
-import { Gauge, IconButton, OutlineTitle, Panel, Plate, Pop, PrimaryButton } from '@/components/ui';
+import { Gauge, IconButton, OutlineTitle, Panel, Plate, Pop } from '@/components/ui';
 import { interiorImages } from '@/data';
 import { colors, fonts } from '@/theme';
 
@@ -253,8 +253,11 @@ function StyleMap({ data, couple }: { data: WeeklyReport; couple: boolean }) {
                   <Text
                     style={{
                       position: 'absolute',
-                      left: at(data.startCoord).x - 22,
-                      top: at(data.startCoord).y + 10,
+                      ...(now &&
+                      Math.abs(now.x - at(data.startCoord).x) < 60 &&
+                      Math.abs(now.y - at(data.startCoord).y) < 40
+                        ? { left: at(data.startCoord).x - 66, top: at(data.startCoord).y - 8 } // 이번 주 이름표와 겹치지 않게 왼쪽에
+                        : { left: at(data.startCoord).x - 22, top: at(data.startCoord).y + 10 }),
                       fontFamily: fonts.title,
                       fontSize: 12,
                       color: colors.mintInk,
@@ -547,7 +550,6 @@ function CoupleView({
   data: WeeklyReport;
   onTalked?: (talked: boolean) => void;
 }) {
-  const [mission, setMission] = useState(false);
   const couple = data.couple!;
   const harmony = couple.harmony;
   return (
@@ -580,14 +582,19 @@ function CoupleView({
                 <Text style={{ fontFamily: fonts.title, fontSize: 16, color: colors.ink }}>
                   {p.style}
                 </Text>
-                <Text style={[body, { marginTop: 8, fontSize: 12, color: colors.ink2 }]}>
-                  따뜻함 {p.warmth}
-                </Text>
-                <Gauge value={p.warmth} color={p.bar} height={9} style={{ marginTop: 3 }} />
-                <Text style={[body, { marginTop: 6, fontSize: 12, color: colors.ink2 }]}>
-                  규칙 {p.rules}
-                </Text>
-                <Gauge value={p.rules} color={p.bar} height={9} style={{ marginTop: 3 }} />
+                {parent.coord && (
+                  // 이번 주 답이 없으면 0점처럼 보이지 않게 막대를 그리지 않는다
+                  <>
+                    <Text style={[body, { marginTop: 8, fontSize: 12, color: colors.ink2 }]}>
+                      따뜻함 {p.warmth}
+                    </Text>
+                    <Gauge value={p.warmth} color={p.bar} height={9} style={{ marginTop: 3 }} />
+                    <Text style={[body, { marginTop: 6, fontSize: 12, color: colors.ink2 }]}>
+                      규칙 {p.rules}
+                    </Text>
+                    <Gauge value={p.rules} color={p.bar} height={9} style={{ marginTop: 3 }} />
+                  </>
+                )}
                 <Text style={[body, { marginTop: 8, fontSize: 12, color: colors.ink2 }]}>
                   이번 주 {parent.answers}번 답했어요
                 </Text>
@@ -617,7 +624,9 @@ function CoupleView({
         </View>
         <Gauge value={harmony ?? 0} color={colors.mint} height={14} style={{ marginTop: 6 }} />
         <Text style={{ marginTop: 16, fontFamily: fonts.title, fontSize: 16, color: colors.ink }}>
-          의견이 갈린 일 {couple.splits.length}번
+          {couple.splits.length > 0
+            ? `의견이 갈린 일 ${couple.splits.length}번`
+            : '아직 의견이 갈린 일이 없어요'}
         </Text>
         {couple.splits.map((sp, i) => (
           <View
@@ -682,17 +691,6 @@ function CoupleView({
         <Text style={[body, { marginTop: 6, fontSize: 13, color: colors.ink2 }]}>
           두 사람이 같이 이야기해 보세요
         </Text>
-        <PrimaryButton
-          label={mission ? '미션을 받았어요' : '미션 받기'}
-          height={50}
-          fontSize={18}
-          onPress={() => setMission(!mission)}
-          style={[
-            { marginTop: 14 },
-            mission && { backgroundColor: '#FFFFFF', boxShadow: '0 5px 0 #EBD7E1' },
-          ]}
-          textColor={mission ? colors.pinkInk : undefined}
-        />
         {onTalked && (
           // 기획서 핵심 효과 지표: 커플 리포트 후 "실제로 대화했다" 응답
           <View style={{ marginTop: 16 }}>

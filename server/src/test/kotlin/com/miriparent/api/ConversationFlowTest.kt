@@ -195,12 +195,18 @@ class ConversationFlowTest(
     }
 
     @Test
-    fun `자유 대화는 하루 10턴`() {
+    fun `자유 대화는 하루 10턴 (이벤트에 답한 것은 세지 않는다)`() {
         val (t, id) = child()
         answer("""{"warmth":1,"structure":0,"tags":[],"safety":"ok"}""")
+        val event = get(t, "/children/$id").body()["today"]
+        val left =
+            post(t, "/child-events/${event["childEventId"].asLong()}/answer", """{"choiceId":"${event["choices"][0]["id"].asString()}"}""")
+                .body()["turnsLeft"]
+                .asInt()
+        assertEquals(10, left)
         repeat(10) { post(t, "/children/$id/talk", """{"text":"안녕 $it"}""").andExpect { status { isOk() } } }
         post(t, "/children/$id/talk", """{"text":"하나 더"}""").andExpect { status { isTooManyRequests() } }
-        assertEquals(20, get(t, "/children/$id/messages").body().size()) // 부모 10 + 아이 10
+        assertEquals(23, get(t, "/children/$id/messages").body().size()) // 이벤트 3줄(아이·부모·아이 대답) + 자유 대화 20줄
     }
 
     @Test
