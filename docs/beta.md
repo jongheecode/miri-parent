@@ -67,6 +67,7 @@ curl -s https://<서버>/admin/metrics -H "X-Admin-Token: $ADMIN_TOKEN"
 
 ## 베타 전에 남은 일
 
-- 소셜 로그인 화면, 설정 화면(알림 시간, 휴가 모드, 데이터 삭제, 커플 해제)은 아직 없습니다. 베타 범위에 넣을지 정해야 합니다.
+- 카카오·구글 로그인은 코드가 들어가 있고 키만 넣으면 됩니다(`docs/social-login.md`). 실기기 확인이 남았습니다.
+- 사전·사후 마음 점검은 `/admin/metrics`의 `efficacyPairs`, `efficacyPreAvg`, `efficacyPostAvg`로 봅니다. 오른 것을 효과로 단정하지 않습니다(기획서의 잘못된 자신감 사례).
 - 팁 카드와 이벤트 문구는 아동학·발달심리 전공자의 감수가 필요합니다(기획서).
 - 서버 배포 자체(AWS 계정, ECS·RDS 구성, 도메인)는 계정 소유자가 진행합니다.
