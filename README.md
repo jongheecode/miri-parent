@@ -173,5 +173,6 @@ npm run typecheck && npm run lint && npm test
 | `docs/build-plan.md` | 단계별 작업 계획 |
 | `docs/balance-report.md` | 28주 배속 밸런스 점검 결과 (부모 유형 × 기질) |
 | `docs/beta.md` | 클로즈드 베타 체크리스트와 통과 기준 지표 |
+| `docs/social-login.md` | 카카오·구글 로그인 콘솔 설정과 키 넣을 곳 |
 | `design/reference/` | 확정 화면 디자인 원본 6개 (읽는 법은 `design/README.md`) |
 | `CLAUDE.md` | Claude Code가 작업할 때 따르는 프로젝트 안내 |

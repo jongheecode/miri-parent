@@ -127,10 +127,42 @@ data class LoginResult(
 /** 로그인한 사용자 id (JWT subject) */
 val Jwt.userId: Long get() = requireNotNull(subject).toLong()
 
+data class KakaoCodeRequest(
+    val code: String,
+    val redirectUri: String,
+    val codeVerifier: String? = null,
+)
+
 @RestController
 class AuthController(
     private val auth: AuthService,
+    private val kakao: KakaoCodeExchanger,
 ) {
+    /**
+     * 카카오 로그인 창이 돌아오는 주소 (카카오는 http/https 주소만 등록할 수 있다).
+     * 받은 code·state를 그대로 앱 스킴(miriparent://kakao)으로 넘긴다. 돌아갈 곳은 고정이라 다른 곳으로 보낼 수 없다
+     */
+    @org.springframework.web.bind.annotation.GetMapping("/auth/kakao/callback")
+    fun kakaoCallback(
+        @org.springframework.web.bind.annotation.RequestParam params: Map<String, String>,
+    ): org.springframework.http.ResponseEntity<Void> {
+        val query =
+            params
+                .filterKeys { it in setOf("code", "state", "error", "error_description") }
+                .map { (k, v) -> "$k=" + java.net.URLEncoder.encode(v, Charsets.UTF_8) }
+                .joinToString("&")
+        return org.springframework.http.ResponseEntity
+            .status(HttpStatus.FOUND)
+            .location(java.net.URI.create("miriparent://kakao?$query"))
+            .build()
+    }
+
+    /** 카카오: 앱이 받아 온 인가 코드를 서버가 토큰으로 바꾸고, 그 토큰을 KakaoVerifier로 확인해 로그인한다 */
+    @PostMapping("/auth/kakao/code")
+    fun kakaoCode(
+        @RequestBody body: KakaoCodeRequest,
+    ) = auth.login("kakao", kakao.exchange(body.code, body.redirectUri, body.codeVerifier))
+
     @PostMapping("/auth/{provider}")
     fun login(
         @PathVariable provider: String,

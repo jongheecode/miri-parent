@@ -1,18 +1,37 @@
 import { router } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
-import { Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { api, startRoute } from '@/api';
+import { googleAvailable, googleIdToken } from '@/lib/google-login';
+import { kakaoCode } from '@/lib/kakao-login';
 import { Backdrop, Stage } from '@/components/screen';
 import { Gradient, OutlineTitle, Panel, PrimaryButton } from '@/components/ui';
 import { balconyImage } from '@/data';
 import { colors, fonts } from '@/theme';
 
-// 온보딩·로그인. 카카오·구글 로그인 버튼은 앱 키를 받으면 붙인다 (서버 검증은 준비됨)
+// 로그인 (기획서 화면 1). 카카오·구글 버튼은 키(.env의 EXPO_PUBLIC_…)가 있을 때만 보인다.
+// 카카오: 로그인 창에서 인가 코드만 받아 서버에 넘긴다 (토큰 교환·확인은 서버). 구글: ID 토큰을 서버가 확인한다
+WebBrowser.maybeCompleteAuthSession(); // 웹에서 로그인 팝업이 닫히게
+
 export default function Login() {
+  const kakaoKey = process.env.EXPO_PUBLIC_KAKAO_REST_KEY ?? ''; // 빌드할 때 값이 들어간다
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+
+  const finish = async (signIn: () => Promise<boolean>) => {
+    setBusy(true);
+    setError('');
+    try {
+      if (await signIn()) router.replace(await startRoute());
+    } catch {
+      setError('로그인하지 못했어요. 잠시 뒤에 다시 눌러 주세요.');
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const devLogin = async () => {
     setBusy(true);
@@ -49,6 +68,61 @@ export default function Login() {
           아이의 성향은 실제 유전 예측이 아니에요. 두 분이 답한 성향 설문을 섞어 만든 게임 속
           모습이고, 아이의 말은 AI가 만들어요.
         </Text>
+        {kakaoKey !== '' && (
+          // 카카오 로그인 버튼 색 (카카오 디자인 가이드: #FEE500 바탕, 85% 검정 글자)
+          <Pressable
+            accessibilityRole="button"
+            disabled={busy}
+            onPress={() =>
+              finish(async () => {
+                const res = await kakaoCode(kakaoKey);
+                if (!res) return false; // 창을 닫았다
+                await api.kakaoLogin(res.code, res.redirectUri);
+                return true;
+              })
+            }
+            style={({ pressed }) => ({
+              height: 48,
+              borderRadius: 12,
+              backgroundColor: '#FEE500',
+              alignItems: 'center',
+              justifyContent: 'center',
+              opacity: busy ? 0.6 : pressed ? 0.85 : 1,
+            })}
+          >
+            <Text style={{ fontFamily: fonts.title, fontSize: 17, color: 'rgba(0,0,0,0.85)' }}>
+              카카오로 시작하기
+            </Text>
+          </Pressable>
+        )}
+        {googleAvailable && (
+          <Pressable
+            accessibilityRole="button"
+            disabled={busy}
+            onPress={() =>
+              finish(async () => {
+                const token = await googleIdToken();
+                if (!token) return false; // 취소
+                await api.googleLogin(token);
+                return true;
+              })
+            }
+            style={({ pressed }) => ({
+              height: 48,
+              borderRadius: 12,
+              backgroundColor: '#FFFFFF',
+              borderWidth: 1,
+              borderColor: '#DADCE0',
+              alignItems: 'center',
+              justifyContent: 'center',
+              opacity: busy ? 0.6 : pressed ? 0.85 : 1,
+            })}
+          >
+            <Text style={{ fontFamily: fonts.title, fontSize: 17, color: '#1F1F1F' }}>
+              Google로 시작하기
+            </Text>
+          </Pressable>
+        )}
         {__DEV__ && (
           <>
             <Text style={{ fontFamily: fonts.title, fontSize: 15, color: colors.pinkInk }}>

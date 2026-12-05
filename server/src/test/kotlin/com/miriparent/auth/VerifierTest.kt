@@ -56,4 +56,35 @@ class VerifierTest {
     fun `개발용 로그인은 꺼져 있으면 실패`() {
         assertFailsWith<InvalidLoginException> { DevVerifier(AuthProperties()).verify("x") }
     }
+
+    @Test
+    fun `카카오 인가 코드 교환 - 서버가 REST 키와 시크릿으로 토큰을 받는다`() {
+        val builder = RestClient.builder()
+        val server = MockRestServiceServer.bindTo(builder).build()
+        val withSecret = AuthProperties(kakaoRestKey = "rest-key", kakaoClientSecret = "secret")
+        val exchanger = KakaoCodeExchanger(withSecret, builder)
+        server
+            .expect(requestTo("https://kauth.kakao.com/oauth/token"))
+            .andExpect(
+                org.springframework.test.web.client.match.MockRestRequestMatchers
+                    .method(org.springframework.http.HttpMethod.POST),
+            ).andExpect(
+                org.springframework.test.web.client.match.MockRestRequestMatchers.content().formDataContains(
+                    mapOf(
+                        "grant_type" to "authorization_code",
+                        "client_id" to "rest-key",
+                        "client_secret" to "secret",
+                        "code" to "abc",
+                        "redirect_uri" to "miriparent://kakao",
+                    ),
+                ),
+            ).andRespond(withSuccess("""{"access_token":"kakao-token","token_type":"bearer"}""", MediaType.APPLICATION_JSON))
+        server
+            .expect(requestTo("https://kauth.kakao.com/oauth/token"))
+            .andRespond(withStatus(org.springframework.http.HttpStatus.BAD_REQUEST))
+
+        assertEquals("kakao-token", exchanger.exchange("abc", "miriparent://kakao", null))
+        assertFailsWith<InvalidLoginException> { exchanger.exchange("used", "miriparent://kakao", null) }
+        assertFailsWith<InvalidLoginException> { KakaoCodeExchanger(AuthProperties()).exchange("abc", "x", null) } // 키가 없으면
+    }
 }

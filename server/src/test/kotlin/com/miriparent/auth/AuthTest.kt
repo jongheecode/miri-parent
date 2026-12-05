@@ -45,4 +45,15 @@ class AuthTest(
         login("kakao", "x").andExpect { status { isUnauthorized() } }
         login("google", "x").andExpect { status { isUnauthorized() } }
     }
+
+    @Test
+    fun `카카오 돌아오는 주소는 code와 state만 앱 스킴으로 넘긴다`() {
+        val res =
+            mvc
+                .get("/auth/kakao/callback?code=abc123&state=xyz&evil=https://bad.example")
+                .andExpect { status { isFound() } }
+                .andReturn()
+                .response
+        kotlin.test.assertEquals("miriparent://kakao?code=abc123&state=xyz", res.getHeader("Location"))
+    }
 }

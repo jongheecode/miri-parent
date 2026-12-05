@@ -35,7 +35,7 @@ curl -s https://<서버>/admin/metrics -H "X-Admin-Token: $ADMIN_TOKEN"
 **앱**
 - [ ] EAS 프로젝트 연결(`npx eas-cli@latest init`) 뒤, `app.json`의 `extra.eas.projectId`가 생겼는지 확인합니다. 푸시 토큰에 필요합니다.
 - [ ] 서버 주소: 빌드할 때 `EXPO_PUBLIC_API_URL`을 베타 서버로 넣습니다(EAS 환경 변수 또는 `eas.json` 프로필의 `env`).
-- [ ] 소셜 로그인 버튼 연결. 지금 앱에는 개발용 로그인만 있습니다(서버의 카카오·구글 검증은 준비돼 있습니다).
+- [ ] 소셜 로그인 키 넣기: 코드는 들어가 있습니다. 카카오·구글 콘솔 설정과 키 넣을 곳은 `docs/social-login.md`에 있습니다.
 - [ ] 내부 배포 빌드 (`apps/mobile/eas.json`의 `preview` 프로필)
   - 안드로이드: `npx eas-cli@latest build --platform android --profile preview` → APK 링크를 테스터에게 보냅니다.
   - iOS: 테스터 기기를 `npx eas-cli@latest device:create`로 등록한 다음 빌드합니다. 애드혹 배포라 기기를 추가할 때마다 다시 빌드해야 하고, 한 해 100대까지입니다.

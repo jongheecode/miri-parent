@@ -26,6 +26,8 @@ data class AuthProperties(
     val jwtSecret: String = "",
     val tokenDays: Long = 30,
     val kakaoAppId: Long? = null,
+    val kakaoRestKey: String = "", // 카카오 REST API 키 (인가 코드 → 토큰 교환의 client_id)
+    val kakaoClientSecret: String = "", // 카카오 '클라이언트 시크릿'을 켰을 때만. 앱에는 두지 않는다
     val googleClientIds: List<String> = emptyList(),
     val devLogin: Boolean = false,
     val corsOrigins: List<String> = listOf("http://localhost:8081"),
@@ -58,6 +60,49 @@ class KakaoVerifier(
             }.getOrNull() ?: throw InvalidLoginException("카카오 토큰 확인 실패")
         if (info.app_id != appId) throw InvalidLoginException("다른 앱의 카카오 토큰")
         return Identity(info.id.toString(), null)
+    }
+}
+
+/**
+ * 카카오 인가 코드 → 액세스 토큰 교환 (서버에서 한다: 클라이언트 시크릿을 앱에 두지 않기 위해).
+ * 앱은 expo-auth-session으로 카카오 로그인 창을 열어 인가 코드만 받아 온다.
+ */
+@Component
+class KakaoCodeExchanger(
+    private val props: AuthProperties,
+    builder: RestClient.Builder = RestClient.builder(),
+) {
+    private val client = builder.baseUrl("https://kauth.kakao.com").build()
+
+    private data class TokenResponse(
+        val access_token: String,
+    )
+
+    fun exchange(
+        code: String,
+        redirectUri: String,
+        codeVerifier: String?,
+    ): String {
+        if (props.kakaoRestKey.isBlank()) throw InvalidLoginException("카카오 로그인이 설정되지 않았다")
+        val form =
+            org.springframework.util.LinkedMultiValueMap<String, String>().apply {
+                add("grant_type", "authorization_code")
+                add("client_id", props.kakaoRestKey)
+                add("redirect_uri", redirectUri)
+                add("code", code)
+                if (props.kakaoClientSecret.isNotBlank()) add("client_secret", props.kakaoClientSecret)
+                if (!codeVerifier.isNullOrBlank()) add("code_verifier", codeVerifier)
+            }
+        return runCatching {
+            client
+                .post()
+                .uri("/oauth/token")
+                .contentType(org.springframework.http.MediaType.APPLICATION_FORM_URLENCODED)
+                .body(form)
+                .retrieve()
+                .body<TokenResponse>()
+                ?.access_token
+        }.getOrNull() ?: throw InvalidLoginException("카카오 인가 코드 교환 실패")
     }
 }
 

@@ -3,7 +3,7 @@ import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 
 // 실기기에서는 .env의 EXPO_PUBLIC_API_URL에 컴퓨터의 LAN 주소를 넣는다 (예: http://192.168.0.10:8080)
-const BASE =
+export const API_BASE =
   process.env.EXPO_PUBLIC_API_URL ??
   (Platform.OS === 'android' ? 'http://10.0.2.2:8080' : 'http://localhost:8080');
 
@@ -39,7 +39,7 @@ async function call<T>(
   body?: unknown,
 ): Promise<T> {
   const token = await store.get();
-  const res = await fetch(BASE + path, {
+  const res = await fetch(API_BASE + path, {
     method,
     headers: {
       'Content-Type': 'application/json',
@@ -224,6 +224,19 @@ export const api = {
   logout: () => store.clear(),
   devLogin: async (name: string) => {
     const r = await call<{ accessToken: string }>('POST', '/auth/dev', { token: name });
+    await store.set(r.accessToken);
+  },
+  /** 구글 ID 토큰으로 로그인 (서버가 aud를 확인한다) */
+  googleLogin: async (idToken: string) => {
+    const r = await call<{ accessToken: string }>('POST', '/auth/google', { token: idToken });
+    await store.set(r.accessToken);
+  },
+  /** 카카오 인가 코드로 로그인 (토큰 교환은 서버가 한다) */
+  kakaoLogin: async (code: string, redirectUri: string) => {
+    const r = await call<{ accessToken: string }>('POST', '/auth/kakao/code', {
+      code,
+      redirectUri,
+    });
     await store.set(r.accessToken);
   },
   me: () => call<Me>('GET', '/me'),
