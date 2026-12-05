@@ -57,9 +57,11 @@ function GraduationCard({ g }: { g: Graduation }) {
           연한 줄은 {stageFrom[g.ageYears]}살 때, 분홍 줄은 {g.ageYears}살이 된 날이에요.
         </Text>
       )}
-      <Text style={{ fontFamily: fonts.body, fontSize: 14, lineHeight: 21, color: colors.ink2 }}>
-        이정표 {g.milestones}개를 함께 지났어요.
-      </Text>
+      {g.milestones > 0 && (
+        <Text style={{ fontFamily: fonts.body, fontSize: 14, lineHeight: 21, color: colors.ink2 }}>
+          이정표 {g.milestones}개를 함께 지났어요.
+        </Text>
+      )}
       <Text style={{ fontFamily: fonts.hand, fontSize: 19, lineHeight: 25, color: colors.ink }}>
         {g.next}
       </Text>
