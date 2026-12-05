@@ -99,6 +99,8 @@ export type ChildView = {
   status?: 'growing' | 'stopped' | 'ended';
   pausedUntil?: string | null; // 휴가 중이면 마지막 날 (YYYY-MM-DD)
   deleteOn?: string | null; // 성장이 멈춘 아이가 지워지는 날
+  daysAway?: number; // 마지막으로 답한 날부터 지난 날 (2 이상이면 어제를 놓쳤다)
+  todayDiff?: { stat: string; up: boolean }[]; // 어제보다 달라진 지표의 방향
 };
 export type Settings = {
   pushHour: number;

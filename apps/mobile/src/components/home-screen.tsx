@@ -39,7 +39,8 @@ import {
   clamp,
   zoomFor,
 } from '@/data';
-import { callName } from '@/lib/korean';
+import { callName, josa } from '@/lib/korean';
+import { routine } from '@/lib/routine';
 import { colors, fonts } from '@/theme';
 import type { ChildView } from '@/api';
 
@@ -100,16 +101,44 @@ export function koDate(iso?: string | null): string {
   return `${m}월 ${d}일`;
 }
 
-export function toRealChild(c: ChildView, onNextDay?: () => void, friendAlert = false): RealChild {
-  const place = (c.place in placeById ? c.place : 'home') as PlaceId;
+/** 저녁 하루 요약 (기획서 일일 루프 4): 오늘 달라진 지표의 방향만 말로 */
+function eveningSummary(c: ChildView): string {
+  const diff = c.todayDiff ?? [];
+  if (diff.length === 0) return '오늘은 큰 변화 없이 하루가 지나갔어요.';
+  const parts = diff.map((d) => `${josa(d.stat, '이', '가')} ${d.up ? '올랐' : '내려갔'}`);
+  return `오늘 하루, ${parts.join('고 ')}어요.`;
+}
+
+export function toRealChild(
+  c: ChildView,
+  onNextDay?: () => void,
+  friendAlert = false,
+  now: Date = new Date(),
+): RealChild {
   const called = callName(c.name);
-  const unanswered = !!c.today && !c.today.answered;
+  const unanswered = !!c.today && !c.today.answered && c.status !== 'stopped';
+  const missedYesterday = (c.daysAway ?? 0) >= 2 && unanswered; // 기획서 부재 처리: "어제 바빴어?"
+  const waitingFor = c.today?.waitingFor;
+  const day = routine(
+    c.ageYears,
+    new Set(Object.keys(c.places).filter((k) => c.places[k] === 'OPEN')),
+    now,
+  );
+  // 먼저 말을 걸었으면 그 일이 일어난 곳에, 아니면 하루 일과대로
+  const eventPlace = (c.place in placeById ? c.place : 'home') as PlaceId;
+  const place: PlaceId = c.grandparentCare ? 'home' : unanswered ? eventPlace : day.place;
+  const where = c.grandparentCare
+    ? '할머니 댁'
+    : unanswered
+      ? placeById[eventPlace].short
+      : day.where;
+  const evening = now.getHours() >= 18;
   return {
     name: c.name,
     ageYears: c.ageYears,
     sub: subByStage[c.stage],
     place,
-    title: `${placeById[place].short} · 태어난 지 ${c.daysOld + 1}일째`,
+    title: `${where} · 태어난 지 ${c.daysOld + 1}일째`,
     text:
       c.status === 'stopped'
         ? `커플 연결이 해제돼 ${called}의 성장이 멈췄어요. ${koDate(c.deleteOn)}까지 기록을 볼 수 있어요.`
@@ -117,10 +146,16 @@ export function toRealChild(c: ChildView, onNextDay?: () => void, friendAlert = 
           ? `휴가 중이에요. ${koDate(c.pausedUntil)}까지 ${called}도 쉬어요.`
           : c.grandparentCare
             ? `며칠 답이 없어서 ${called}는 할머니 댁에서 지내요. 다시 답하면 함께 자라요.`
-            : unanswered
-              ? `${called}가 먼저 말을 걸었어요. 답해 주세요.`
-              : '오늘 이야기는 끝났어요. 내일 아침에 또 말을 걸 거예요.',
-    say: unanswered ? c.today!.childLine : '',
+            : missedYesterday
+              ? `어제는 이야기를 못 했어요. ${called}가 먼저 말을 걸었으니 답해 주세요.`
+              : unanswered
+                ? `${called}가 먼저 말을 걸었어요. 답해 주세요.`
+                : waitingFor
+                  ? `${waitingFor} 답을 기다리는 중이에요. ${called}는 지금 ${day.doing}`
+                  : evening
+                    ? eveningSummary(c)
+                    : `${called}는 지금 ${day.doing}`,
+    say: missedYesterday ? '어제 바빴어?' : unanswered ? c.today!.childLine : '',
     mood: c.mood,
     unanswered,
     onNextDay,

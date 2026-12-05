@@ -96,6 +96,8 @@ data class ChildView(
     val status: String = "growing", // growing | stopped(커플 해제, deleteOn에 삭제) | ended
     val pausedUntil: LocalDate? = null, // 휴가 중이면 마지막 날
     val deleteOn: LocalDate? = null,
+    val daysAway: Int = 0, // 마지막으로 답한 날부터 며칠 지났는지 (2 이상이면 어제를 놓쳤다)
+    val todayDiff: List<Map<String, Any>> = emptyList(), // 어제보다 눈에 띄게 달라진 지표 [{stat, up}], 숫자 없이 방향만
 )
 
 /** 화면에 보이는 지표 이름. 스트레스·신뢰는 숨은 지표라 숫자로 내보내지 않는다 (기획서 '지표 체계') */
@@ -386,6 +388,16 @@ class Api(
             status = c.status,
             pausedUntil = c.pausedUntil?.takeIf { !it.isBefore(today) },
             deleteOn = c.stoppedOn?.plusDays(SettingsController.DELETE_AFTER_DAYS),
+            daysAway =
+                ChronoUnit.DAYS
+                    .between(c.lastResponseOn, today)
+                    .toInt()
+                    .coerceAtLeast(0),
+            // 기획서 '저녁 하루 요약 카드': 지표 변화의 방향만 (숫자는 주간 결산에서)
+            todayDiff =
+                repo.state(id, today.minusDays(1))?.first?.let { y ->
+                    topChanges(y, stats).map { mapOf("stat" to it.stat, "up" to (it.delta > 0)) }
+                } ?: emptyList(),
         )
     }
 

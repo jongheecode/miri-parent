@@ -172,16 +172,58 @@ describe('아이 탄생', () => {
 });
 
 describe('홈 (실제 아이)', () => {
-  test('오늘 답할 이벤트가 있으면 말풍선과 안내를, 다 답했으면 쉬는 안내를 보여 준다', () => {
-    const open = toRealChild(child);
+  const tue10 = new Date(2026, 11, 8, 10, 0); // 화요일 오전 10시
+  test('먼저 말을 걸었으면 그 장소에서 말풍선, 답했으면 하루 일과대로', () => {
+    const open = toRealChild(child, undefined, false, tue10);
     expect(open.say).toBe('으앙… 으앙…');
     expect(open.unanswered).toBe(true);
     expect(open.title).toBe('집 · 태어난 지 1일째');
-    const done = toRealChild({ ...child, today: { ...child.today!, answered: true } });
+    const done = toRealChild(
+      { ...child, today: { ...child.today!, answered: true } },
+      undefined,
+      false,
+      tue10,
+    );
     expect(done.say).toBe('');
-    expect(done.text).toContain('내일 아침');
-    const away = toRealChild({ ...child, grandparentCare: true });
+    expect(done.text).toBe('하린이는 지금 장난감을 만지작거리며 놀고 있어요');
+    const night = toRealChild(
+      { ...child, today: { ...child.today!, answered: true } },
+      undefined,
+      false,
+      new Date(2026, 11, 8, 22, 0),
+    );
+    expect(night.place).toBe('home');
+    const away = toRealChild({ ...child, grandparentCare: true }, undefined, false, tue10);
     expect(away.text).toContain('할머니 댁');
+  });
+
+  test('어제를 놓쳤으면 "어제 바빴어?", 커플이 먼저 답했으면 기다리는 중', () => {
+    const missed = toRealChild({ ...child, daysAway: 2 }, undefined, false, tue10);
+    expect(missed.say).toBe('어제 바빴어?');
+    const waiting = toRealChild(
+      { ...child, today: { ...child.today!, answered: true, waitingFor: '아빠' } },
+      undefined,
+      false,
+      tue10,
+    );
+    expect(waiting.text).toContain('아빠 답을 기다리는 중이에요');
+  });
+
+  test('저녁에는 오늘 달라진 지표의 방향을 말로 보여 준다', () => {
+    const evening = toRealChild(
+      {
+        ...child,
+        today: { ...child.today!, answered: true },
+        todayDiff: [
+          { stat: '애착', up: true },
+          { stat: '학습 흥미', up: false },
+        ],
+      },
+      undefined,
+      false,
+      new Date(2026, 11, 8, 19, 0),
+    );
+    expect(evening.text).toBe('오늘 하루, 애착이 올랐고 학습 흥미가 내려갔어요.');
   });
 });
 

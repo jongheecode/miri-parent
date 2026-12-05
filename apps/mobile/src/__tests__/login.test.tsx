@@ -92,7 +92,6 @@ describe('소셜 로그인', () => {
 
 describe('카카오 응답 읽기', () => {
   test('돌아온 주소에서 code와 state를 읽는다', () => {
-     
     const { readQuery } = jest.requireActual(
       '@/lib/kakao-login',
     ) as typeof import('@/lib/kakao-login');

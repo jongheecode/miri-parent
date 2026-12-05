@@ -83,6 +83,12 @@ class ApiFlowTest(
         val next = get(t, "/children/$childId").body()
         assertEquals(1, next["daysOld"].asInt())
         assertFalse(next["today"]["answered"].asBoolean())
+        assertEquals(1, next["daysAway"].asInt()) // 어제 답했다
+        assertTrue(next["todayDiff"].isArray)
+
+        // 하루를 그냥 넘기면 '어제를 놓쳤다' (아이가 "어제 바빴어?" 하고 묻는다)
+        post(t, "/dev/children/$childId/next-day").andExpect { status { isOk() } }
+        assertEquals(2, get(t, "/children/$childId").body()["daysAway"].asInt())
     }
 
     @Test
