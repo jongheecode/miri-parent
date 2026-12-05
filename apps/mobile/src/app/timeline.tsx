@@ -4,13 +4,68 @@ import { ScrollView, Text, View } from 'react-native';
 
 import { api, type Timeline } from '@/api';
 import { Backdrop, LoadState, Stage } from '@/components/screen';
-import { IconButton, OutlineTitle, Panel } from '@/components/ui';
+import { Gauge, IconButton, OutlineTitle, Panel } from '@/components/ui';
 import { interiorImages } from '@/data';
 import { colors, fonts } from '@/theme';
 
 // 성장 기록 (기획서 화면 8). 이정표는 세로 줄 위의 날짜 도장(결산의 칭찬 도장과 같은 결),
 // 기억 카드는 살짝 기운 손글씨 메모(결산의 팁 카드와 같은 결)로 아기 앨범처럼 보이게 한다
 const tilts = [-1.6, 1.2, -0.8, 1.6];
+
+type Graduation = Timeline['graduations'][number];
+
+// 구간 졸업 (2·6·12살): 이정표 줄 사이에 끼우는 앨범 한 장. 숫자 대신 막대 두 줄(연한 줄이 구간 첫날)
+function GraduationCard({ g }: { g: Graduation }) {
+  return (
+    <View
+      style={{
+        marginBottom: 16,
+        marginLeft: 4,
+        backgroundColor: '#FFFFFF',
+        borderRadius: 22,
+        borderWidth: 3,
+        borderColor: '#F7C9D6',
+        boxShadow: `0 5px 0 #F3B8C6, 0 14px 26px rgba(200,90,120,0.14)`,
+        paddingVertical: 16,
+        paddingHorizontal: 16,
+        gap: 8,
+      }}
+    >
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
+        <Text style={{ fontFamily: fonts.title, fontSize: 22, color: colors.pinkInk }}>
+          {`${g.fromAge}~${g.ageYears}살 졸업`}
+        </Text>
+        <Text style={{ fontFamily: fonts.title, fontSize: 13, color: colors.ink3 }}>
+          {md(g.date).m}월 {md(g.date).d}일
+        </Text>
+      </View>
+      {g.stats.map((st) => (
+        <View key={st.label} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Text style={{ width: 66, fontFamily: fonts.title, fontSize: 13, color: colors.ink }}>
+            {st.label}
+          </Text>
+          <View style={{ flex: 1, gap: 3 }}>
+            <Gauge value={st.from} color="#E3D3E0" height={6} />
+            <Gauge value={st.to} color={colors.pink} height={9} />
+          </View>
+        </View>
+      ))}
+      {g.stats.length > 0 && (
+        <Text style={{ fontFamily: fonts.body, fontSize: 12, color: colors.ink3 }}>
+          연한 줄은 {g.fromAge}살 때, 분홍 줄은 {g.ageYears}살이 된 날이에요.
+        </Text>
+      )}
+      {g.milestones > 0 && (
+        <Text style={{ fontFamily: fonts.body, fontSize: 14, lineHeight: 21, color: colors.ink2 }}>
+          이정표 {g.milestones}개를 함께 지났어요.
+        </Text>
+      )}
+      <Text style={{ fontFamily: fonts.hand, fontSize: 19, lineHeight: 25, color: colors.ink }}>
+        {g.next}
+      </Text>
+    </View>
+  );
+}
 
 function md(iso: string) {
   const [, m, d] = iso.split('-').map(Number);
@@ -104,97 +159,104 @@ export default function TimelineScreen() {
                 borderColor: '#F3B8C6',
               }}
             />
-            {data.milestones.map((m) => {
-              const { m: month, d } = md(m.date);
-              return (
-                <View
-                  key={m.date + m.childLine}
-                  style={{ flexDirection: 'row', gap: 12, marginBottom: 14 }}
-                >
+            {[
+              ...data.graduations.map((g) => ({ key: g.date + '0', g })),
+              ...data.milestones.map((m) => ({ key: m.date + '1', m })),
+            ]
+              .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
+              .map((item) => {
+                if ('g' in item) return <GraduationCard key={item.key} g={item.g} />;
+                const m = item.m;
+                const { m: month, d } = md(m.date);
+                return (
                   <View
-                    accessibilityLabel={`${month}월 ${d}일`}
-                    style={{
-                      width: 56,
-                      height: 56,
-                      borderRadius: 28,
-                      backgroundColor: colors.pink,
-                      borderWidth: 3,
-                      borderColor: '#FFFFFF',
-                      boxShadow: `0 3px 0 ${colors.pinkEdge}`,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
+                    key={m.date + m.childLine}
+                    style={{ flexDirection: 'row', gap: 12, marginBottom: 14 }}
                   >
-                    <Text
+                    <View
+                      accessibilityLabel={`${month}월 ${d}일`}
                       style={{
-                        fontFamily: fonts.title,
-                        fontSize: 12,
-                        lineHeight: 13,
-                        color: '#FFFFFF',
+                        width: 56,
+                        height: 56,
+                        borderRadius: 28,
+                        backgroundColor: colors.pink,
+                        borderWidth: 3,
+                        borderColor: '#FFFFFF',
+                        boxShadow: `0 3px 0 ${colors.pinkEdge}`,
+                        alignItems: 'center',
+                        justifyContent: 'center',
                       }}
                     >
-                      {month}월
-                    </Text>
-                    <Text
-                      style={{
-                        fontFamily: fonts.title,
-                        fontSize: 20,
-                        lineHeight: 22,
-                        color: '#FFFFFF',
-                      }}
-                    >
-                      {d}
-                    </Text>
-                  </View>
-                  <Panel style={{ flex: 1, padding: 14 }}>
-                    <Text style={{ fontFamily: fonts.title, fontSize: 13, color: colors.ink3 }}>
-                      {m.ageYears}살 때
-                    </Text>
-                    <Text
-                      style={{
-                        marginTop: 2,
-                        fontFamily: fonts.hand,
-                        fontSize: 21,
-                        lineHeight: 27,
-                        color: colors.pinkInk,
-                      }}
-                    >
-                      {m.childLine}
-                    </Text>
-                    {m.answers.length === 0 ? (
                       <Text
                         style={{
-                          marginTop: 6,
-                          fontFamily: fonts.body,
-                          fontSize: 13,
-                          color: colors.ink2,
+                          fontFamily: fonts.title,
+                          fontSize: 12,
+                          lineHeight: 13,
+                          color: '#FFFFFF',
                         }}
                       >
-                        아직 답하지 않았어요
+                        {month}월
                       </Text>
-                    ) : (
-                      m.answers.map((a, i) => (
+                      <Text
+                        style={{
+                          fontFamily: fonts.title,
+                          fontSize: 20,
+                          lineHeight: 22,
+                          color: '#FFFFFF',
+                        }}
+                      >
+                        {d}
+                      </Text>
+                    </View>
+                    <Panel style={{ flex: 1, padding: 14 }}>
+                      <Text style={{ fontFamily: fonts.title, fontSize: 13, color: colors.ink3 }}>
+                        {m.ageYears}살 때
+                      </Text>
+                      <Text
+                        style={{
+                          marginTop: 2,
+                          fontFamily: fonts.hand,
+                          fontSize: 21,
+                          lineHeight: 27,
+                          color: colors.pinkInk,
+                        }}
+                      >
+                        {m.childLine}
+                      </Text>
+                      {m.answers.length === 0 ? (
                         <Text
-                          key={i}
                           style={{
                             marginTop: 6,
                             fontFamily: fonts.body,
-                            fontSize: 14,
-                            lineHeight: 20,
-                            color: colors.ink,
+                            fontSize: 13,
+                            color: colors.ink2,
                           }}
                         >
-                          <Text style={{ fontFamily: fonts.title, color: colors.ink2 }}>
-                            {a.label}
-                          </Text>{' '}
-                          {a.said}
+                          아직 답하지 않았어요
                         </Text>
-                      ))
-                    )}
-                  </Panel>
-                </View>
-              );
-            })}
+                      ) : (
+                        m.answers.map((a, i) => (
+                          <Text
+                            key={i}
+                            style={{
+                              marginTop: 6,
+                              fontFamily: fonts.body,
+                              fontSize: 14,
+                              lineHeight: 20,
+                              color: colors.ink,
+                            }}
+                          >
+                            <Text style={{ fontFamily: fonts.title, color: colors.ink2 }}>
+                              {a.label}
+                            </Text>{' '}
+                            {a.said}
+                          </Text>
+                        ))
+                      )}
+                    </Panel>
+                  </View>
+                );
+              })}
           </View>
         )}
 

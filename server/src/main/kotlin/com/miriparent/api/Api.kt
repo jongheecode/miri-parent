@@ -45,6 +45,7 @@ data class CreateFamilyRequest(
 data class SurveyRequest(
     val answers: List<Int>,
     val parenting: List<Int>? = null, // 양육관 12문항에서 고른 답(0~3). 평균 W·S만 저장한다
+    val efficacy: List<Int>? = null, // 사전 마음 점검 4문항(1~5). 처음 한 번만 저장한다
 )
 
 data class CreateChildRequest(
@@ -101,7 +102,7 @@ data class ChildView(
 )
 
 /** 화면에 보이는 지표 이름. 스트레스·신뢰는 숨은 지표라 숫자로 내보내지 않는다 (기획서 '지표 체계') */
-private val visibleStats =
+internal val visibleStats =
     linkedMapOf(
         Stat.ATTACHMENT to "애착",
         Stat.REGULATION to "정서 조절",
@@ -226,6 +227,9 @@ class Api(
         @AuthenticationPrincipal jwt: Jwt,
         @RequestBody body: SurveyRequest,
     ): Map<String, Int> {
+        if (body.efficacy != null && !EfficacyController.valid(body.efficacy)) {
+            throw ResponseStatusException(HttpStatus.BAD_REQUEST, "마음 점검은 1~5 답 4개")
+        }
         val s = Survey.score(body.answers)
         val (pw, ps) = body.parenting?.let { ParentingSurvey.score(it) } ?: (null to null)
         jdbc
@@ -247,6 +251,7 @@ class Api(
             .param(pw)
             .param(ps)
             .update()
+        body.efficacy?.let { EfficacyController.save(jdbc, jwt.userId, "pre", it) }
         return s.mapKeys { it.key.name }
     }
 

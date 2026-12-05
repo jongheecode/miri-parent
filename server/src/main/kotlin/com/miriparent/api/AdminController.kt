@@ -48,6 +48,18 @@ class AdminController(
         return if (row.second == 0L) null else row.first.toDouble() / row.second
     }
 
+    private fun efficacyAvg(phase: String): Double? =
+        jdbc
+            .sql(
+                """
+                select avg((select sum(x) from unnest(e.answers) x)) from efficacy e
+                where e.phase = ? and exists (select 1 from efficacy p where p.user_id = e.user_id and p.phase <> e.phase)
+                """,
+            ).param(phase)
+            .query(Double::class.java)
+            .list()
+            .firstOrNull()
+
     @GetMapping("/admin/metrics")
     fun metrics(
         @RequestHeader("X-Admin-Token", required = false) given: String?,
@@ -90,6 +102,11 @@ class AdminController(
                 ),
             "talkedRate" to if (talked.second == 0L) null else talked.first.toDouble() / talked.second,
             "talkedResponses" to talked.second,
+            // 사전·사후 마음 점검: 둘 다 답한 사람의 4문항 합(4~20) 평균. 오르내림만 보고 판정하지 않는다
+            "efficacyPairs" to
+                one("select count(*) from efficacy a join efficacy b on b.user_id = a.user_id and b.phase = 'post' where a.phase = 'pre'"),
+            "efficacyPreAvg" to efficacyAvg("pre"),
+            "efficacyPostAvg" to efficacyAvg("post"),
             "coupleBothAnsweredRate" to if (bothAnswered.second == 0L) null else bothAnswered.first.toDouble() / bothAnswered.second,
         )
     }
