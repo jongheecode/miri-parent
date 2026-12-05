@@ -15,7 +15,7 @@ import EndingScreen from '@/app/ending';
 import { demoReport } from '@/app/demo-report';
 import Survey from '@/app/survey';
 import { toRealChild } from '@/components/home-screen';
-import { surveyItems } from '@/survey';
+import { mindItems, surveyItems } from '@/survey';
 
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), replace: jest.fn(), dismissTo: jest.fn(), back: jest.fn() },
@@ -58,6 +58,8 @@ jest.mock('@/api', () => ({
     messages: jest.fn(),
     ending: jest.fn(),
     replay: jest.fn(),
+    efficacy: jest.fn(),
+    saveEfficacy: jest.fn(),
   },
 }));
 const mocked = api as unknown as Record<string, jest.Mock<(...a: unknown[]) => Promise<unknown>>>;
@@ -96,6 +98,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   mocked.me.mockResolvedValue({ userId: 1, hasTraits: true, familyId: 1, childId: 1 });
   mocked.child.mockResolvedValue(child);
+  mocked.efficacy.mockResolvedValue({ pre: null, post: null });
 });
 
 const parentingItems = Array.from({ length: 12 }, (_, k) => ({
@@ -104,12 +107,12 @@ const parentingItems = Array.from({ length: 12 }, (_, k) => ({
 }));
 
 describe('성향·양육관 설문', () => {
-  test('성향 20문항과 양육관 12문항에 답하면 서버에 보내고 다음 화면으로 간다', async () => {
+  test('성향 20문항, 양육관 12문항, 마음 점검 4문항에 답하면 서버에 보내고 다음 화면으로 간다', async () => {
     mocked.parentingItems.mockResolvedValue(parentingItems);
     mocked.survey.mockResolvedValue({});
     (startRoute as jest.Mock<typeof startRoute>).mockResolvedValue('/couple');
     await render(<Survey />);
-    expect(await screen.findByText('1/32')).toBeTruthy();
+    expect(await screen.findByText('1/36')).toBeTruthy();
     for (let i = 0; i < surveyItems.length; i++) {
       await fireEvent.press(screen.getByText('그런 편이다'));
     }
@@ -120,14 +123,22 @@ describe('성향·양육관 설문', () => {
         await fireEvent.press(screen.getByText(`나 ${k}`));
       });
     }
-    expect(mocked.survey).toHaveBeenCalledWith(Array(20).fill(4), Array(12).fill(1));
+    expect(mocked.survey).not.toHaveBeenCalled();
+    expect(screen.getByText('지금 내 마음은…')).toBeTruthy();
+    expect(screen.getByText(mindItems[0])).toBeTruthy();
+    for (let k = 0; k < mindItems.length; k++) {
+      await act(async () => {
+        await fireEvent.press(screen.getByText('보통이다'));
+      });
+    }
+    expect(mocked.survey).toHaveBeenCalledWith(Array(20).fill(4), Array(12).fill(1), [3, 3, 3, 3]);
     expect(router.replace).toHaveBeenCalledWith('/couple');
   });
 
   test('뒤로 가면 직전 답을 지운다 (양육관에서 성향으로도 돌아간다)', async () => {
     mocked.parentingItems.mockResolvedValue(parentingItems);
     await render(<Survey />);
-    await screen.findByText('1/32');
+    await screen.findByText('1/36');
     await fireEvent.press(screen.getByText('매우 그렇다'));
     expect(screen.getByText(surveyItems[1])).toBeTruthy();
     await fireEvent.press(screen.getByLabelText('이전 문항'));
@@ -562,12 +573,45 @@ describe('성장 기록', () => {
         },
       ],
       memories: [{ date: '2026-12-04', childSaid: '헤에…', parentSaid: '같이 웃기', text: '' }],
+      graduations: [],
     });
     await render(<TimelineScreen />);
     expect(await screen.findByText(/같이 웃으면서 말 걸기/)).toBeTruthy();
     expect(screen.getByText('그때 들은 말: 같이 웃기')).toBeTruthy();
     expect(screen.getByText('0살 때')).toBeTruthy();
     expect(screen.getByLabelText('12월 4일')).toBeTruthy();
+  });
+
+  test('졸업한 구간은 이정표 사이에 날짜 순서로 끼운다', async () => {
+    const milestone = (date: string, ageYears: number, childLine: string) => ({
+      date,
+      ageYears,
+      childLine,
+      answers: [],
+    });
+    mocked.timeline.mockResolvedValue({
+      milestones: [
+        milestone('2026-01-01', 0, '첫 이정표'),
+        milestone('2026-04-01', 2, '두 살 이정표'),
+      ],
+      memories: [],
+      graduations: [
+        {
+          ageYears: 2,
+          date: '2026-03-01',
+          stats: [{ label: '애착', from: 50, to: 62 }],
+          milestones: 1,
+          next: '5살부터는 학원도 갈 수 있어요.',
+        },
+      ],
+    });
+    await render(<TimelineScreen />);
+    expect(await screen.findByText('0~2살 졸업')).toBeTruthy();
+    expect(screen.getByText('이정표 1개를 함께 지났어요.')).toBeTruthy();
+    const order = ['첫 이정표', '0~2살 졸업', '두 살 이정표'].map((t) =>
+      JSON.stringify(screen.toJSON()).indexOf(t),
+    );
+    expect(order).toEqual([...order].sort((a, b) => Number(a) - Number(b)));
   });
 });
 
@@ -728,5 +772,23 @@ describe('18세 엔딩', () => {
     expect(screen.getByText('처음 키운 하린이는 거리를 두는 어른형에 가까웠어요.')).toBeTruthy();
     expect(screen.getByText('처음 키운 하린이의 편지')).toBeTruthy();
     expect(screen.getByText('잘 기억나지 않아요.')).toBeTruthy();
+  });
+
+  test('처음 마음 점검을 다시 묻고 처음 답과 나란히 보여 준다', async () => {
+    mocked.ending.mockResolvedValue(ending);
+    mocked.efficacy.mockResolvedValue({ pre: [2, 3, 2, 4], post: null });
+    mocked.saveEfficacy.mockResolvedValue({ pre: [2, 3, 2, 4], post: [4, 4, 3, 5] });
+    await render(<EndingScreen />);
+    expect(await screen.findByText('18년을 키워 본 지금')).toBeTruthy();
+    expect(screen.getByText(mindItems[0])).toBeTruthy();
+    for (const label of ['그런 편이다', '그런 편이다', '보통이다', '매우 그렇다']) {
+      await act(async () => {
+        await fireEvent.press(screen.getByText(label));
+      });
+    }
+    expect(mocked.saveEfficacy).toHaveBeenCalledWith([4, 4, 3, 5]);
+    expect(await screen.findByText('처음 마음과 지금')).toBeTruthy();
+    expect(screen.getByText('처음 아닌 편이다, 지금 그런 편이다')).toBeTruthy();
+    expect(screen.getByText(/준비가 됐다는 뜻은 아니에요/)).toBeTruthy();
   });
 });

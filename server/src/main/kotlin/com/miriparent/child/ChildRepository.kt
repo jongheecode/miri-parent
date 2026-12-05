@@ -228,6 +228,19 @@ class ChildRepository(
             }.optional()
             .orElse(null)
 
+    /** [date] 당일이나 그 전 마지막 상태 (하루가 비어도 읽는다) */
+    fun stateOnOrBefore(
+        childId: Long,
+        date: LocalDate,
+    ): ChildStats? =
+        jdbc
+            .sql("select * from child_state where child_id = ? and date <= ? order by date desc limit 1")
+            .param(childId)
+            .param(date)
+            .query { rs, _ -> ChildStats(statColumns.mapValues { (_, col) -> rs.getDouble(col) }) }
+            .optional()
+            .orElse(null)
+
     fun latestState(childId: Long): Pair<LocalDate, ChildStats>? =
         jdbc
             .sql("select * from child_state where child_id = ? order by date desc limit 1")

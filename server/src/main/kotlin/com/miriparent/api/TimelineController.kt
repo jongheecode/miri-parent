@@ -13,8 +13,10 @@ import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.server.ResponseStatusException
+import java.time.Clock
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
+import kotlin.math.roundToInt
 
 data class MilestoneItem(
     val date: LocalDate,
@@ -30,21 +32,46 @@ data class MemoryItem(
     val text: String, // 형식을 못 읽으면 원문
 )
 
+data class GraduationStat(
+    val label: String,
+    val from: Int,
+    val to: Int,
+)
+
+data class Graduation(
+    val ageYears: Int, // 2, 6, 12살이 된 날 앞 구간을 졸업한다
+    val date: LocalDate,
+    val stats: List<GraduationStat>, // 구간 첫날과 졸업 날의 보이는 지표
+    val milestones: Int, // 이 구간에 지난 이정표 수
+    val next: String, // 다음 구간에서 달라질 것
+)
+
 data class Timeline(
     val milestones: List<MilestoneItem>,
     val memories: List<MemoryItem>,
+    val graduations: List<Graduation> = emptyList(),
 )
 
 /**
  * 성장 타임라인 (기획서 화면 8): 지나온 이정표와 기억 카드(메모리 3단계의 '기억', 18세 회고의 재료).
- * ponytail: 구간 졸업 앨범은 아이 사진 생성(실사 얼굴)이 생기면 붙인다
+ * 구간 졸업 리포트(기획서 '리포트·엔딩', 2·6·12세): 지표 변화와 다음 구간에서 달라질 것. 18세는 엔딩이 맡는다.
+ * ponytail: 졸업 앨범 사진은 아이 사진 생성(실사 얼굴)이 생기면 붙인다
  */
 @RestController
 class TimelineController(
     private val jdbc: JdbcClient,
     private val repo: ChildRepository,
+    private val clock: Clock,
 ) {
     companion object {
+        /** 졸업하는 나이 → 다음 구간에서 달라질 것 (장소 해금 나이는 rules/places.json과 맞춘다) */
+        private val NEXT =
+            linkedMapOf(
+                2 to "이제 말이 늘고 '내가 할래'가 많아져요. 5살부터는 학원도 갈 수 있어요.",
+                6 to "7살부터 학교에 가요. 동네 편의점이 열리고, 친구 사이의 일이 많아져요.",
+                12 to "혼자 있고 싶은 날이 늘어요. 노래방이 열리고, 스스로 정하는 일이 많아져요.",
+            )
+
         private val CARD = Regex("""^(\d{4}-\d{2}-\d{2}) 아이: "(.*)" → 부모: "(.*)"$""")
     }
 
@@ -108,6 +135,29 @@ class TimelineController(
                         MemoryItem(LocalDate.parse(m.groupValues[1]), m.groupValues[2], m.groupValues[3], text)
                     } ?: MemoryItem(null, null, null, text)
                 }
-        return Timeline(milestones, memories)
+        return Timeline(milestones, memories, graduations(child.id, child.bornOn, milestones))
+    }
+
+    private fun graduations(
+        childId: Long,
+        bornOn: LocalDate,
+        milestones: List<MilestoneItem>,
+    ): List<Graduation> {
+        val today = ChronoUnit.DAYS.between(bornOn, LocalDate.now(clock)).toInt()
+        return NEXT.mapNotNull { (age, next) ->
+            val day = AgeClock.firstDayOfAge(age)
+            if (today < day) return@mapNotNull null
+            val fromAge = AgeClock.stageOf(age - 1).fromAge
+            val date = bornOn.plusDays(day.toLong())
+            val from = repo.stateOnOrBefore(childId, bornOn.plusDays(AgeClock.firstDayOfAge(fromAge).toLong()))
+            val to = repo.stateOnOrBefore(childId, date)
+            val stats =
+                if (from == null || to == null) {
+                    emptyList()
+                } else {
+                    visibleStats.map { (k, label) -> GraduationStat(label, from[k].roundToInt(), to[k].roundToInt()) }
+                }
+            Graduation(age, date, stats, milestones.count { it.ageYears in fromAge until age }, next)
+        }
     }
 }

@@ -2,11 +2,19 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
-import { api, type Ending } from '@/api';
+import { api, type Efficacy, type Ending } from '@/api';
 import { Backdrop, LoadState, Stage } from '@/components/screen';
-import { Gauge, OutlineTitle, Panel, PrimaryButton, SecondaryButton } from '@/components/ui';
+import {
+  Choice,
+  Gauge,
+  OutlineTitle,
+  Panel,
+  PrimaryButton,
+  SecondaryButton,
+} from '@/components/ui';
 import { balconyImage } from '@/data';
 import { callName } from '@/lib/korean';
+import { mindItems, scaleLabels } from '@/survey';
 import { colors, fonts } from '@/theme';
 
 // 18세 엔딩. 기억에 남을 것은 하나: 다 큰 아이가 손글씨로 쓴 편지(회고 인터뷰).
@@ -221,6 +229,8 @@ export default function EndingScreen() {
           )}
         </Panel>
 
+        <MindCheck />
+
         <Text
           style={{
             marginTop: 16,
@@ -265,5 +275,92 @@ export default function EndingScreen() {
         </View>
       </ScrollView>
     </Stage>
+  );
+}
+
+// 사후 마음 점검: 설문 끝에 답한 4문항을 다시 묻고 처음 답과 나란히 둔다.
+// 판정하지 않는다 (기획서: 체험이 잘못된 자신감을 줄 수 있다). 못 불러오면 조용히 숨긴다
+function MindCheck() {
+  const [saved, setSaved] = useState<Efficacy | null>(null);
+  const [now, setNow] = useState<number[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    api
+      .efficacy()
+      .then(setSaved)
+      .catch(() => {});
+  }, []);
+  if (!saved) return null;
+
+  const pick = async (value: number) => {
+    const next = [...now, value];
+    setNow(next);
+    if (next.length < mindItems.length) return;
+    setBusy(true);
+    setError('');
+    try {
+      setSaved(await api.saveEfficacy(next));
+    } catch {
+      setNow(next.slice(0, -1));
+      setError('저장하지 못했어요. 다시 골라 주세요.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const label = (v: number | undefined) => (v ? scaleLabels[v - 1] : '');
+  const title = { fontFamily: fonts.title, fontSize: 18, color: colors.ink } as const;
+
+  if (!saved.post) {
+    const k = Math.min(now.length, mindItems.length - 1);
+    return (
+      <Panel style={{ marginTop: 18, padding: 16, gap: 10 }}>
+        <Text style={title}>18년을 키워 본 지금</Text>
+        <Text style={{ fontFamily: fonts.body, fontSize: 13, lineHeight: 19, color: colors.ink2 }}>
+          {`처음 설문 끝에 답했던 질문이에요. 한 번 더 답하면 처음 답과 나란히 보여 드려요. (${now.length + 1}/${mindItems.length})`}
+        </Text>
+        <Text
+          accessibilityLiveRegion="polite"
+          style={{ fontFamily: fonts.title, fontSize: 17, lineHeight: 24, color: colors.ink }}
+        >
+          {mindItems[k]}
+        </Text>
+        <View style={{ gap: 6 }}>
+          {scaleLabels.map((l, i) => (
+            <Choice key={l} label={l} disabled={busy} onPress={() => pick(i + 1)} />
+          ))}
+        </View>
+        {error !== '' && (
+          <Text style={{ fontFamily: fonts.body, fontSize: 13, color: colors.down }}>{error}</Text>
+        )}
+      </Panel>
+    );
+  }
+
+  const post = saved.post;
+  return (
+    <Panel style={{ marginTop: 18, padding: 16, gap: 12 }}>
+      <Text style={title}>처음 마음과 지금</Text>
+      {mindItems.map((q, i) => (
+        <View key={q}>
+          <Text
+            style={{ fontFamily: fonts.body, fontSize: 13, lineHeight: 19, color: colors.ink2 }}
+          >
+            {q}
+          </Text>
+          <Text style={{ marginTop: 2, fontFamily: fonts.title, fontSize: 15, color: colors.ink }}>
+            {saved.pre
+              ? `처음 ${label(saved.pre[i])}, 지금 ${label(post[i])}`
+              : `지금 ${label(post[i])}`}
+          </Text>
+        </View>
+      ))}
+      <Text style={{ fontFamily: fonts.body, fontSize: 12, lineHeight: 18, color: colors.ink3 }}>
+        자신감이 늘었다고 실제 육아를 할 준비가 됐다는 뜻은 아니에요. 줄었다면 육아를 더 가까이
+        들여다봤다는 뜻일 수도 있어요.
+      </Text>
+    </Panel>
   );
 }

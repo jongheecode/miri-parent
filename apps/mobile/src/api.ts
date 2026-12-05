@@ -124,7 +124,16 @@ export type Timeline = {
     parentSaid: string | null;
     text: string;
   }[];
+  /** 2·6·12살이 되는 날 앞 구간을 졸업한다 */
+  graduations: {
+    ageYears: number;
+    date: string;
+    stats: { label: string; from: number; to: number }[];
+    milestones: number;
+    next: string;
+  }[];
 };
+export type Efficacy = { pre: number[] | null; post: number[] | null };
 export type Change = { stat: string; delta: number };
 /** 답·대화의 결과. sent=false면 안전 안내로 대신해 아이에게 전해지지 않았다 */
 export type TalkResult = {
@@ -242,8 +251,11 @@ export const api = {
     await store.set(r.accessToken);
   },
   me: () => call<Me>('GET', '/me'),
-  survey: (answers: number[], parenting?: number[]) =>
-    call<Record<string, number>>('POST', '/me/survey', { answers, parenting }),
+  survey: (answers: number[], parenting?: number[], efficacy?: number[]) =>
+    call<Record<string, number>>('POST', '/me/survey', { answers, parenting, efficacy }),
+  /** 마음 점검 처음 답(pre)과 엔딩 답(post). 답하지 않았으면 null */
+  efficacy: () => call<Efficacy>('GET', '/me/efficacy'),
+  saveEfficacy: (answers: number[]) => call<Efficacy>('POST', '/me/efficacy', { answers }),
   /** 양육관 설문 12문항 (점수 없이 문장만) */
   parentingItems: () => call<ParentingItem[]>('GET', '/survey/parenting'),
   createFamily: (role: Role) => call<{ familyId: number }>('POST', '/families', { role }),
