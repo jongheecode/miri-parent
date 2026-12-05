@@ -1,9 +1,9 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 
 import { api, type Ending } from '@/api';
-import { Backdrop, Stage } from '@/components/screen';
+import { Backdrop, LoadState, Stage } from '@/components/screen';
 import { Gauge, OutlineTitle, Panel, PrimaryButton, SecondaryButton } from '@/components/ui';
 import { balconyImage } from '@/data';
 import { callName } from '@/lib/korean';
@@ -16,6 +16,12 @@ export default function EndingScreen() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [to, setTo] = useState('엄마 아빠에게');
+
+  const [attempt, setAttempt] = useState(0);
+  const retry = () => {
+    setError('');
+    setAttempt((a) => a + 1);
+  };
 
   useEffect(() => {
     api
@@ -30,7 +36,7 @@ export default function EndingScreen() {
         return api.ending(me.childId).then(setE);
       })
       .catch(() => setError('엔딩을 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요.'));
-  }, []);
+  }, [attempt]);
 
   if (!e) {
     return (
@@ -42,11 +48,7 @@ export default function EndingScreen() {
           justifyContent: 'center',
         }}
       >
-        {error ? (
-          <Text style={{ fontFamily: fonts.body, color: colors.ink }}>{error}</Text>
-        ) : (
-          <ActivityIndicator color={colors.pink} />
-        )}
+        <LoadState error={error} onRetry={retry} />
       </View>
     );
   }

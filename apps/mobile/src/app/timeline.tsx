@@ -1,9 +1,9 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 
 import { api, type Timeline } from '@/api';
-import { Backdrop, Stage } from '@/components/screen';
+import { Backdrop, LoadState, Stage } from '@/components/screen';
 import { IconButton, OutlineTitle, Panel } from '@/components/ui';
 import { interiorImages } from '@/data';
 import { colors, fonts } from '@/theme';
@@ -21,12 +21,18 @@ export default function TimelineScreen() {
   const [data, setData] = useState<Timeline | null>(null);
   const [error, setError] = useState('');
 
+  const [attempt, setAttempt] = useState(0);
+  const retry = () => {
+    setError('');
+    setAttempt((a) => a + 1);
+  };
+
   useEffect(() => {
     api
       .me()
       .then((me) => (me.childId ? api.timeline(me.childId).then(setData) : router.replace('/')))
       .catch(() => setError('기록을 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요.'));
-  }, []);
+  }, [attempt]);
 
   if (!data) {
     return (
@@ -38,11 +44,7 @@ export default function TimelineScreen() {
           justifyContent: 'center',
         }}
       >
-        {error ? (
-          <Text style={{ fontFamily: fonts.body, color: colors.ink }}>{error}</Text>
-        ) : (
-          <ActivityIndicator color={colors.pink} />
-        )}
+        <LoadState error={error} onRetry={retry} />
       </View>
     );
   }

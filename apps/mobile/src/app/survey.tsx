@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { api, startRoute, type ParentingItem } from '@/api';
 import { Backdrop, Stage } from '@/components/screen';
@@ -16,12 +16,13 @@ export default function Survey() {
   const [items, setItems] = useState<ParentingItem[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     api
       .parentingItems()
       .then(setItems)
       .catch(() => setError('양육관 문항을 불러오지 못했어요.'));
-  }, []);
+  }, [attempt]);
   const total = surveyItems.length + items.length;
   const i = answers.length + parenting.length;
   const inParenting = answers.length === surveyItems.length && items.length > 0;
@@ -151,6 +152,29 @@ export default function Survey() {
           <Text style={{ marginTop: 10, fontFamily: fonts.body, fontSize: 13, color: colors.down }}>
             {error}
           </Text>
+        )}
+        {error !== '' && items.length === 0 && (
+          // 양육관 문항을 못 받으면 20번 뒤에 막히지 않게
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              setError('');
+              setAttempt((a) => a + 1);
+            }}
+            hitSlop={8}
+            style={{ marginTop: 6, alignSelf: 'flex-start' }}
+          >
+            <Text
+              style={{
+                fontFamily: fonts.title,
+                fontSize: 14,
+                color: colors.pinkInk,
+                textDecorationLine: 'underline',
+              }}
+            >
+              다시 불러오기
+            </Text>
+          </Pressable>
         )}
       </Panel>
 

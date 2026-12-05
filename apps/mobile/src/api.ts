@@ -285,6 +285,12 @@ export const api = {
     call<SharedEvent>('POST', `/shared-events/${id}/pick`, { choice }),
   ending: (childId: number) => call<Ending>('GET', `/children/${childId}/ending`),
   replay: (childId: number) => call<{ childId: number }>('POST', `/children/${childId}/replay`),
+  /** 오늘 나눈 이야기 (안전 안내로 바뀐 말은 빠진다) */
+  messages: (childId: number) =>
+    call<{ role: 'child' | 'parent'; text: string; at: string }[]>(
+      'GET',
+      `/children/${childId}/messages`,
+    ),
   registerDevice: (token: string) => call<void>('POST', '/devices', { token }),
   devNextDay: (childId: number) => call<void>('POST', `/dev/children/${childId}/next-day`),
 };

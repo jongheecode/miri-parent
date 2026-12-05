@@ -55,6 +55,7 @@ jest.mock('@/api', () => ({
     friendJoin: jest.fn(),
     sharedEvent: jest.fn(),
     sharedPick: jest.fn(),
+    messages: jest.fn(),
     ending: jest.fn(),
     replay: jest.fn(),
   },
@@ -382,6 +383,23 @@ describe('커플 연결', () => {
   });
 });
 
+describe('오늘 나눈 이야기', () => {
+  test('대화 화면에서 오늘 주고받은 말을 다시 본다', async () => {
+    mocked.messages.mockResolvedValue([
+      { role: 'child', text: '으앙… 으앙…', at: '' },
+      { role: 'parent', text: '괜찮아, 엄마 여기 있어', at: '' },
+    ]);
+    await render(<Chat />);
+    await act(async () => {
+      await fireEvent.press(await screen.findByLabelText('오늘 나눈 이야기 보기'));
+    });
+    expect(screen.getByText('오늘 나눈 이야기')).toBeTruthy();
+    expect(screen.getByText('괜찮아, 엄마 여기 있어')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('닫기'));
+    expect(screen.queryByText('오늘 나눈 이야기')).toBeNull();
+  });
+});
+
 describe('커플 동시 응답', () => {
   test('먼저 답하면 상대를 기다린다고 알린다', async () => {
     mocked.answer.mockResolvedValue(talked({ reply: null, changes: [], waitingFor: '아빠' }));
@@ -404,6 +422,18 @@ describe('커플 동시 응답', () => {
 });
 
 describe('주간 결산 (실제 아이)', () => {
+  test('불러오지 못하면 다시 불러오기로 이어 갈 수 있다', async () => {
+    mocked.report
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValue({ ...demoReport, couple: null });
+    await render(<Report />);
+    expect(await screen.findByText('결산을 불러오지 못했어요.')).toBeTruthy();
+    await act(async () => {
+      await fireEvent.press(screen.getByText('다시 불러오기'));
+    });
+    expect(await screen.findByText(demoReport.title)).toBeTruthy();
+  });
+
   test('서버 결산을 보여 주고, 혼자 키우면 우리 두 사람 탭이 없다', async () => {
     mocked.report.mockResolvedValue({ ...demoReport, couple: null, title: '든든한 원칙파' });
     await render(<Report />);

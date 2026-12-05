@@ -1,9 +1,9 @@
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, ScrollView, Text, TextInput, View } from 'react-native';
+import { ScrollView, Text, TextInput, View } from 'react-native';
 
 import { api, ApiError, type ChildView, type Friend, type SharedEvent } from '@/api';
-import { Backdrop, Stage } from '@/components/screen';
+import { Backdrop, LoadState, Stage } from '@/components/screen';
 import {
   ChildAvatar,
   Chip,
@@ -169,7 +169,13 @@ export default function Friends() {
           justifyContent: 'center',
         }}
       >
-        {error ? <Text style={body}>{error}</Text> : <ActivityIndicator color={colors.pink} />}
+        <LoadState
+          error={error}
+          onRetry={() => {
+            setError('');
+            load();
+          }}
+        />
       </View>
     );
   }

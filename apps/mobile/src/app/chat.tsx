@@ -1,9 +1,9 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { api, ApiError, type ChildView, type TalkResult } from '@/api';
-import { Backdrop, Stage, STAGE_H } from '@/components/screen';
+import { Backdrop, LoadState, Stage, STAGE_H } from '@/components/screen';
 import {
   ChildAvatar,
   Chip,
@@ -34,14 +34,22 @@ export default function Chat() {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [focused, setFocused] = useState(false);
+  const [logOpen, setLogOpen] = useState(false);
+  const [log, setLog] = useState<{ role: 'child' | 'parent'; text: string }[]>([]);
   const [turnsLeft, setTurnsLeft] = useState<number | null>(null);
+
+  const [attempt, setAttempt] = useState(0);
+  const retry = () => {
+    setError('');
+    setAttempt((a) => a + 1);
+  };
 
   useEffect(() => {
     api
       .me()
       .then((me) => (me.childId ? api.child(me.childId).then(setChild) : router.replace('/')))
       .catch(() => setError('불러오지 못했어요.'));
-  }, []);
+  }, [attempt]);
 
   const eventOpen = !!child?.today && !child.today.answered;
 
@@ -95,11 +103,7 @@ export default function Chat() {
           justifyContent: 'center',
         }}
       >
-        {error ? (
-          <Text style={{ fontFamily: fonts.body, color: colors.ink }}>{error}</Text>
-        ) : (
-          <ActivityIndicator color={colors.pink} />
-        )}
+        <LoadState error={error} onRetry={retry} />
       </View>
     );
   }
@@ -161,7 +165,85 @@ export default function Chat() {
         />
         <Chip>{placeById[place].short}</Chip>
         <Chip>{time}</Chip>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="오늘 나눈 이야기 보기"
+          onPress={async () => {
+            setLog([]);
+            setLogOpen(true);
+            setLog(await api.messages(child.id).catch(() => []));
+          }}
+          style={{ marginLeft: 'auto' }}
+        >
+          <Chip>오늘 이야기</Chip>
+        </Pressable>
       </View>
+
+      {logOpen && (
+        // 오늘 나눈 이야기: 아이 말은 왼쪽 손글씨, 부모 말은 오른쪽
+        <Pop style={{ position: 'absolute', left: 14, right: 14, top: 70, bottom: 40, zIndex: 10 }}>
+          <Panel style={{ flex: 1, paddingTop: 16, paddingHorizontal: 16, paddingBottom: 12 }}>
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+              }}
+            >
+              <Text
+                accessibilityRole="header"
+                style={{ fontFamily: fonts.title, fontSize: 19, color: colors.pinkInk }}
+              >
+                오늘 나눈 이야기
+              </Text>
+              <IconButton icon="close" label="닫기" onPress={() => setLogOpen(false)} />
+            </View>
+            <ScrollView
+              style={{ marginTop: 8 }}
+              contentContainerStyle={{ gap: 10, paddingBottom: 8 }}
+            >
+              {log.length === 0 && (
+                <Text style={{ fontFamily: fonts.body, fontSize: 14, color: colors.ink2 }}>
+                  아직 오늘 나눈 이야기가 없어요.
+                </Text>
+              )}
+              {log.map((m, i) => (
+                <View
+                  key={i}
+                  style={{
+                    alignSelf: m.role === 'child' ? 'flex-start' : 'flex-end',
+                    maxWidth: '82%',
+                    backgroundColor: m.role === 'child' ? '#FFF1F5' : '#FFF6EE',
+                    borderRadius: 16,
+                    paddingVertical: 8,
+                    paddingHorizontal: 12,
+                  }}
+                >
+                  <Text
+                    style={
+                      m.role === 'child'
+                        ? {
+                            fontFamily: fonts.hand,
+                            fontSize: 18,
+                            lineHeight: 23,
+                            color: colors.pinkInk,
+                          }
+                        : {
+                            fontFamily: fonts.body,
+                            fontSize: 14,
+                            lineHeight: 20,
+                            color: colors.ink,
+                          }
+                    }
+                  >
+                    {m.text}
+                  </Text>
+                </View>
+              ))}
+            </ScrollView>
+          </Panel>
+        </Pop>
+      )}
 
       {!done && step === 'choose' && (
         // 아래(아이 사진 위)에 붙여서, 선택지·안내 문구가 늘면 위로 자란다

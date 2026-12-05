@@ -1,10 +1,10 @@
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { api, type Settings } from '@/api';
 import { koDate } from '@/components/home-screen';
-import { Backdrop, Stage } from '@/components/screen';
+import { Backdrop, LoadState, Stage } from '@/components/screen';
 import { IconButton, OutlineTitle, Panel, PrimaryButton, SecondaryButton } from '@/components/ui';
 import { interiorImages } from '@/data';
 import { colors, fonts } from '@/theme';
@@ -51,12 +51,18 @@ export default function SettingsScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
+  const [attempt, setAttempt] = useState(0);
+  const retry = () => {
+    setError('');
+    setAttempt((a) => a + 1);
+  };
+
   useEffect(() => {
     api
       .settings()
       .then(setS)
       .catch(() => setError('설정을 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요.'));
-  }, []);
+  }, [attempt]);
 
   const run = useCallback(
     async (job: () => Promise<Settings | void>) => {
@@ -86,11 +92,7 @@ export default function SettingsScreen() {
           justifyContent: 'center',
         }}
       >
-        {error ? (
-          <Text style={{ fontFamily: fonts.body, color: colors.ink }}>{error}</Text>
-        ) : (
-          <ActivityIndicator color={colors.pink} />
-        )}
+        <LoadState error={error} onRetry={retry} />
       </View>
     );
   }

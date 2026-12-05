@@ -1,9 +1,9 @@
 import { Image, type ImageProps } from 'expo-image';
 import { useState, type ReactNode } from 'react';
-import { Text, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { colors } from '@/theme';
+import { colors, fonts } from '@/theme';
 
 export const STAGE_W = 390;
 export const STAGE_H = 844;
@@ -88,6 +88,44 @@ function AiMark() {
       <Text style={{ fontSize: 9, lineHeight: 13, color: 'rgba(255,255,255,0.9)' }}>
         미리부모 · AI 생성
       </Text>
+    </View>
+  );
+}
+
+/** 불러오는 중이면 동그라미, 실패하면 무엇이 안 됐는지와 '다시 불러오기' (오류는 막다른 길이 아니게) */
+export function LoadState({ error, onRetry }: { error: string; onRetry: () => void }) {
+  if (!error) return <ActivityIndicator color={colors.pink} />;
+  return (
+    <View style={{ alignItems: 'center', gap: 14, paddingHorizontal: 32 }}>
+      <Text
+        accessibilityLiveRegion="polite"
+        style={{
+          textAlign: 'center',
+          fontFamily: fonts.body,
+          fontSize: 15,
+          lineHeight: 22,
+          color: colors.ink,
+        }}
+      >
+        {error}
+      </Text>
+      <Pressable
+        accessibilityRole="button"
+        onPress={onRetry}
+        style={({ pressed }) => ({
+          height: 44,
+          paddingHorizontal: 22,
+          borderRadius: 999,
+          backgroundColor: '#FFFFFF',
+          boxShadow: `0 ${pressed ? 1 : 4}px 0 #EBD7E1`,
+          transform: [{ translateY: pressed ? 3 : 0 }],
+          justifyContent: 'center',
+        })}
+      >
+        <Text style={{ fontFamily: fonts.title, fontSize: 16, color: colors.ink }}>
+          다시 불러오기
+        </Text>
+      </Pressable>
     </View>
   );
 }
