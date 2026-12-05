@@ -1,5 +1,7 @@
+import * as Haptics from 'expo-haptics';
 import { useId, type ReactNode } from 'react';
 import {
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -15,6 +17,21 @@ import { colors, fonts } from '@/theme';
 import { Icon, type IconName } from './icons';
 
 type Style = StyleProp<ViewStyle>;
+
+/** 누르면 폰이 살짝 톡 (실기기만). 선택지는 더 가벼운 선택 진동 */
+function withTap(onPress?: () => void, kind: 'light' | 'select' = 'light') {
+  if (!onPress) return undefined;
+  return () => {
+    if (Platform.OS !== 'web') {
+      const feel =
+        kind === 'select'
+          ? Haptics.selectionAsync()
+          : Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      feel.catch(() => {}); // 진동이 없는 기기여도 버튼은 그대로
+    }
+    onPress();
+  };
+}
 
 export function Panel({
   children,
@@ -56,7 +73,7 @@ export function PrimaryButton({
   return (
     <Pressable
       accessibilityRole="button"
-      onPress={onPress}
+      onPress={withTap(onPress)}
       disabled={disabled}
       style={({ pressed }) => [
         s.btn,
@@ -84,7 +101,7 @@ export function SecondaryButton({
   return (
     <Pressable
       accessibilityRole="button"
-      onPress={onPress}
+      onPress={withTap(onPress)}
       disabled={disabled}
       style={({ pressed }) => [
         s.btn2,
@@ -119,7 +136,7 @@ export function IconButton({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      onPress={onPress}
+      onPress={withTap(onPress)}
       style={[s.icon, { width: size, height: size, borderRadius: size / 2 }, style]}
     >
       <Icon
@@ -170,7 +187,7 @@ export function Choice({
   return (
     <Pressable
       accessibilityRole="button"
-      onPress={onPress}
+      onPress={withTap(onPress, 'select')}
       disabled={disabled}
       style={({ pressed, hovered }) => [
         s.choice,
