@@ -6,6 +6,7 @@ import com.miriparent.child.ChildRow
 import com.miriparent.engine.AgeClock
 import com.miriparent.engine.Catalog
 import com.miriparent.engine.EventType
+import com.miriparent.image.FaceArt
 import org.springframework.http.HttpStatus
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.security.core.annotation.AuthenticationPrincipal
@@ -148,6 +149,7 @@ class TimelineController(
     ): List<Graduation> {
         val childId = child.id
         val bornOn = child.bornOn
+        val hasFace = faces.has(child.familyId)
         val today = ChronoUnit.DAYS.between(bornOn, LocalDate.now(clock)).toInt()
         return NEXT.mapNotNull { (age, next) ->
             val day = AgeClock.firstDayOfAge(age)
@@ -162,7 +164,17 @@ class TimelineController(
                 } else {
                     visibleStats.map { (k, label) -> GraduationStat(label, from[k].roundToInt(), to[k].roundToInt()) }
                 }
-            Graduation(fromAge, age, date, stats, milestones.count { it.ageYears in fromAge until age }, next, faces.of(child, age))
+            Graduation(
+                fromAge,
+                age,
+                date,
+                stats,
+                milestones.count {
+                    it.ageYears in fromAge until age
+                },
+                next,
+                if (hasFace) FaceArt.dataUri(FaceArt.childFace(child.seed, age)) else null,
+            )
         }
     }
 }

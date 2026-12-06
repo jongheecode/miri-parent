@@ -59,6 +59,9 @@ class FaceFlowTest(
         post(t, "/me/face", """{"image":"$photo","consent":false}""").andExpect { status { isBadRequest() } }
         post(t, "/me/face", """{"image":"${Base64.getEncoder().encodeToString("not an image".toByteArray())}","consent":true}""")
             .andExpect { status { isBadRequest() } }
+        // 작은 파일이 60000×60000을 주장해도 픽셀을 풀지 않고 거절한다
+        post(t, "/me/face", """{"image":"${Base64.getEncoder().encodeToString(hugePngHeader())}","consent":true}""")
+            .andExpect { status { isBadRequest() } }
         post(t, "/me/face", """{"image":"data:image/png;base64,$photo","consent":true}""").andExpect { status { isOk() } }
 
         assertTrue(get(t, "/me")["hasFace"].asBoolean())
@@ -68,5 +71,30 @@ class FaceFlowTest(
 
         mvc.delete("/me/face") { header("Authorization", "Bearer $t") }.andExpect { status { isOk() } }
         assertTrue(get(t, "/children/$id")["face"].isNull)
+    }
+
+    /** 머리말(IHDR)만 있고 크기는 60000×60000이라고 적힌 PNG */
+    private fun hugePngHeader(): ByteArray {
+        val ihdr =
+            java.nio.ByteBuffer
+                .allocate(17)
+                .put("IHDR".toByteArray())
+                .putInt(60000)
+                .putInt(60000)
+                .put(byteArrayOf(8, 2, 0, 0, 0))
+                .array()
+        val crc =
+            java.util.zip
+                .CRC32()
+                .apply { update(ihdr) }
+                .value
+                .toInt()
+        return java.nio.ByteBuffer
+            .allocate(8 + 4 + 17 + 4)
+            .put(byteArrayOf(-119, 80, 78, 71, 13, 10, 26, 10))
+            .putInt(13)
+            .put(ihdr)
+            .putInt(crc)
+            .array()
     }
 }

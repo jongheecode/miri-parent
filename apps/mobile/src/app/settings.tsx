@@ -63,8 +63,8 @@ export default function SettingsScreen() {
     api
       .me()
       .then((me) => setHasFace(!!me.hasFace))
-      .catch(() => {});
-  }, []);
+      .catch(() => setError('설정을 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요.'));
+  }, [attempt]);
 
   useEffect(() => {
     api

@@ -11,7 +11,6 @@ import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
 import java.util.Base64
 import java.util.SplittableRandom
-import java.util.concurrent.ConcurrentHashMap
 import javax.imageio.ImageIO
 
 /**
@@ -21,7 +20,15 @@ import javax.imageio.ImageIO
  */
 object FaceArt {
     private const val SIZE = 320
-    private val cache = ConcurrentHashMap<String, ByteArray>()
+
+    // 최근에 그린 것만 남긴다 (오래 안 쓴 것부터 버림). 그리기는 몇 ms라 놓쳐도 다시 그리면 된다
+    private const val CACHE_MAX = 512
+    private val cache =
+        java.util.Collections.synchronizedMap(
+            object : LinkedHashMap<String, ByteArray>(64, 0.75f, true) {
+                override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, ByteArray>) = size > CACHE_MAX
+            },
+        )
 
     private val skins = listOf(Color(0xFFE3CC), Color(0xF8D3B2), Color(0xEFC29C))
     private val hairs = listOf(Color(0x3B2A22), Color(0x24191A), Color(0x5A3A26))
@@ -47,6 +54,11 @@ object FaceArt {
         )
     }
 
+    private fun cached(
+        key: String,
+        draw: (String) -> ByteArray,
+    ): ByteArray = cache[key] ?: draw(key).also { cache[key] = it }
+
     fun dataUri(png: ByteArray): String = "data:image/png;base64," + Base64.getEncoder().encodeToString(png)
 
     /** [age]살 얼굴 (0~18). 나이가 들수록 얼굴이 길어지고 머리가 자란다 */
@@ -54,7 +66,7 @@ object FaceArt {
         seed: Long,
         age: Int,
     ): ByteArray =
-        cache.computeIfAbsent("face:$seed:$age") {
+        cached("face:$seed:$age") {
             png(SIZE, SIZE) { g ->
                 val l = look(seed)
                 g.color = l.back
@@ -71,7 +83,7 @@ object FaceArt {
         ageB: Int,
         close: Boolean,
     ): ByteArray =
-        cache.computeIfAbsent("together:$seedA:$ageA:$seedB:$ageB:$close") {
+        cached("together:$seedA:$ageA:$seedB:$ageB:$close") {
             val w = 480
             val h = 320
             png(w, h) { g ->

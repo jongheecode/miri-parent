@@ -16,25 +16,28 @@ export function FaceUpload({ onDone }: { onDone: () => void }) {
   const [error, setError] = useState('');
 
   const pick = async () => {
+    if (busy) return;
     setError('');
-    const res = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 0.6,
-      base64: true,
-    });
-    if (res.canceled) return;
-    const a = res.assets[0];
-    const image = a.base64 ?? (a.uri.startsWith('data:') ? a.uri : null);
-    if (!image) return setError('사진을 읽지 못했어요. 다른 사진을 골라 주세요.');
-    if ((a.fileSize ?? 0) > MAX_BYTES) return setError('5MB보다 작은 사진을 골라 주세요.');
-    setBusy(true);
+    setBusy(true); // 사진첩이 두 번 열리지 않게 고르는 동안에도 막는다
     try {
+      const res = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.6,
+        base64: true,
+      });
+      if (res.canceled) return;
+      const a = res.assets[0];
+      const image = a.base64 ?? (a.uri.startsWith('data:') ? a.uri : null);
+      if (!image) return setError('사진을 읽지 못했어요. 다른 사진을 골라 주세요.');
+      if ((a.fileSize ?? 0) > MAX_BYTES) return setError('5MB보다 작은 사진을 골라 주세요.');
       await api.uploadFace(image);
       onDone();
     } catch {
-      setError('사진을 올리지 못했어요. 얼굴이 보이는 사진 파일인지 확인해 주세요.');
+      setError(
+        '사진을 올리지 못했어요. 사진첩 접근을 허용했는지, 사진 파일이 맞는지 확인해 주세요.',
+      );
     } finally {
       setBusy(false);
     }

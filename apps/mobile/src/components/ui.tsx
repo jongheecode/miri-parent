@@ -434,6 +434,29 @@ export function ChildAvatar({
       >
         {uri ? '' : initial}
       </Text>
+      {uri ? (
+        // AI가 만든 얼굴에는 작게라도 표시를 붙인다 (기획서 'AI 생성 표시')
+        <View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            bottom: Math.max(1, Math.round(size * 0.04)),
+            paddingHorizontal: 3,
+            borderRadius: 3,
+            backgroundColor: 'rgba(0,0,0,0.32)',
+          }}
+        >
+          <Text
+            style={{
+              fontSize: Math.max(6, Math.round(size * 0.13)),
+              lineHeight: Math.max(8, Math.round(size * 0.17)),
+              color: 'rgba(255,255,255,0.92)',
+            }}
+          >
+            AI
+          </Text>
+        </View>
+      ) : null}
     </View>
   );
 }

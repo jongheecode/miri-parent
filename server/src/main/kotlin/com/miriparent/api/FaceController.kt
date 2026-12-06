@@ -52,6 +52,7 @@ class FaceController(
 ) {
     companion object {
         const val MAX_BYTES = 5 * 1024 * 1024
+        const val MAX_SIDE = 8000
     }
 
     @PostMapping("/me/face")
@@ -64,8 +65,20 @@ class FaceController(
             runCatching { Base64.getMimeDecoder().decode(body.image.substringAfter("base64,")) }
                 .getOrElse { throw ResponseStatusException(HttpStatus.BAD_REQUEST, "사진을 읽지 못했다") }
         if (bytes.size > MAX_BYTES) throw ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE, "사진은 5MB까지")
-        val image = runCatching { ImageIO.read(ByteArrayInputStream(bytes)) }.getOrNull()
-        if (image == null) throw ResponseStatusException(HttpStatus.BAD_REQUEST, "사진 파일이 아니다")
+        // 픽셀을 풀지 않고 머리말로 크기만 본다 (작은 파일이 거대한 크기를 주장해 메모리를 터뜨리지 못하게)
+        val size =
+            runCatching {
+                ImageIO.createImageInputStream(ByteArrayInputStream(bytes)).use { input ->
+                    val reader = ImageIO.getImageReaders(input).next()
+                    try {
+                        reader.input = input
+                        reader.getWidth(0) to reader.getHeight(0)
+                    } finally {
+                        reader.dispose()
+                    }
+                }
+            }.getOrNull() ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "사진 파일이 아니다")
+        if (size.first > MAX_SIDE || size.second > MAX_SIDE) throw ResponseStatusException(HttpStatus.BAD_REQUEST, "사진이 너무 크다")
         bytes.fill(0) // 원본은 남기지 않는다
         jdbc
             .sql("update users set face_at = now() where id = ?")

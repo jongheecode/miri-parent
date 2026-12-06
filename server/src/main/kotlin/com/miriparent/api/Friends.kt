@@ -270,6 +270,7 @@ class FriendService(
         val resolved: Boolean,
         val bondBefore: Int?,
         val bondAfter: Int?,
+        val date: LocalDate, // 사건이 열린 날
     )
 
     private fun row(
@@ -293,6 +294,7 @@ class FriendService(
                     rs.getTimestamp("resolved_at") != null,
                     rs.getObject("bond_before") as Int?,
                     rs.getObject("bond_after") as Int?,
+                    rs.getObject("date", LocalDate::class.java),
                 )
             }.list()
             .firstOrNull()
@@ -486,13 +488,24 @@ class FriendService(
         return counts.map { (100.0 * it / total).let(Math::round).toInt() }
     }
 
+    /** 그날 두 아이의 나이로 그린다 (나중에 다시 열어도 그날 사진 그대로) */
     private fun photo(
         me: ChildRow?,
         friend: ChildRow?,
+        date: LocalDate,
         close: Boolean,
     ): String? {
         if (me == null || friend == null || !faces.has(me.familyId) || !faces.has(friend.familyId)) return null
-        return FaceArt.dataUri(FaceArt.together(me.seed, age(me), friend.seed, age(friend), close))
+        val ageOn = { c: ChildRow ->
+            AgeClock
+                .ageAt(
+                    ChronoUnit.DAYS
+                        .between(c.bornOn, date)
+                        .toInt()
+                        .coerceAtLeast(0),
+                ).years
+        }
+        return FaceArt.dataUri(FaceArt.together(me.seed, ageOn(me), friend.seed, ageOn(friend), close))
     }
 
     fun view(
@@ -536,7 +549,7 @@ class FriendService(
                     bondBefore,
                     r.bondAfter ?: bondBefore,
                     stats(def),
-                    photo(me, friend, out.friendship > 0),
+                    photo(me, friend, r.date, out.friendship > 0),
                 )
             } else {
                 null
