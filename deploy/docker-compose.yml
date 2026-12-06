@@ -1,0 +1,42 @@
+# 운영(베타) 서버 한 대에 API 서버, PostgreSQL, HTTPS(Caddy)를 같이 띄운다. 안내: docs/deploy.md
+#   cp deploy/.env.example deploy/.env   # 값 채우기
+#   docker compose -f deploy/docker-compose.yml up -d --build
+# DB 포트는 밖으로 열지 않는다. 밖에서 들어오는 길은 Caddy의 80·443뿐이다
+services:
+  db:
+    image: postgres:16-alpine
+    env_file: .env
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      retries: 10
+
+  server:
+    build: ../server
+    env_file: .env
+    environment:
+      DATABASE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-miri}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2-alpine
+    env_file: .env
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on:
+      - server
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  caddy_data:
