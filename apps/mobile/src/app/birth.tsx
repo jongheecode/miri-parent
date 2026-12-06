@@ -1,12 +1,14 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { api, type Axis, type Source, type Temperament } from '@/api';
 import Animated, { ZoomIn } from 'react-native-reanimated';
 
+import { FaceUpload } from '@/components/face-upload';
 import { Backdrop, Stage } from '@/components/screen';
 import {
+  AiPhoto,
   Chip,
   Gauge,
   Gradient,
@@ -52,12 +54,14 @@ export default function Birth() {
   const [preview, setPreview] = useState<Preview | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [uploading, setUploading] = useState(false);
+  const [loaded, setLoaded] = useState(0); // 사진을 올리면 다시 불러와 얼굴을 받는다
   useEffect(() => {
     api
       .birthPreview(seed)
       .then(setPreview)
       .catch(() => setError('아이 정보를 불러오지 못했어요.'));
-  }, [seed]);
+  }, [seed, loaded]);
   const couple = (preview?.parents.length ?? 0) > 1;
 
   const start = async () => {
@@ -148,6 +152,55 @@ export default function Birth() {
           />
         </View>
       </Panel>
+
+      {/* 신생아 사진 (기획서 '얼굴 최초 공개'). 사진이 없으면 올리는 자리를 보여 준다 */}
+      <View style={{ position: 'absolute', left: 0, right: 0, top: 262, alignItems: 'center' }}>
+        {preview?.face ? (
+          <AiPhoto
+            uri={preview.face}
+            width={150}
+            tilt={-3}
+            label={`${callName(name || '하린')}의 신생아 얼굴 사진`}
+          />
+        ) : (
+          preview && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="사진으로 아이 얼굴 만들기"
+              onPress={() => setUploading(true)}
+              style={{
+                width: 150,
+                height: 150,
+                borderRadius: 18,
+                borderWidth: 3,
+                borderStyle: 'dashed',
+                borderColor: '#FFFFFF',
+                backgroundColor: 'rgba(255,255,255,0.55)',
+                alignItems: 'center',
+                justifyContent: 'center',
+                paddingHorizontal: 14,
+              }}
+            >
+              <Text
+                style={{
+                  textAlign: 'center',
+                  fontFamily: fonts.title,
+                  fontSize: 16,
+                  lineHeight: 22,
+                  color: colors.pinkInk,
+                }}
+              >
+                {`사진으로\n얼굴 만들기`}
+              </Text>
+              <Text
+                style={{ marginTop: 4, fontFamily: fonts.body, fontSize: 12, color: colors.ink2 }}
+              >
+                안 해도 괜찮아요
+              </Text>
+            </Pressable>
+          )
+        )}
+      </View>
 
       <Panel
         style={{
@@ -267,6 +320,27 @@ export default function Birth() {
         onPress={start}
         style={{ position: 'absolute', left: 18, right: 18, bottom: 30 }}
       />
+      {uploading && (
+        <Panel
+          style={{ position: 'absolute', left: 18, right: 18, top: 210, padding: 18, gap: 10 }}
+        >
+          <Text style={{ fontFamily: fonts.title, fontSize: 20, color: colors.ink }}>
+            사진으로 얼굴 만들기
+          </Text>
+          <FaceUpload
+            onDone={() => {
+              setUploading(false);
+              setLoaded((n) => n + 1);
+            }}
+          />
+          <SecondaryButton
+            label="닫기"
+            height={44}
+            fontSize={16}
+            onPress={() => setUploading(false)}
+          />
+        </Panel>
+      )}
       {error !== '' && preview && (
         <Text
           accessibilityLiveRegion="polite"

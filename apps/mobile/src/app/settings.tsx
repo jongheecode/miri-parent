@@ -4,6 +4,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { api, type Settings } from '@/api';
 import { koDate } from '@/components/home-screen';
+import { FaceUpload } from '@/components/face-upload';
 import { Backdrop, LoadState, Stage } from '@/components/screen';
 import { IconButton, OutlineTitle, Panel, PrimaryButton, SecondaryButton } from '@/components/ui';
 import { interiorImages } from '@/data';
@@ -50,12 +51,20 @@ export default function SettingsScreen() {
   const [confirm, setConfirm] = useState<'unlink' | 'delete' | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [hasFace, setHasFace] = useState<boolean | null>(null);
 
   const [attempt, setAttempt] = useState(0);
   const retry = () => {
     setError('');
     setAttempt((a) => a + 1);
   };
+
+  useEffect(() => {
+    api
+      .me()
+      .then((me) => setHasFace(!!me.hasFace))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     api
@@ -163,6 +172,28 @@ export default function SettingsScreen() {
               아이가 먼저 건넨 말을 이 시간에 알려 드려요. 이미 답한 날은 조용히 넘어가요.
             </Text>
           </Row>
+
+          {hasFace !== null && (
+            <Row title="내 얼굴 사진">
+              {hasFace ? (
+                <>
+                  <Text style={hint}>
+                    올려 두셨어요. 원본은 지웠고, 아이 얼굴 사진을 만드는 데만 썼어요. 그만두면 두
+                    사람 모두 사진이 없을 때 아이 얼굴이 이니셜로 돌아가요.
+                  </Text>
+                  <SecondaryButton
+                    label="사진 사용 그만두기"
+                    height={46}
+                    fontSize={16}
+                    disabled={busy}
+                    onPress={() => run(async () => setHasFace((await api.removeFace()).hasFace))}
+                  />
+                </>
+              ) : (
+                <FaceUpload onDone={() => setHasFace(true)} />
+              )}
+            </Row>
+          )}
 
           {s.childId !== null && growing && (
             <Row title="휴가">

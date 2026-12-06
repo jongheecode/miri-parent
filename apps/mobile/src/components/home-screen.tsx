@@ -148,6 +148,7 @@ export function toRealChild(
   const evening = now.getHours() >= 18;
   return {
     name: c.name,
+    face: c.face ?? null,
     ageYears: c.ageYears,
     sub: subByStage[c.stage],
     place,
@@ -179,6 +180,7 @@ export function toRealChild(
 /** 서버에서 온 실제 아이. 없으면 디자인 데모(나이 전환·빨리 감기)로 동작한다 */
 export type RealChild = {
   name: string;
+  face?: string | null; // 지금 나이 얼굴 사진 (없으면 이니셜)
   ageYears: number;
   sub: string;
   place: PlaceId;
@@ -210,6 +212,7 @@ export function HomeScreen({ real }: { real?: RealChild }) {
   const [demoAge, setAge] = useState(10);
   const age = real?.ageYears ?? demoAge;
   const name = real?.name ?? '하린';
+  const face = real?.face ?? null;
   const called = callName(name);
   const [inside, setInside] = useState<PlaceId | null>(null);
   const [shown, setShown] = useState<PlaceId | null>(null); // 실내가 사라지는 동안에도 사진을 남긴다
@@ -381,6 +384,7 @@ export function HomeScreen({ real }: { real?: RealChild }) {
                 )}
                 <ChildPin
                   initial={name[0]}
+                  uri={face}
                   pt={pt}
                   waiting={sim === 'now'}
                   walking={sim === 'moving'}
@@ -531,6 +535,7 @@ export function HomeScreen({ real }: { real?: RealChild }) {
               </Text>
               <ChildAvatar
                 initial={name[0]}
+                uri={face}
                 size={60}
                 shape="circle"
                 borderWidth={3}
@@ -587,7 +592,7 @@ export function HomeScreen({ real }: { real?: RealChild }) {
             paddingRight: 12,
           }}
         >
-          <ChildAvatar initial={name[0]} size={36} shape="circle" border={false} />
+          <ChildAvatar initial={name[0]} uri={face} size={36} shape="circle" border={false} />
           <View style={{ minWidth: 0 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
               <Text

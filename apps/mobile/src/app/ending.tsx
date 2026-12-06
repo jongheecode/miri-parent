@@ -5,6 +5,7 @@ import { ScrollView, Text, View } from 'react-native';
 import { api, type Efficacy, type Ending } from '@/api';
 import { Backdrop, LoadState, Stage } from '@/components/screen';
 import {
+  AiPhoto,
   Choice,
   Gauge,
   OutlineTitle,
@@ -85,6 +86,15 @@ export default function EndingScreen() {
         <OutlineTitle size={40} style={{ alignSelf: 'center' }}>
           {`18살 ${called}`}
         </OutlineTitle>
+        {e.face && (
+          <AiPhoto
+            uri={e.face}
+            width={150}
+            tilt={2}
+            label={`18살 ${called}의 얼굴 사진`}
+            style={{ alignSelf: 'center', marginTop: 14 }}
+          />
+        )}
 
         {/* 두 유형의 조합: 이름표 두 장 */}
         <View style={{ marginTop: 18, flexDirection: 'row', justifyContent: 'center', gap: 8 }}>

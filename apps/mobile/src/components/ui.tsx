@@ -1,6 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import { useId, type ReactNode } from 'react';
 import {
+  Image,
   Platform,
   Pressable,
   StyleSheet,
@@ -363,7 +364,7 @@ export function Gauge({
   );
 }
 
-// 지금은 이니셜. 나중에 AI 실사 얼굴 이미지로 바꾼다
+// 얼굴 사진(uri)이 있으면 사진, 없으면 이니셜 (부모가 사진을 안 올렸거나 사진 사용을 거둔 경우)
 const avatarTones = {
   child: { colors: ['#FFE3CF', '#F7C3A0'], ink: '#B86A45', edge: '#F2D5DF', angle: 160 },
   friend: { colors: ['#D8F6EA', '#9FE0C8'], ink: '#2E8F6E', edge: '#CDEFE2', angle: 160 },
@@ -379,9 +380,11 @@ export function ChildAvatar({
   border = true,
   borderWidth = 4,
   tone = 'child',
+  uri,
   style,
 }: {
   initial: string;
+  uri?: string | null;
   size?: number;
   shape?: 'rounded' | 'circle';
   border?: boolean;
@@ -415,6 +418,13 @@ export function ChildAvatar({
       ]}
     >
       <Gradient colors={t.colors} angle={t.angle} />
+      {uri ? (
+        <Image
+          source={{ uri }}
+          accessibilityIgnoresInvertColors
+          style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: '100%' }}
+        />
+      ) : null}
       <Text
         style={
           pin
@@ -422,8 +432,63 @@ export function ChildAvatar({
             : { fontFamily: fonts.title, fontSize: Math.round(size * 0.45), color: t.ink }
         }
       >
-        {initial}
+        {uri ? '' : initial}
       </Text>
+    </View>
+  );
+}
+
+// AI가 만든 아이 사진 (기획서: 오른쪽 아래에 '미리부모 · AI 생성'). 살짝 기운 하얀 테두리 사진
+export function AiPhoto({
+  uri,
+  width,
+  height = width,
+  tilt = 0,
+  label,
+  style,
+}: {
+  uri: string;
+  width: number;
+  height?: number;
+  tilt?: number;
+  label: string;
+  style?: Style;
+}) {
+  return (
+    <View
+      accessible
+      accessibilityRole="image"
+      accessibilityLabel={label}
+      style={[
+        {
+          width,
+          height,
+          borderRadius: 18,
+          borderWidth: 5,
+          borderColor: '#FFFFFF',
+          overflow: 'hidden',
+          boxShadow: '0 6px 0 #F2D5DF, 0 14px 26px rgba(110,60,90,0.22)',
+          transform: [{ rotate: `${tilt}deg` }],
+        },
+        style,
+      ]}
+    >
+      <Image source={{ uri }} style={{ width: '100%', height: '100%' }} />
+      <View
+        pointerEvents="none"
+        style={{
+          position: 'absolute',
+          right: 5,
+          bottom: 4,
+          paddingHorizontal: 4,
+          borderRadius: 4,
+          backgroundColor: 'rgba(0,0,0,0.28)',
+        }}
+      >
+        <Text style={{ fontSize: 9, lineHeight: 13, color: 'rgba(255,255,255,0.92)' }}>
+          미리부모 · AI 생성
+        </Text>
+      </View>
     </View>
   );
 }

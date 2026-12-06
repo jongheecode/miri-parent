@@ -8,6 +8,7 @@ import com.miriparent.engine.Catalog
 import com.miriparent.engine.ChildStats
 import com.miriparent.engine.Stat
 import com.miriparent.engine.inherit
+import com.miriparent.image.FaceArt
 import org.springframework.http.HttpStatus
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.security.core.annotation.AuthenticationPrincipal
@@ -36,6 +37,7 @@ data class MeView(
     val role: String?, // mom | dad
     val partnerRole: String?, // 커플로 연결됐으면 상대의 역할
     val inviteCode: String?, // 아직 혼자이고 초대 코드를 만들었으면
+    val hasFace: Boolean = false, // 내 얼굴 사진을 올렸는지 (원본은 없고 올린 사실만)
 )
 
 data class CreateFamilyRequest(
@@ -99,6 +101,7 @@ data class ChildView(
     val deleteOn: LocalDate? = null,
     val daysAway: Int = 0, // 마지막으로 답한 날부터 며칠 지났는지 (2 이상이면 어제를 놓쳤다)
     val todayDiff: List<Map<String, Any>> = emptyList(), // 어제보다 눈에 띄게 달라진 지표 [{stat, up}], 숫자 없이 방향만
+    val face: String? = null, // 지금 나이 얼굴 사진 (data URI). 가족 누구도 사진을 안 올렸으면 null
 )
 
 /** 화면에 보이는 지표 이름. 스트레스·신뢰는 숨은 지표라 숫자로 내보내지 않는다 (기획서 '지표 체계') */
@@ -150,6 +153,7 @@ class Api(
     private val children: ChildService,
     private val conversation: Conversation,
     private val clock: Clock,
+    private val faces: Faces,
 ) {
     private fun familyOf(userId: Long): Long? =
         jdbc
@@ -218,6 +222,12 @@ class Api(
             role = members.firstOrNull { it.userId == uid }?.role,
             partnerRole = members.firstOrNull { it.userId != uid }?.role,
             inviteCode = invite,
+            hasFace =
+                jdbc
+                    .sql("select face_at is not null from users where id = ?")
+                    .param(uid)
+                    .query(Boolean::class.java)
+                    .single(),
         )
     }
 
@@ -287,14 +297,16 @@ class Api(
     fun birthPreview(
         @AuthenticationPrincipal jwt: Jwt,
         @RequestParam seed: Long,
-    ): Map<String, Any> {
+    ): Map<String, Any?> {
         val parents = repo.parentTraits(requireFamily(jwt.userId))
         if (parents.isEmpty()) throw ResponseStatusException(HttpStatus.CONFLICT, "성향 설문이 먼저 필요하다")
         val born = inherit(parents[0], parents.getOrNull(1), seed)
+        val fid = requireFamily(jwt.userId)
         return mapOf(
             "temperament" to born.temperament,
             "source" to born.source,
             "parents" to parents,
+            "face" to (if (faces.has(fid)) FaceArt.dataUri(FaceArt.childFace(seed, 0)) else null),
         )
     }
 
@@ -403,6 +415,7 @@ class Api(
                 repo.state(id, today.minusDays(1))?.first?.let { y ->
                     topChanges(y, stats).map { mapOf("stat" to it.stat, "up" to (it.delta > 0)) }
                 } ?: emptyList(),
+            face = faces.of(c, age.years),
         )
     }
 

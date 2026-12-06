@@ -52,6 +52,7 @@ data class Ending(
     val milestones: Int,
     val previous: EndingRun?, // 평행세계: 같은 아이를 먼저 키운 결과
     val notice: String,
+    val face: String? = null, // 18살 얼굴 사진. 저장하지 않고 열 때마다 붙인다 (사진 동의를 거두면 사라지게)
 )
 
 /**
@@ -68,6 +69,7 @@ class EndingController(
     private val props: LlmProperties,
     private val classifier: Classifier,
     private val json: JsonMapper,
+    private val faces: Faces,
 ) {
     companion object {
         val QUESTIONS =
@@ -112,7 +114,8 @@ class EndingController(
     ): Ending {
         val child = myChild(jwt.userId, id)
         if (child.status != "ended") throw ResponseStatusException(HttpStatus.CONFLICT, "아직 18살이 되지 않았다")
-        stored(id)?.let { return it }
+        val face = faces.of(child, 18)
+        stored(id)?.let { return it.copy(face = face) }
         val e = build(id)
         // 두 사람이 동시에 열어도 한 장만 남는다 (report_ending 고유 인덱스). 늦은 쪽은 먼저 저장된 엔딩을 본다
         jdbc
@@ -121,7 +124,7 @@ class EndingController(
             .param(id.toString())
             .param(json.writeValueAsString(e))
             .update()
-        return stored(id) ?: e
+        return (stored(id) ?: e).copy(face = face)
     }
 
     /** 평행세계 리플레이: 같은 시드로 같은 아이를 처음부터 다시 키운다. 앞의 아이 기록은 엔딩 비교용으로 남는다 */

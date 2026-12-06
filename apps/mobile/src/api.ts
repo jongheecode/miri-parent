@@ -70,6 +70,7 @@ export type Me = {
   role: Role | null;
   partnerRole: Role | null; // 커플로 연결됐으면 상대
   inviteCode: string | null;
+  hasFace?: boolean; // 내 얼굴 사진을 올렸는지
 };
 export type ParentingItem = { situation: string; options: string[] };
 /** 아이가 부르는 이름: mom 엄마, dad 아빠 */
@@ -101,6 +102,7 @@ export type ChildView = {
   deleteOn?: string | null; // 성장이 멈춘 아이가 지워지는 날
   daysAway?: number; // 마지막으로 답한 날부터 지난 날 (2 이상이면 어제를 놓쳤다)
   todayDiff?: { stat: string; up: boolean }[]; // 어제보다 달라진 지표의 방향
+  face?: string | null; // 지금 나이 얼굴 사진 (AI 생성, data URI). 사진이 없는 가족은 null
 };
 export type Settings = {
   pushHour: number;
@@ -132,6 +134,7 @@ export type Timeline = {
     stats: { label: string; from: number; to: number }[];
     milestones: number;
     next: string;
+    photo?: string | null; // 졸업 앨범: 그 나이 얼굴 사진
   }[];
 };
 export type Efficacy = { pre: number[] | null; post: number[] | null };
@@ -168,6 +171,7 @@ export type Ending = {
     interview: { question: string; answer: string }[];
   } | null;
   notice: string;
+  face?: string | null; // 18살 얼굴 사진
 };
 export type Friend = {
   familyId: number;
@@ -177,6 +181,7 @@ export type Friend = {
   bond: number; // 0~100
   level: 'AWKWARD' | 'ACQUAINTANCE' | 'FRIEND' | 'BEST';
   classmates: boolean;
+  face?: string | null; // 친구 아이 얼굴 사진 (친구에게만)
 };
 /** 두 집 공동 사건 (내 집 시점) */
 export type SharedEvent = {
@@ -201,6 +206,7 @@ export type SharedEvent = {
     bondBefore: number;
     bondAfter: number;
     stats: number[] | null;
+    photo?: string | null; // 우정 사진 (두 집 모두 사진을 올렸을 때)
   } | null;
 };
 /** 주간 결산 (GET /children/{id}/report) */
@@ -264,10 +270,12 @@ export const api = {
   join: (code: string, role: Role) =>
     call<{ familyId: number }>('POST', '/families/join', { code, role }),
   birthPreview: (seed: number) =>
-    call<{ temperament: Temperament; source: Record<Axis, Source>; parents: Temperament[] }>(
-      'GET',
-      `/families/me/birth-preview?seed=${seed}`,
-    ),
+    call<{
+      temperament: Temperament;
+      source: Record<Axis, Source>;
+      parents: Temperament[];
+      face: string | null;
+    }>('GET', `/families/me/birth-preview?seed=${seed}`),
   createChild: (name: string, seed: number) =>
     call<{ childId: number }>('POST', '/children', { name, seed }),
   child: (id: number) => call<ChildView>('GET', `/children/${id}`),
@@ -287,6 +295,10 @@ export const api = {
   endVacation: (childId: number) => call<Settings>('DELETE', `/children/${childId}/vacation`),
   unlink: () => call<Settings>('POST', '/families/me/unlink'),
   deleteMe: () => call<{ deleted: boolean }>('DELETE', '/me'),
+  /** 내 얼굴 사진 (본인 것만, 동의 필요). 서버는 이미지인지만 보고 원본을 버린다 */
+  uploadFace: (image: string) =>
+    call<{ hasFace: boolean }>('POST', '/me/face', { image, consent: true }),
+  removeFace: () => call<{ hasFace: boolean }>('DELETE', '/me/face'),
   timeline: (childId: number) => call<Timeline>('GET', `/children/${childId}/timeline`),
   friends: () => call<Friend[]>('GET', '/friends'),
   friendInvite: () => call<{ code: string }>('POST', '/friends/invite'),
