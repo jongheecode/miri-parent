@@ -178,8 +178,8 @@ export default function SettingsScreen() {
               {hasFace ? (
                 <>
                   <Text style={hint}>
-                    올려 두셨어요. 원본은 지웠고, 아이 얼굴 사진을 만드는 데만 썼어요. 그만두면 두
-                    사람 모두 사진이 없을 때 아이 얼굴이 이니셜로 돌아가요.
+                    올려 두셨어요. 원본은 지웠고 아이 얼굴을 만드는 데만 썼어요. 그만두면 내 사진은
+                    더 쓰지 않고, 두 사람 모두 그만두면 아이 얼굴은 이니셜로 돌아가요.
                   </Text>
                   <SecondaryButton
                     label="사진 사용 그만두기"

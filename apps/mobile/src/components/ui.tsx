@@ -485,8 +485,12 @@ export function AiPhoto({
           backgroundColor: 'rgba(0,0,0,0.28)',
         }}
       >
-        <Text style={{ fontSize: 9, lineHeight: 13, color: 'rgba(255,255,255,0.92)' }}>
-          미리부모 · AI 생성
+        <Text
+          numberOfLines={1}
+          style={{ fontSize: 9, lineHeight: 13, color: 'rgba(255,255,255,0.92)' }}
+        >
+          {/* 작은 사진은 얼굴을 가리지 않게 짧게 */}
+          {width < 120 ? 'AI 생성' : '미리부모 · AI 생성'}
         </Text>
       </View>
     </View>
