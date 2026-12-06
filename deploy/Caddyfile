@@ -1,0 +1,5 @@
+# DOMAIN(.env)으로 Let's Encrypt 인증서를 자동으로 받고 API 서버로 넘긴다
+{$DOMAIN} {
+	encode gzip
+	reverse_proxy server:8080
+}
