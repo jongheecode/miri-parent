@@ -25,6 +25,8 @@ jest.mock(
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   () => require('react-native-safe-area-context/jest/mock').default,
 );
+const mockPickImage = jest.fn<() => Promise<unknown>>();
+jest.mock('expo-image-picker', () => ({ launchImageLibraryAsync: () => mockPickImage() }));
 jest.mock('@/api', () => ({
   ...(jest.requireActual('@/api') as object),
   startRoute: jest.fn(),
@@ -60,6 +62,8 @@ jest.mock('@/api', () => ({
     replay: jest.fn(),
     efficacy: jest.fn(),
     saveEfficacy: jest.fn(),
+    uploadFace: jest.fn(),
+    removeFace: jest.fn(),
   },
 }));
 const mocked = api as unknown as Record<string, jest.Mock<(...a: unknown[]) => Promise<unknown>>>;
@@ -180,6 +184,40 @@ describe('아이 탄생', () => {
     const seed = mocked.birthPreview.mock.calls[0][0];
     expect(mocked.createChild).toHaveBeenCalledWith('서아', seed);
     expect(router.replace).toHaveBeenCalledWith('/home');
+  });
+
+  test('사진은 동의해야 고를 수 있고, 올리면 신생아 사진이 보인다', async () => {
+    const preview = {
+      temperament: { activity: 50, sensitivity: 50, curiosity: 50, persistence: 50, kindness: 50 },
+      source: {
+        ACTIVITY: 'OWN',
+        SENSITIVITY: 'OWN',
+        CURIOSITY: 'OWN',
+        PERSISTENCE: 'OWN',
+        KINDNESS: 'OWN',
+      },
+      parents: [{ activity: 50, sensitivity: 50, curiosity: 50, persistence: 50, kindness: 50 }],
+      face: null,
+    };
+    mocked.birthPreview
+      .mockResolvedValueOnce(preview)
+      .mockResolvedValueOnce({ ...preview, face: 'data:image/png;base64,AAAA' });
+    mocked.uploadFace.mockResolvedValue({ hasFace: true });
+    mockPickImage.mockResolvedValue({
+      canceled: false,
+      assets: [{ uri: 'file:///me.jpg', base64: 'BBBB', fileSize: 1000 }],
+    });
+    await render(<Birth />);
+    await fireEvent.press(await screen.findByLabelText('사진으로 아이 얼굴 만들기'));
+    await fireEvent.press(screen.getByText('내 사진 고르기'));
+    expect(mockPickImage).not.toHaveBeenCalled(); // 동의 전에는 고를 수 없다
+    await fireEvent.press(screen.getByRole('checkbox'));
+    await act(async () => {
+      await fireEvent.press(screen.getByText('내 사진 고르기'));
+    });
+    expect(mocked.uploadFace).toHaveBeenCalledWith('BBBB');
+    expect(await screen.findByLabelText('하린이의 신생아 얼굴 사진')).toBeTruthy();
+    expect(screen.getAllByText('미리부모 · AI 생성')).toHaveLength(2); // 배경과 사진 모두
   });
 });
 

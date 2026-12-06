@@ -6,6 +6,7 @@ import com.miriparent.child.ChildRow
 import com.miriparent.engine.AgeClock
 import com.miriparent.engine.Shared
 import com.miriparent.engine.SharedEventDef
+import com.miriparent.image.FaceArt
 import com.miriparent.llm.Memory
 import org.slf4j.LoggerFactory
 import org.springframework.http.HttpStatus
@@ -36,6 +37,7 @@ data class FriendView(
     val bond: Int,
     val level: String, // AWKWARD | ACQUAINTANCE | FRIEND | BEST
     val classmates: Boolean, // 같은 주에 태어났으면 같은 반, 아니면 동네 형·동생
+    val face: String? = null, // 친구 아이 얼굴 사진. 친구로 맺은 가족에게만 보인다 (기획서 '소셜')
 )
 
 data class SharedView(
@@ -63,6 +65,7 @@ data class SharedResult(
     val bondBefore: Int,
     val bondAfter: Int,
     val stats: List<Int>?, // 선택 통계(%) — 응답이 100건 미만이면 숨긴다
+    val photo: String? = null, // 우정 사진: 두 집 모두 사진을 올렸을 때만 (기획서: 두 집 동의)
 )
 
 data class FriendJoinRequest(
@@ -85,6 +88,7 @@ class FriendService(
     private val memory: Memory,
     private val push: Push,
     private val clock: Clock,
+    private val faces: Faces,
     txManager: org.springframework.transaction.PlatformTransactionManager,
 ) {
     private val tx =
@@ -190,6 +194,7 @@ class FriendService(
                     bond,
                     Shared.level(bond).name,
                     mine != null && kotlin.math.abs(ChronoUnit.DAYS.between(mine.bornOn, c.bornOn)) < 7,
+                    faces.of(c, age(c)),
                 )
             }
     }
@@ -265,6 +270,7 @@ class FriendService(
         val resolved: Boolean,
         val bondBefore: Int?,
         val bondAfter: Int?,
+        val date: LocalDate, // 사건이 열린 날
     )
 
     private fun row(
@@ -288,6 +294,7 @@ class FriendService(
                     rs.getTimestamp("resolved_at") != null,
                     rs.getObject("bond_before") as Int?,
                     rs.getObject("bond_after") as Int?,
+                    rs.getObject("date", LocalDate::class.java),
                 )
             }.list()
             .firstOrNull()
@@ -481,6 +488,26 @@ class FriendService(
         return counts.map { (100.0 * it / total).let(Math::round).toInt() }
     }
 
+    /** 그날 두 아이의 나이로 그린다 (나중에 다시 열어도 그날 사진 그대로) */
+    private fun photo(
+        me: ChildRow?,
+        friend: ChildRow?,
+        date: LocalDate,
+        close: Boolean,
+    ): String? {
+        if (me == null || friend == null || !faces.has(me.familyId) || !faces.has(friend.familyId)) return null
+        val ageOn = { c: ChildRow ->
+            AgeClock
+                .ageAt(
+                    ChronoUnit.DAYS
+                        .between(c.bornOn, date)
+                        .toInt()
+                        .coerceAtLeast(0),
+                ).years
+        }
+        return FaceArt.dataUri(FaceArt.together(me.seed, ageOn(me), friend.seed, ageOn(friend), close))
+    }
+
     fun view(
         familyId: Long,
         sharedId: Long? = null,
@@ -522,6 +549,7 @@ class FriendService(
                     bondBefore,
                     r.bondAfter ?: bondBefore,
                     stats(def),
+                    photo(me, friend, r.date, out.friendship > 0),
                 )
             } else {
                 null

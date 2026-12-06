@@ -2,9 +2,11 @@ package com.miriparent.api
 
 import com.miriparent.auth.userId
 import com.miriparent.child.ChildRepository
+import com.miriparent.child.ChildRow
 import com.miriparent.engine.AgeClock
 import com.miriparent.engine.Catalog
 import com.miriparent.engine.EventType
+import com.miriparent.image.FaceArt
 import org.springframework.http.HttpStatus
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.security.core.annotation.AuthenticationPrincipal
@@ -45,6 +47,7 @@ data class Graduation(
     val stats: List<GraduationStat>, // 구간 첫날과 졸업 날의 보이는 지표
     val milestones: Int, // 이 구간에 지난 이정표 수
     val next: String, // 다음 구간에서 달라질 것
+    val photo: String? = null, // 졸업 앨범: 그 나이 얼굴 사진 (사진이 없는 가족은 null)
 )
 
 data class Timeline(
@@ -63,6 +66,7 @@ class TimelineController(
     private val jdbc: JdbcClient,
     private val repo: ChildRepository,
     private val clock: Clock,
+    private val faces: Faces,
 ) {
     companion object {
         /** 졸업하는 나이 → 다음 구간에서 달라질 것 (장소 해금 나이는 rules/places.json과 맞춘다) */
@@ -136,14 +140,16 @@ class TimelineController(
                         MemoryItem(LocalDate.parse(m.groupValues[1]), m.groupValues[2], m.groupValues[3], text)
                     } ?: MemoryItem(null, null, null, text)
                 }
-        return Timeline(milestones, memories, graduations(child.id, child.bornOn, milestones))
+        return Timeline(milestones, memories, graduations(child, milestones))
     }
 
     private fun graduations(
-        childId: Long,
-        bornOn: LocalDate,
+        child: ChildRow,
         milestones: List<MilestoneItem>,
     ): List<Graduation> {
+        val childId = child.id
+        val bornOn = child.bornOn
+        val hasFace = faces.has(child.familyId)
         val today = ChronoUnit.DAYS.between(bornOn, LocalDate.now(clock)).toInt()
         return NEXT.mapNotNull { (age, next) ->
             val day = AgeClock.firstDayOfAge(age)
@@ -158,7 +164,17 @@ class TimelineController(
                 } else {
                     visibleStats.map { (k, label) -> GraduationStat(label, from[k].roundToInt(), to[k].roundToInt()) }
                 }
-            Graduation(fromAge, age, date, stats, milestones.count { it.ageYears in fromAge until age }, next)
+            Graduation(
+                fromAge,
+                age,
+                date,
+                stats,
+                milestones.count {
+                    it.ageYears in fromAge until age
+                },
+                next,
+                if (hasFace) FaceArt.dataUri(FaceArt.childFace(child.seed, age)) else null,
+            )
         }
     }
 }

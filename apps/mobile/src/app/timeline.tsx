@@ -4,7 +4,7 @@ import { ScrollView, Text, View } from 'react-native';
 
 import { api, type Timeline } from '@/api';
 import { Backdrop, LoadState, Stage } from '@/components/screen';
-import { Gauge, IconButton, OutlineTitle, Panel } from '@/components/ui';
+import { AiPhoto, Gauge, IconButton, OutlineTitle, Panel } from '@/components/ui';
 import { interiorImages } from '@/data';
 import { colors, fonts } from '@/theme';
 
@@ -31,13 +31,27 @@ function GraduationCard({ g }: { g: Graduation }) {
         gap: 8,
       }}
     >
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
-        <Text style={{ fontFamily: fonts.title, fontSize: 22, color: colors.pinkInk }}>
-          {`${g.fromAge}~${g.ageYears}살 졸업`}
-        </Text>
-        <Text style={{ fontFamily: fonts.title, fontSize: 13, color: colors.ink3 }}>
-          {md(g.date).m}월 {md(g.date).d}일
-        </Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        {g.photo && (
+          // 졸업 앨범: 그 나이 얼굴 사진
+          <AiPhoto uri={g.photo} width={78} tilt={-3} label={`${g.ageYears}살 얼굴 사진`} />
+        )}
+        <View
+          style={{
+            flex: 1,
+            flexDirection: 'row',
+            alignItems: 'baseline',
+            flexWrap: 'wrap',
+            gap: 8,
+          }}
+        >
+          <Text style={{ fontFamily: fonts.title, fontSize: 22, color: colors.pinkInk }}>
+            {`${g.fromAge}~${g.ageYears}살 졸업`}
+          </Text>
+          <Text style={{ fontFamily: fonts.title, fontSize: 13, color: colors.ink3 }}>
+            {md(g.date).m}월 {md(g.date).d}일
+          </Text>
+        </View>
       </View>
       {g.stats.map((st) => (
         <View key={st.label} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>

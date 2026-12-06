@@ -585,6 +585,7 @@ export default function Chat() {
 
       <ChildAvatar
         initial={child.name[0]}
+        uri={child.face}
         size={92}
         style={{
           position: 'absolute',

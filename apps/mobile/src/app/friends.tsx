@@ -5,6 +5,7 @@ import { ScrollView, Text, TextInput, View } from 'react-native';
 import { api, ApiError, type ChildView, type Friend, type SharedEvent } from '@/api';
 import { Backdrop, LoadState, Stage } from '@/components/screen';
 import {
+  AiPhoto,
   ChildAvatar,
   Chip,
   Choice,
@@ -243,7 +244,7 @@ export default function Friends() {
               }}
             >
               <View style={{ alignItems: 'center', gap: 4 }}>
-                <ChildAvatar initial={child.name[0]} size={64} />
+                <ChildAvatar initial={child.name[0]} uri={child.face} size={64} />
                 <Text style={{ fontFamily: fonts.title, fontSize: 16, color: colors.ink }}>
                   {me}네
                 </Text>
@@ -263,7 +264,7 @@ export default function Friends() {
                 {levelName[friend.level]}
               </Text>
               <View style={{ alignItems: 'center', gap: 4 }}>
-                <ChildAvatar initial={friend.name[0]} size={64} />
+                <ChildAvatar initial={friend.name[0]} uri={friend.face} size={64} />
                 <Text style={{ fontFamily: fonts.title, fontSize: 16, color: colors.ink }}>
                   {callName(friend.name)}네
                 </Text>
@@ -341,6 +342,17 @@ export default function Friends() {
 
                 {event.result && (
                   <View style={{ marginTop: 6, gap: 6 }}>
+                    {event.result.photo && (
+                      // 기획서: 사건이 끝나면 두 아이가 함께 나온 우정 사진
+                      <AiPhoto
+                        uri={event.result.photo}
+                        width={270}
+                        height={180}
+                        tilt={-1.5}
+                        label={`${me}와 ${event.friendName}가 함께 나온 우정 사진`}
+                        style={{ alignSelf: 'center', marginVertical: 6 }}
+                      />
+                    )}
                     <Text style={{ fontFamily: fonts.title, fontSize: 19, color: colors.pinkInk }}>
                       {event.result.title}
                     </Text>
