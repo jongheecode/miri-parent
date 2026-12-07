@@ -219,5 +219,11 @@ class CoupleFlowTest(
         assertEquals(1, report["missed"].size())
         assertTrue(report["missed"][0]["text"].asString().contains("서아"))
         assertTrue(report["tip"]["title"].asString().isNotBlank())
+        assertTrue(report["hasEarlier"].asBoolean())
+
+        // 지난주 결산: 그 주에는 답이 없었다. 태어나기 전 주는 없다
+        val last = get(t, "/children/$id/report?weeksAgo=1").body()
+        assertEquals("쉬어 간 주", last["title"].asString())
+        mvc.get("/children/$id/report?weeksAgo=400") { header("Authorization", "Bearer $t") }.andExpect { status { isNotFound() } }
     }
 }

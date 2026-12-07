@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.server.ResponseStatusException
 import java.time.Clock
@@ -92,6 +93,7 @@ data class WeeklyReport(
     val couple: CoupleReport?,
     val talked: Boolean? = null, // 이번 주 질문으로 실제로 이야기했는지 (내 답, 아직 안 했으면 null)
     val startCoord: Coord? = null, // 양육관 설문으로 본 '처음 생각한 나' (설문 전이면 null)
+    val hasEarlier: Boolean = false, // 이 주 전에도 아이가 있었는지 (지난주 결산으로 넘길 수 있는지)
 )
 
 data class TalkedRequest(
@@ -288,11 +290,14 @@ class ReportController(
     fun weekly(
         @AuthenticationPrincipal jwt: Jwt,
         @PathVariable id: Long,
+        @RequestParam(defaultValue = "0") weeksAgo: Int, // 지난 결산 다시 보기: 0이면 이번 주
     ): WeeklyReport {
         val child = repo.find(id)?.takeIf { repo.isMember(it.familyId, jwt.userId) } ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
-        val today = LocalDate.now(clock)
-        val from = today.with(DayOfWeek.MONDAY)
+        if (weeksAgo < 0) throw ResponseStatusException(HttpStatus.BAD_REQUEST)
+        val from = LocalDate.now(clock).with(DayOfWeek.MONDAY).minusWeeks(weeksAgo.toLong())
         val to = from.plusDays(6)
+        if (to.isBefore(child.bornOn)) throw ResponseStatusException(HttpStatus.NOT_FOUND, "아이가 태어나기 전 주다")
+        val today = minOf(LocalDate.now(clock), to) // 지난주면 그 주 마지막 날 기준 나이
         val name = called(child.name)
         val t = child.temperament.current
         val age = AgeClock.ageAt(ChronoUnit.DAYS.between(child.bornOn, today).toInt()).years
@@ -371,6 +376,7 @@ class ReportController(
             couple(child.familyId, week, from),
             talked(child.familyId, jwt.userId, from),
             startCoord(jwt.userId),
+            hasEarlier = from.isAfter(child.bornOn),
         )
     }
 

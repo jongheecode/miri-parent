@@ -642,7 +642,7 @@ export function HomeScreen({ real }: { real?: RealChild }) {
           <>
             <IconButton icon="log" label="성장 기록" onPress={() => router.push('/timeline')} />
             <IconButton
-              icon="bell"
+              icon="settings"
               label="설정: 알림 시간, 휴가"
               onPress={() => router.push('/settings')}
             />

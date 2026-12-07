@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
+import { useRetry } from '@/lib/use-retry';
 import { api, type Timeline } from '@/api';
 import { Backdrop, LoadState, Stage } from '@/components/screen';
 import { AiPhoto, Gauge, IconButton, OutlineTitle, Panel } from '@/components/ui';
@@ -90,11 +91,7 @@ export default function TimelineScreen() {
   const [data, setData] = useState<Timeline | null>(null);
   const [error, setError] = useState('');
 
-  const [attempt, setAttempt] = useState(0);
-  const retry = () => {
-    setError('');
-    setAttempt((a) => a + 1);
-  };
+  const [attempt, retry] = useRetry(() => setError(''));
 
   useEffect(() => {
     api
