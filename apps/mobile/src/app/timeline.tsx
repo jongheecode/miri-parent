@@ -277,6 +277,19 @@ export default function TimelineScreen() {
         >
           {data.memories.length > 0 ? '아이가 기억하는 순간' : '아직 아이가 기억하는 순간이 없어요'}
         </Text>
+        {data.memories.length === 0 && (
+          <Text
+            style={{
+              marginTop: 6,
+              fontFamily: fonts.body,
+              fontSize: 13,
+              lineHeight: 19,
+              color: colors.ink2,
+            }}
+          >
+            아이가 건넨 말에 답하면, 아이 마음에 남은 말이 여기에 한 장씩 쌓여요.
+          </Text>
+        )}
         {data.memories.map((c, i) => (
           <View
             key={i}

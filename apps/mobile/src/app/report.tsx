@@ -57,7 +57,13 @@ export default function Report() {
   return (
     <ReportScreen
       data={data}
-      heading={`${Math.max(1, Math.floor(child.daysOld / 7) + 1 - weeksAgo)}주차 결산`}
+      heading={
+        weeksAgo === 0
+          ? `${Math.floor(child.daysOld / 7) + 1}주차 결산`
+          : weeksAgo === 1
+            ? '지난주 결산'
+            : `${weeksAgo}주 전 결산`
+      }
       subtitle={
         weeksAgo > 0
           ? `${day(data.from)}부터 ${day(data.to)}까지`

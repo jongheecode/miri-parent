@@ -496,6 +496,8 @@ class FriendService(
         close: Boolean,
     ): String? {
         if (me == null || friend == null || !faces.has(me.familyId) || !faces.has(friend.familyId)) return null
+        // 다시 키우기로 새 아이가 됐으면 그 전 아이의 사건이다. 지금 아이 얼굴로 그리지 않는다
+        if (date.isBefore(me.bornOn) || date.isBefore(friend.bornOn)) return null
         val ageOn = { c: ChildRow ->
             AgeClock
                 .ageAt(
