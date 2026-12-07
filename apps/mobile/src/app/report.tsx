@@ -1,13 +1,13 @@
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
 
 import { useRetry } from '@/lib/use-retry';
 import { api, type ChildView, type WeeklyReport } from '@/api';
 import { ReportScreen } from '@/components/report-screen';
 import { LoadState } from '@/components/screen';
 import { callName } from '@/lib/korean';
-import { colors } from '@/theme';
+import { colors, fonts } from '@/theme';
 
 const day = (iso: string) => {
   const [, m, d] = iso.split('-').map(Number);
@@ -23,16 +23,26 @@ export default function Report() {
 
   const [attempt, retry] = useRetry(() => setError(''));
 
+  // 아이는 한 번만 불러오고, 주를 넘길 때는 결산만 다시 받는다. 늦게 온 응답은 버린다
+  const childRef = useRef<ChildView | null>(null);
   useEffect(() => {
-    api
-      .me()
-      .then(async (me) => {
+    let stale = false;
+    (async () => {
+      let c = childRef.current;
+      if (!c) {
+        const me = await api.me();
         if (!me.childId) return router.replace('/');
-        const [c, r] = await Promise.all([api.child(me.childId), api.report(me.childId, weeksAgo)]);
-        setChild(c);
-        setData(r);
-      })
-      .catch(() => setError('결산을 불러오지 못했어요.'));
+        c = await api.child(me.childId);
+      }
+      const r = await api.report(c.id, weeksAgo);
+      if (stale) return;
+      childRef.current = c;
+      setChild(c);
+      setData(r);
+    })().catch(() => !stale && setError('결산을 불러오지 못했어요.'));
+    return () => {
+      stale = true;
+    };
   }, [attempt, weeksAgo]);
   const go = (w: number) => {
     setData(null);
@@ -50,6 +60,22 @@ export default function Report() {
         }}
       >
         <LoadState error={error} onRetry={retry} />
+        {error !== '' && weeksAgo > 0 && (
+          // 지난 결산을 못 불러오면 이번 주로 돌아갈 길을 남긴다
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              setError('');
+              go(0);
+            }}
+            hitSlop={8}
+            style={{ marginTop: 14 }}
+          >
+            <Text style={{ fontFamily: fonts.title, fontSize: 15, color: colors.pinkInk }}>
+              이번 주 결산으로
+            </Text>
+          </Pressable>
+        )}
       </View>
     );
   }

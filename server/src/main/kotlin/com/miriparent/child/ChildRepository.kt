@@ -228,6 +228,17 @@ class ChildRepository(
             }.optional()
             .orElse(null)
 
+    /**
+     * 아이가 실제로 시작한 날 (첫 상태 기록). born_on은 휴가 모드에서 뒤로 밀리므로 지난 기록의 시작으로는 이걸 쓴다
+     */
+    fun firstDay(child: ChildRow): LocalDate =
+        jdbc
+            .sql("select min(date) from child_state where child_id = ?")
+            .param(child.id)
+            .query(LocalDate::class.java)
+            .optional()
+            .orElse(null) ?: child.bornOn
+
     /** [date] 당일이나 그 전 마지막 상태 (하루가 비어도 읽는다) */
     fun stateOnOrBefore(
         childId: Long,

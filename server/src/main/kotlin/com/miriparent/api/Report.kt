@@ -124,6 +124,7 @@ class ReportController(
     private enum class Reason { SENSITIVE_CONTROL, CURIOUS_DISMISS, ACTIVE_RESTRICT, COLD, LOOSE, OTHER }
 
     companion object {
+        private const val MAX_WEEKS_AGO = 1000 // 18년이 넘는 앞은 볼 일이 없다
         private val DAYS = listOf("월", "화", "수", "목", "금", "토", "일")
 
         /** 받침이 있는 이름은 '이'를 붙여 부른다 (하린 → 하린이) */
@@ -293,14 +294,22 @@ class ReportController(
         @RequestParam(defaultValue = "0") weeksAgo: Int, // 지난 결산 다시 보기: 0이면 이번 주
     ): WeeklyReport {
         val child = repo.find(id)?.takeIf { repo.isMember(it.familyId, jwt.userId) } ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
-        if (weeksAgo < 0) throw ResponseStatusException(HttpStatus.BAD_REQUEST)
+        if (weeksAgo !in 0..MAX_WEEKS_AGO) throw ResponseStatusException(HttpStatus.BAD_REQUEST)
+        val firstDay = repo.firstDay(child)
         val from = LocalDate.now(clock).with(DayOfWeek.MONDAY).minusWeeks(weeksAgo.toLong())
         val to = from.plusDays(6)
-        if (to.isBefore(child.bornOn)) throw ResponseStatusException(HttpStatus.NOT_FOUND, "아이가 태어나기 전 주다")
+        if (to.isBefore(firstDay)) throw ResponseStatusException(HttpStatus.NOT_FOUND, "아이가 태어나기 전 주다")
         val today = minOf(LocalDate.now(clock), to) // 지난주면 그 주 마지막 날 기준 나이
         val name = called(child.name)
         val t = child.temperament.current
-        val age = AgeClock.ageAt(ChronoUnit.DAYS.between(child.bornOn, today).toInt()).years
+        val age =
+            AgeClock
+                .ageAt(
+                    ChronoUnit.DAYS
+                        .between(child.bornOn, today)
+                        .toInt()
+                        .coerceAtLeast(0),
+                ).years
 
         val week = rows(id, from, to)
         val mine = week.filter { it.userId == jwt.userId }
@@ -311,6 +320,7 @@ class ReportController(
         // 칭호: 이번 주 좌표가 어느 쪽에 있는지 (판정이 아니라 경향)
         val (title, titleText) =
             when {
+                coord == null && weeksAgo > 0 -> "쉬어 간 주" to "이 주에는 답한 일이 없었어요."
                 coord == null -> "쉬어 간 주" to "이번 주는 답한 일이 없었어요. 다음 주에 다시 만나요."
                 coord.warmth >= 60 && coord.rules >= 60 -> "다정한 규칙쟁이" to "따뜻하게 들어 주면서 할 일도 분명히 알려 줬어요."
                 coord.warmth >= 60 -> "포근한 이야기꾼" to "규칙보다 마음을 먼저 들어 주는 편이었어요."
@@ -318,7 +328,8 @@ class ReportController(
                 else -> "느긋한 관찰자" to "한 걸음 물러서서 지켜보는 편이었어요."
             }
 
-        val attachment = (repo.latestState(id)?.second?.get(Stat.ATTACHMENT) ?: 50.0).roundToInt()
+        // 지난 결산이면 그 주 마지막 날의 애착
+        val attachment = (repo.stateOnOrBefore(id, today)?.get(Stat.ATTACHMENT) ?: 50.0).roundToInt()
         val lastAttachment =
             repo
                 .state(id, from.minusDays(1))
@@ -372,11 +383,21 @@ class ReportController(
             meters,
             stamps,
             missed,
-            tips.getValue(tipReason).let { it[from.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR) % it.size] },
+            // 아이가 시작한 뒤 몇 번째 주인지로 돌린다 (해가 바뀌어도 같은 카드가 이어지지 않게)
+            tips.getValue(tipReason).let {
+                it[
+                    (
+                        ChronoUnit.WEEKS
+                            .between(firstDay, from)
+                            .toInt()
+                            .coerceAtLeast(0)
+                    ) % it.size,
+                ]
+            },
             couple(child.familyId, week, from),
             talked(child.familyId, jwt.userId, from),
             startCoord(jwt.userId),
-            hasEarlier = from.isAfter(child.bornOn),
+            hasEarlier = from.isAfter(firstDay),
         )
     }
 

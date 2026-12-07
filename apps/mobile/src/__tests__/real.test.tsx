@@ -539,9 +539,7 @@ describe('주간 결산 (실제 아이)', () => {
     mocked.report.mockResolvedValue({ ...demoReport, hasEarlier: true });
     await render(<Report />);
     expect(await screen.findByText(demoReport.title)).toBeTruthy();
-    expect(screen.queryByLabelText('다음 주 결산 보기')?.props.accessibilityState?.disabled).toBe(
-      true,
-    );
+    expect(screen.queryByLabelText('다음 주 결산 보기')).toBeNull(); // 이번 주에는 다음 주가 없다
     await act(async () => {
       await fireEvent.press(screen.getByLabelText('지난주 결산 보기'));
     });

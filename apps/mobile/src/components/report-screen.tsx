@@ -742,12 +742,11 @@ function CoupleView({
 }
 
 function WeekLink({ label, onPress }: { label: string; onPress?: () => void }) {
+  if (!onPress) return <View />; // 자리만 차지하고 화면 읽기에는 안 걸린다
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${label} 결산 보기`}
-      accessibilityState={{ disabled: !onPress }}
-      disabled={!onPress}
       onPress={onPress}
       hitSlop={10}
     >
@@ -755,7 +754,7 @@ function WeekLink({ label, onPress }: { label: string; onPress?: () => void }) {
         style={{
           fontFamily: fonts.title,
           fontSize: 15,
-          color: onPress ? colors.pinkInk : 'transparent',
+          color: colors.pinkInk,
           textDecorationLine: 'underline',
         }}
       >

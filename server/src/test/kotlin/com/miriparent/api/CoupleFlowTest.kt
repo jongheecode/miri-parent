@@ -204,6 +204,12 @@ class CoupleFlowTest(
             .param(AgeClock.firstDayOfAge(5))
             .param(id)
             .update()
+        // 태어난 날의 상태 기록도 같이 옮긴다 (지난 결산은 첫 기록부터 볼 수 있다)
+        jdbc
+            .sql("update child_state set date = date - ? where child_id = ?")
+            .param(AgeClock.firstDayOfAge(5))
+            .param(id)
+            .update()
         fakeClassifier()
         val empty = get(t, "/children/$id/report").body()
         assertEquals("쉬어 간 주", empty["title"].asString())
@@ -225,5 +231,6 @@ class CoupleFlowTest(
         val last = get(t, "/children/$id/report?weeksAgo=1").body()
         assertEquals("쉬어 간 주", last["title"].asString())
         mvc.get("/children/$id/report?weeksAgo=400") { header("Authorization", "Bearer $t") }.andExpect { status { isNotFound() } }
+        mvc.get("/children/$id/report?weeksAgo=2000000000") { header("Authorization", "Bearer $t") }.andExpect { status { isBadRequest() } }
     }
 }
