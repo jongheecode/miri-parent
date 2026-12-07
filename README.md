@@ -178,6 +178,21 @@ npm run typecheck && npm run lint && npm test
 
 푸시(아침 메시지, 커플 응답 알림)는 실기기와 EAS 프로젝트(`app.json`의 `extra.eas.projectId`)가 있어야 토큰이 나옵니다. Expo Go에서는 받을 수 없어서 개발 빌드(`npx expo run:android`)가 필요합니다.
 
+## 지인과 시험하기 (배포 없이 링크로)
+
+내 컴퓨터를 잠깐 서버로 쓰고, 휴대폰 브라우저에서 여는 링크를 만듭니다. 컴퓨터가 켜져 있는 동안만 열립니다.
+
+```bash
+docker compose up -d                          # DB
+cd server && ./gradlew bootRun                # API 서버 (.env의 DEV_TOOLS=true: 이름으로 로그인)
+cd apps/mobile && npm run share               # 웹으로 내보내고 http://localhost:8090 에 띄운다 (/api는 API 서버로)
+cloudflared tunnel --url http://localhost:8090   # 임시 https 주소(…trycloudflare.com)가 나온다. 이 링크를 공유
+```
+
+- 링크를 받은 사람은 이름만 넣고 들어옵니다(개발용 로그인). 주소는 터널을 켤 때마다 바뀌니 믿는 사람에게만 줍니다.
+- 공유 서버는 `/api/dev/*`(배속 모드, 하루 넘기기)를 막습니다. 하루는 실제 시간대로 흐르므로 새벽·아침 예약 작업이 돌도록 컴퓨터를 켜 둡니다.
+- 푸시 알림은 오지 않습니다(웹).
+
 ## 배포
 
 `deploy/`에 서버 한 대(API 서버, PostgreSQL, Caddy HTTPS)를 띄우는 설정이 있습니다. Oracle Cloud Always Free에 무료로 올리는 순서는 `docs/deploy.md`에 있습니다.

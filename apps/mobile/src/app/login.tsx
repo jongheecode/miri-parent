@@ -15,6 +15,9 @@ import { colors, fonts } from '@/theme';
 // 카카오: 로그인 창에서 인가 코드만 받아 서버에 넘긴다 (토큰 교환·확인은 서버). 구글: ID 토큰을 서버가 확인한다
 WebBrowser.maybeCompleteAuthSession(); // 웹에서 로그인 팝업이 닫히게
 
+// 개발 중이거나, 지인 시험용 공유 빌드(npm run share)일 때만 이름으로 들어가는 로그인을 보인다
+const devLoginShown = __DEV__ || process.env.EXPO_PUBLIC_DEV_LOGIN === 'true';
+
 export default function Login() {
   const kakaoKey = process.env.EXPO_PUBLIC_KAKAO_REST_KEY ?? ''; // 빌드할 때 값이 들어간다
   const [name, setName] = useState('');
@@ -123,7 +126,7 @@ export default function Login() {
             </Text>
           </Pressable>
         )}
-        {__DEV__ && (
+        {devLoginShown && (
           <>
             <Text style={{ fontFamily: fonts.title, fontSize: 15, color: colors.pinkInk }}>
               개발용 로그인
