@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.server.ResponseStatusException
 import java.time.Clock
@@ -92,6 +93,7 @@ data class WeeklyReport(
     val couple: CoupleReport?,
     val talked: Boolean? = null, // 이번 주 질문으로 실제로 이야기했는지 (내 답, 아직 안 했으면 null)
     val startCoord: Coord? = null, // 양육관 설문으로 본 '처음 생각한 나' (설문 전이면 null)
+    val hasEarlier: Boolean = false, // 이 주 전에도 아이가 있었는지 (지난주 결산으로 넘길 수 있는지)
 )
 
 data class TalkedRequest(
@@ -122,6 +124,7 @@ class ReportController(
     private enum class Reason { SENSITIVE_CONTROL, CURIOUS_DISMISS, ACTIVE_RESTRICT, COLD, LOOSE, OTHER }
 
     companion object {
+        private const val MAX_WEEKS_AGO = 1000 // 18년이 넘는 앞은 볼 일이 없다
         private val DAYS = listOf("월", "화", "수", "목", "금", "토", "일")
 
         /** 받침이 있는 이름은 '이'를 붙여 부른다 (하린 → 하린이) */
@@ -138,22 +141,56 @@ class ReportController(
                 "아이가 떼를 쓸 때, 기다려 줄까요 바로 정해 줄까요?",
                 "우리 어릴 때 가장 듣고 싶었던 말은 무엇이었나요?",
                 "한 사람이 안 된다고 했을 때, 다른 사람은 어떻게 할까요?",
+                "아이가 울 때, 우리 둘 중 누가 먼저 달래는 편일까요?",
+                "용돈은 몇 살부터, 얼마나 줄까요?",
+                "아이가 시험을 못 봤을 때 가장 먼저 할 말은 무엇일까요?",
+                "우리 부모님께 받은 것 중 아이에게도 물려주고 싶은 건 무엇인가요?",
+                "반대로 우리 대에서 끊고 싶은 습관이 있나요?",
+                "둘 다 지쳤을 때, 서로 어떻게 쉬는 시간을 만들어 줄까요?",
+                "아이가 친구 집에서 자고 오겠다고 하면, 언제부터 괜찮을까요?",
+                "아이에게 '미안해'라고 먼저 말할 수 있을까요? 언제가 어려울까요?",
+                "휴대폰은 몇 살에, 어떤 약속과 함께 줄까요?",
             )
 
+        // 이유마다 세 장. 같은 이유가 몇 주 이어져도 같은 카드만 보지 않게 주마다 돌린다. 감수 전 초안
         private val tips =
             mapOf(
                 Reason.OTHER to
-                    Tip("감정 먼저, 규칙은 그다음", "아이의 감정을 먼저 말로 인정해 주면, 뒤따르는 규칙을 덜 반발하며 받아들이는 경우가 많아요."),
+                    listOf(
+                        Tip("감정 먼저, 규칙은 그다음", "아이의 감정을 먼저 말로 인정해 주면, 뒤따르는 규칙을 덜 반발하며 받아들이는 경우가 많아요."),
+                        Tip("한 문장으로 짧게", "아이는 긴 설명보다 짧고 분명한 한 문장을 더 잘 기억하는 경우가 많아요."),
+                        Tip("잘한 순간을 구체적으로", "\"잘했어\"보다 \"끝까지 기다렸구나\"처럼 무엇을 잘했는지 말해 주면 그 행동이 이어지기 쉬워요."),
+                    ),
                 Reason.COLD to
-                    Tip("감정 먼저, 규칙은 그다음", "아이의 감정을 먼저 말로 인정해 주면, 뒤따르는 규칙을 덜 반발하며 받아들이는 경우가 많아요."),
+                    listOf(
+                        Tip("감정 먼저, 규칙은 그다음", "아이의 감정을 먼저 말로 인정해 주면, 뒤따르는 규칙을 덜 반발하며 받아들이는 경우가 많아요."),
+                        Tip("이름 불러 주기", "바쁠 때 한마디라도 이름을 불러 눈을 맞추면 아이는 무시당했다고 느끼는 일이 줄어요."),
+                        Tip("하루 10분, 아이가 정한 놀이", "짧더라도 아이가 고른 놀이를 함께하는 시간이 쌓이면 서운함을 털어놓기 쉬워져요."),
+                    ),
                 Reason.SENSITIVE_CONTROL to
-                    Tip("이유를 한 줄 덧붙이기", "예민한 아이는 지시만 들을 때보다 이유를 함께 들을 때 덜 긴장하는 경우가 많아요."),
+                    listOf(
+                        Tip("이유를 한 줄 덧붙이기", "예민한 아이는 지시만 들을 때보다 이유를 함께 들을 때 덜 긴장하는 경우가 많아요."),
+                        Tip("미리 알려 주기", "예민한 아이는 갑작스러운 변화보다 \"5분 뒤에 정리할 거야\"처럼 미리 들을 때 마음의 준비를 하기 쉬워요."),
+                        Tip("목소리 낮추기", "같은 말이라도 낮고 느린 목소리로 하면 예민한 아이가 내용에 더 귀를 기울이는 경우가 많아요."),
+                    ),
                 Reason.CURIOUS_DISMISS to
-                    Tip("질문은 짧게라도 받아 주기", "호기심 많은 아이는 질문이 받아들여질 때 배우려는 마음이 이어지는 경우가 많아요."),
+                    listOf(
+                        Tip("질문은 짧게라도 받아 주기", "호기심 많은 아이는 질문이 받아들여질 때 배우려는 마음이 이어지는 경우가 많아요."),
+                        Tip("\"너는 어떻게 생각해?\"", "답을 바로 주기보다 아이 생각을 먼저 물으면 스스로 생각해 보는 연습이 돼요."),
+                        Tip("나중으로 미룰 때는 약속하기", "지금 답하기 어렵다면 \"저녁에 같이 찾아보자\"처럼 미루는 때를 정해 주면 질문이 막혔다고 느끼지 않아요."),
+                    ),
                 Reason.ACTIVE_RESTRICT to
-                    Tip("막기 전에 다른 길 보여 주기", "활발한 아이는 '안 돼'만 들을 때보다 대신 할 수 있는 놀이를 함께 들을 때 덜 답답해해요."),
+                    listOf(
+                        Tip("막기 전에 다른 길 보여 주기", "활발한 아이는 '안 돼'만 들을 때보다 대신 할 수 있는 놀이를 함께 들을 때 덜 답답해해요."),
+                        Tip("몸을 쓸 시간 먼저", "활발한 아이는 충분히 움직인 뒤에 앉아서 하는 일에 더 잘 집중하는 경우가 많아요."),
+                        Tip("규칙은 장소와 함께", "\"집 안에서는 걷고, 놀이터에서는 뛰자\"처럼 어디서 되는지 함께 말하면 받아들이기 쉬워요."),
+                    ),
                 Reason.LOOSE to
-                    Tip("작은 약속 하나 정하기", "아이는 지킬 수 있는 작은 약속이 있을 때 스스로 조절하는 연습을 하기 쉬워요."),
+                    listOf(
+                        Tip("작은 약속 하나 정하기", "아이는 지킬 수 있는 작은 약속이 있을 때 스스로 조절하는 연습을 하기 쉬워요."),
+                        Tip("한 번 정한 건 같게", "같은 상황에 같은 반응이 돌아오면 아이는 무엇을 기대해야 하는지 알고 덜 떼를 써요."),
+                        Tip("선택지를 두 개로", "\"이거 아니면 저거\"처럼 고를 수 있는 범위를 정해 주면 자유와 규칙을 함께 줄 수 있어요."),
+                    ),
             )
     }
 
@@ -254,14 +291,25 @@ class ReportController(
     fun weekly(
         @AuthenticationPrincipal jwt: Jwt,
         @PathVariable id: Long,
+        @RequestParam(defaultValue = "0") weeksAgo: Int, // 지난 결산 다시 보기: 0이면 이번 주
     ): WeeklyReport {
         val child = repo.find(id)?.takeIf { repo.isMember(it.familyId, jwt.userId) } ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
-        val today = LocalDate.now(clock)
-        val from = today.with(DayOfWeek.MONDAY)
+        if (weeksAgo !in 0..MAX_WEEKS_AGO) throw ResponseStatusException(HttpStatus.BAD_REQUEST)
+        val firstDay = repo.firstDay(child)
+        val from = LocalDate.now(clock).with(DayOfWeek.MONDAY).minusWeeks(weeksAgo.toLong())
         val to = from.plusDays(6)
+        if (to.isBefore(firstDay)) throw ResponseStatusException(HttpStatus.NOT_FOUND, "아이가 태어나기 전 주다")
+        val today = minOf(LocalDate.now(clock), to) // 지난주면 그 주 마지막 날 기준 나이
         val name = called(child.name)
         val t = child.temperament.current
-        val age = AgeClock.ageAt(ChronoUnit.DAYS.between(child.bornOn, today).toInt()).years
+        val age =
+            AgeClock
+                .ageAt(
+                    ChronoUnit.DAYS
+                        .between(child.bornOn, today)
+                        .toInt()
+                        .coerceAtLeast(0),
+                ).years
 
         val week = rows(id, from, to)
         val mine = week.filter { it.userId == jwt.userId }
@@ -272,6 +320,7 @@ class ReportController(
         // 칭호: 이번 주 좌표가 어느 쪽에 있는지 (판정이 아니라 경향)
         val (title, titleText) =
             when {
+                coord == null && weeksAgo > 0 -> "쉬어 간 주" to "이 주에는 답한 일이 없었어요."
                 coord == null -> "쉬어 간 주" to "이번 주는 답한 일이 없었어요. 다음 주에 다시 만나요."
                 coord.warmth >= 60 && coord.rules >= 60 -> "다정한 규칙쟁이" to "따뜻하게 들어 주면서 할 일도 분명히 알려 줬어요."
                 coord.warmth >= 60 -> "포근한 이야기꾼" to "규칙보다 마음을 먼저 들어 주는 편이었어요."
@@ -279,7 +328,8 @@ class ReportController(
                 else -> "느긋한 관찰자" to "한 걸음 물러서서 지켜보는 편이었어요."
             }
 
-        val attachment = (repo.latestState(id)?.second?.get(Stat.ATTACHMENT) ?: 50.0).roundToInt()
+        // 지난 결산이면 그 주 마지막 날의 애착
+        val attachment = (repo.stateOnOrBefore(id, today)?.get(Stat.ATTACHMENT) ?: 50.0).roundToInt()
         val lastAttachment =
             repo
                 .state(id, from.minusDays(1))
@@ -333,10 +383,21 @@ class ReportController(
             meters,
             stamps,
             missed,
-            tips.getValue(tipReason),
+            // 아이가 시작한 뒤 몇 번째 주인지로 돌린다 (해가 바뀌어도 같은 카드가 이어지지 않게)
+            tips.getValue(tipReason).let {
+                it[
+                    (
+                        ChronoUnit.WEEKS
+                            .between(firstDay, from)
+                            .toInt()
+                            .coerceAtLeast(0)
+                    ) % it.size,
+                ]
+            },
             couple(child.familyId, week, from),
             talked(child.familyId, jwt.userId, from),
             startCoord(jwt.userId),
+            hasEarlier = from.isAfter(firstDay),
         )
     }
 

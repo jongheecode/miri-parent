@@ -82,15 +82,6 @@ class EndingController(
             )
         const val NOTICE =
             "이 결과는 게임 속 선택으로 만든 이야기예요. 실제 육아의 시간과 체력, 비용은 담지 못했고, 실제 아이의 미래를 예측하지 않아요."
-        private val visible =
-            linkedMapOf(
-                Stat.ATTACHMENT to "애착",
-                Stat.REGULATION to "정서 조절",
-                Stat.SELF_ESTEEM to "자존감",
-                Stat.SOCIAL to "사회성",
-                Stat.LEARNING to "학습 흥미",
-                Stat.HEALTH to "건강",
-            )
     }
 
     private fun myChild(
@@ -157,7 +148,7 @@ class EndingController(
 
     private fun statsOf(childId: Long): List<EndingStat> {
         val s = repo.latestState(childId)!!.second
-        return visible.map { (k, label) -> EndingStat(label, s[k].roundToInt()) }
+        return visibleStats.map { (k, label) -> EndingStat(label, s[k].roundToInt()) }
     }
 
     private data class Said(

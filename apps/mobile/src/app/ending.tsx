@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
+import { useRetry } from '@/lib/use-retry';
 import { api, type Efficacy, type Ending } from '@/api';
 import { Backdrop, LoadState, Stage } from '@/components/screen';
 import {
@@ -26,11 +27,7 @@ export default function EndingScreen() {
   const [busy, setBusy] = useState(false);
   const [to, setTo] = useState('엄마 아빠에게');
 
-  const [attempt, setAttempt] = useState(0);
-  const retry = () => {
-    setError('');
-    setAttempt((a) => a + 1);
-  };
+  const [attempt, retry] = useRetry(() => setError(''));
 
   useEffect(() => {
     api

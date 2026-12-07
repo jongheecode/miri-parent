@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
+import { useRetry } from '@/lib/use-retry';
 import { api, type Settings } from '@/api';
 import { koDate } from '@/components/home-screen';
 import { FaceUpload } from '@/components/face-upload';
@@ -53,11 +54,7 @@ export default function SettingsScreen() {
   const [error, setError] = useState('');
   const [hasFace, setHasFace] = useState<boolean | null>(null);
 
-  const [attempt, setAttempt] = useState(0);
-  const retry = () => {
-    setError('');
-    setAttempt((a) => a + 1);
-  };
+  const [attempt, retry] = useRetry(() => setError(''));
 
   useEffect(() => {
     api

@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
+import { useRetry } from '@/lib/use-retry';
 import { api, type Timeline } from '@/api';
 import { Backdrop, LoadState, Stage } from '@/components/screen';
 import { AiPhoto, Gauge, IconButton, OutlineTitle, Panel } from '@/components/ui';
@@ -90,11 +91,7 @@ export default function TimelineScreen() {
   const [data, setData] = useState<Timeline | null>(null);
   const [error, setError] = useState('');
 
-  const [attempt, setAttempt] = useState(0);
-  const retry = () => {
-    setError('');
-    setAttempt((a) => a + 1);
-  };
+  const [attempt, retry] = useRetry(() => setError(''));
 
   useEffect(() => {
     api
@@ -280,6 +277,19 @@ export default function TimelineScreen() {
         >
           {data.memories.length > 0 ? '아이가 기억하는 순간' : '아직 아이가 기억하는 순간이 없어요'}
         </Text>
+        {data.memories.length === 0 && (
+          <Text
+            style={{
+              marginTop: 6,
+              fontFamily: fonts.body,
+              fontSize: 13,
+              lineHeight: 19,
+              color: colors.ink2,
+            }}
+          >
+            아이가 건넨 말에 답하면, 아이 마음에 남은 말이 여기에 한 장씩 쌓여요.
+          </Text>
+        )}
         {data.memories.map((c, i) => (
           <View
             key={i}

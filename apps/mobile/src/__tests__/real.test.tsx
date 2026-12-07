@@ -534,6 +534,19 @@ describe('주간 결산 (실제 아이)', () => {
       screen.getByRole('radio', { name: '이야기했어요' }).props.accessibilityState.checked,
     ).toBe(true);
   });
+
+  test('지난주 결산으로 넘겨 보고, 지난주에는 이야기했는지 묻지 않는다', async () => {
+    mocked.report.mockResolvedValue({ ...demoReport, hasEarlier: true });
+    await render(<Report />);
+    expect(await screen.findByText(demoReport.title)).toBeTruthy();
+    expect(screen.queryByLabelText('다음 주 결산 보기')).toBeNull(); // 이번 주에는 다음 주가 없다
+    await act(async () => {
+      await fireEvent.press(screen.getByLabelText('지난주 결산 보기'));
+    });
+    expect(mocked.report).toHaveBeenLastCalledWith(1, 1);
+    await fireEvent.press(await screen.findByText('우리 두 사람'));
+    expect(screen.queryByText('이야기했어요')).toBeNull();
+  });
 });
 
 const settings = {

@@ -842,5 +842,274 @@
         }
       ]
     ]
+  },
+  {
+    "id": "relay_blame",
+    "minAge": 6,
+    "maxAge": 9,
+    "place": "school",
+    "title": "운동회 계주 탓하기",
+    "facts": "운동회 계주에서 바통을 놓쳐 반이 졌는데, {me}와 {friend}가 서로 상대 탓을 하고 있대요.",
+    "line": "{friend}가 바통을 늦게 줬단 말이야!",
+    "choices": [
+      {
+        "id": "practice",
+        "label": "둘이 같이 바통 넘기기를 연습해 보자고 할래요",
+        "warmth": 2,
+        "structure": 1
+      },
+      {
+        "id": "sorry",
+        "label": "{me}가 먼저 미안하다고 하라고 할래요",
+        "warmth": 0,
+        "structure": 2
+      },
+      {
+        "id": "side",
+        "label": "{me} 잘못이 아니라고 편들어 줄래요",
+        "warmth": 2,
+        "structure": -1
+      }
+    ],
+    "outcomes": [
+      [
+        {
+          "title": "둘이 주말에 바통 넘기기를 연습하고 다시 친해졌어요",
+          "friendship": 2,
+          "trust": 1,
+          "stats": {
+            "SOCIAL": 1.0
+          },
+          "chat": [
+            "이번엔 꽉 잡을게",
+            "나도 천천히 줄게"
+          ]
+        },
+        {
+          "title": "{friend}가 먼저 사과했고 {me}가 같이 연습하자고 했어요",
+          "friendship": 1,
+          "trust": 1
+        },
+        {
+          "title": "{me}가 연습하자고 했지만 {friend}는 아직 {me} 탓을 해요",
+          "friendship": 0,
+          "trust": 1
+        }
+      ],
+      [
+        {
+          "title": "{me}가 먼저 사과했고 {friend}가 같이 연습하자고 했어요",
+          "friendship": 1,
+          "trust": 0
+        },
+        {
+          "title": "둘 다 사과하고 조금 어색하게 화해했어요",
+          "friendship": 1,
+          "trust": 0
+        },
+        {
+          "title": "{me}만 사과하고 {friend}는 계속 {me} 탓을 해서 억울해해요",
+          "friendship": -1,
+          "trust": -1
+        }
+      ],
+      [
+        {
+          "title": "{friend}가 연습하자고 했지만 {me}는 아직 {friend} 탓을 해요",
+          "friendship": 0,
+          "trust": 0
+        },
+        {
+          "title": "{friend}만 사과했고 {me}는 아직 {friend} 탓을 해요",
+          "friendship": -1,
+          "trust": 0
+        },
+        {
+          "title": "두 집 다 자기 아이 편을 들어서 둘이 한동안 말을 안 했어요",
+          "friendship": -2,
+          "trust": 0
+        }
+      ]
+    ]
+  },
+  {
+    "id": "sleepover",
+    "minAge": 8,
+    "maxAge": 11,
+    "place": "home",
+    "title": "자고 가도 돼?",
+    "facts": "{me}와 {friend}가 서로 오늘 우리 집에서 자고 가자고 졸라요.",
+    "line": "{friend}네서 자고 오면 안 돼? 아니면 {friend}가 우리 집에서 자도 되고!",
+    "choices": [
+      {
+        "id": "host",
+        "label": "우리 집에서 자고 가라고 할래요",
+        "warmth": 2,
+        "structure": -1
+      },
+      {
+        "id": "day",
+        "label": "낮에 실컷 놀고 밤엔 각자 집에서 자자고 할래요",
+        "warmth": 1,
+        "structure": 1
+      },
+      {
+        "id": "no",
+        "label": "아직 외박은 안 된다고 할래요",
+        "warmth": -1,
+        "structure": 2
+      }
+    ],
+    "outcomes": [
+      [
+        {
+          "title": "두 집 다 오라고 해서 이번엔 {me}네, 다음엔 {friend}네로 정했어요",
+          "friendship": 2,
+          "trust": 1,
+          "chat": [
+            "밤에 별 보자!",
+            "다음엔 우리 집이야"
+          ]
+        },
+        {
+          "title": "우리는 자고 가라 했지만 {friend}네가 낮에만 놀라고 해서 저녁에 헤어졌어요",
+          "friendship": 1,
+          "trust": 1
+        },
+        {
+          "title": "{friend}네가 외박은 안 된다고 해서 {me}가 아쉬워해요",
+          "friendship": 0,
+          "trust": 1
+        }
+      ],
+      [
+        {
+          "title": "{friend}네는 자고 가라 했지만 우리가 낮에만 놀자고 해서 저녁에 헤어졌어요",
+          "friendship": 1,
+          "trust": 0
+        },
+        {
+          "title": "둘이 해 질 때까지 실컷 놀고 각자 집에 갔어요",
+          "friendship": 1,
+          "trust": 1
+        },
+        {
+          "title": "{friend}네가 안 된다고 해서 둘이 잠깐만 놀았어요",
+          "friendship": 0,
+          "trust": 1
+        }
+      ],
+      [
+        {
+          "title": "{friend}네는 자고 가라 했지만 우리가 안 된다고 해서 {me}가 서운해해요",
+          "friendship": 0,
+          "trust": -1
+        },
+        {
+          "title": "우리가 안 된다고 해서 둘이 잠깐만 놀았어요",
+          "friendship": 0,
+          "trust": -1
+        },
+        {
+          "title": "두 집 다 안 된다고 해서 둘이 같이 투덜댔어요",
+          "friendship": 1,
+          "trust": -1,
+          "chat": [
+            "우리 집도 안 된대",
+            "언제 되는 거야…"
+          ]
+        }
+      ]
+    ]
+  },
+  {
+    "id": "game_item",
+    "minAge": 10,
+    "maxAge": 13,
+    "place": "pc",
+    "title": "게임 아이템 다툼",
+    "facts": "PC방에서 같이 게임하다 귀한 아이템을 누가 가질지로 다퉈서, {me}와 {friend}가 서로 차단했대요.",
+    "line": "{friend}가 내 아이템을 가져갔어. 이제 같이 안 할 거야.",
+    "choices": [
+      {
+        "id": "rule",
+        "label": "아이템 나누는 규칙을 둘이 정해 보라고 할래요",
+        "warmth": 1,
+        "structure": 1
+      },
+      {
+        "id": "stop",
+        "label": "당분간 같이 게임하지 말라고 할래요",
+        "warmth": -1,
+        "structure": 2
+      },
+      {
+        "id": "give",
+        "label": "이번엔 양보하라고 할래요",
+        "warmth": 1,
+        "structure": 0
+      }
+    ],
+    "outcomes": [
+      [
+        {
+          "title": "둘이 번갈아 갖기로 정하고 차단을 풀었어요",
+          "friendship": 2,
+          "trust": 1,
+          "chat": [
+            "다음 건 네 거",
+            "좋아, 그다음은 내 거"
+          ]
+        },
+        {
+          "title": "{me}는 규칙을 정하고 싶었지만 {friend}가 게임 금지라 한동안 같이 못 해요",
+          "friendship": 0,
+          "trust": 1
+        },
+        {
+          "title": "{friend}가 아이템을 양보했고 {me}는 다음엔 주기로 했어요",
+          "friendship": 1,
+          "trust": 1
+        }
+      ],
+      [
+        {
+          "title": "{me}가 게임 금지라 {friend}가 기다려 주기로 했어요",
+          "friendship": 0,
+          "trust": -1
+        },
+        {
+          "title": "둘 다 게임 금지라 놀이터에서 만나 오히려 더 놀았어요",
+          "friendship": 1,
+          "trust": -1,
+          "chat": [
+            "게임 없으니까 심심하다",
+            "그냥 축구나 하자"
+          ]
+        },
+        {
+          "title": "{friend}가 양보했는데 {me}는 게임 금지라 머쓱해요",
+          "friendship": 0,
+          "trust": -1
+        }
+      ],
+      [
+        {
+          "title": "{me}가 아이템을 양보했고 {friend}가 다음엔 주겠대요",
+          "friendship": 1,
+          "trust": 0
+        },
+        {
+          "title": "{me}가 양보했는데 {friend}는 게임 금지라 같이 못 해요",
+          "friendship": 0,
+          "trust": 0
+        },
+        {
+          "title": "둘 다 양보하겠다고 하다가 웃으며 차단을 풀었어요",
+          "friendship": 1,
+          "trust": 0
+        }
+      ]
+    ]
   }
 ]

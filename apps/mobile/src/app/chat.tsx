@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
+import { useRetry } from '@/lib/use-retry';
 import { api, ApiError, type ChildView, type TalkResult } from '@/api';
 import { Backdrop, LoadState, Stage, STAGE_H } from '@/components/screen';
 import {
@@ -44,11 +45,7 @@ export default function Chat() {
   const [place, setPlace] = useState<PlaceId>('home'); // 홈과 같은 곳 (먼저 말을 건 곳, 아니면 하루 일과)
   const [turnsLeft, setTurnsLeft] = useState<number | null>(null);
 
-  const [attempt, setAttempt] = useState(0);
-  const retry = () => {
-    setError('');
-    setAttempt((a) => a + 1);
-  };
+  const [attempt, retry] = useRetry(() => setError(''));
 
   useEffect(() => {
     api

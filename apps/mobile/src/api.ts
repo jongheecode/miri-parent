@@ -235,6 +235,7 @@ export type WeeklyReport = {
   } | null;
   talked?: boolean | null; // 이번 주 질문으로 실제로 이야기했는지 (내 답)
   startCoord?: Coord | null; // 양육관 설문으로 본 '처음 생각한 나'
+  hasEarlier?: boolean; // 지난주 결산으로 넘길 수 있는지
 };
 
 export const api = {
@@ -285,7 +286,8 @@ export const api = {
   /** 자유 대화 (하루 10턴, 넘으면 429) */
   talk: (childId: number, text: string) =>
     call<TalkResult>('POST', `/children/${childId}/talk`, { text }),
-  report: (childId: number) => call<WeeklyReport>('GET', `/children/${childId}/report`),
+  report: (childId: number, weeksAgo = 0) =>
+    call<WeeklyReport>('GET', `/children/${childId}/report?weeksAgo=${weeksAgo}`),
   talked: (childId: number, talked: boolean) =>
     call<{ talked: boolean }>('POST', `/children/${childId}/report/talked`, { talked }),
   settings: () => call<Settings>('GET', '/me/settings'),

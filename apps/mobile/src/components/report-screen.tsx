@@ -741,18 +741,45 @@ function CoupleView({
   );
 }
 
+function WeekLink({ label, onPress }: { label: string; onPress?: () => void }) {
+  if (!onPress) return <View />; // 자리만 차지하고 화면 읽기에는 안 걸린다
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${label} 결산 보기`}
+      onPress={onPress}
+      hitSlop={10}
+    >
+      <Text
+        style={{
+          fontFamily: fonts.title,
+          fontSize: 15,
+          color: colors.pinkInk,
+          textDecorationLine: 'underline',
+        }}
+      >
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
 export function ReportScreen({
   data,
   heading,
   subtitle,
   back,
   onTalked,
+  prev,
+  next,
 }: {
   data: WeeklyReport;
   heading: string;
   subtitle: string;
   back: () => void;
   onTalked?: (talked: boolean) => void;
+  prev?: () => void; // 지난주 결산으로
+  next?: () => void; // 다음 주 결산으로 (이번 주면 없음)
 }) {
   const [view, setView] = useState<'me' | 'couple'>('me');
   return (
@@ -794,6 +821,20 @@ export function ReportScreen({
         >
           {subtitle}
         </Text>
+        {(prev || next) && (
+          // 지난 결산 다시 보기: 제목 아래 양옆으로 작은 글자 버튼
+          <View
+            style={{
+              marginTop: 6,
+              flexDirection: 'row',
+              justifyContent: 'space-between',
+              paddingHorizontal: 18,
+            }}
+          >
+            <WeekLink label="지난주" onPress={prev} />
+            <WeekLink label="다음 주" onPress={next} />
+          </View>
+        )}
         {data.couple && (
           <View
             accessibilityRole="tablist"
