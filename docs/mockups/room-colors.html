@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>에이아기 · 아이 방 색감 시안 3가지</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&family=Gaegu:wght@700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #ECE9E4; font-family: 'Gowun Dodum', sans-serif; color: #2A2A2A; padding: 32px 20px 60px; }
+  h1 { font-family: 'Jua', sans-serif; font-size: 28px; text-align: center; }
+  .lead { text-align: center; margin: 8px auto 28px; max-width: 640px; line-height: 1.6; color: #555; }
+  .row { display: flex; gap: 28px; justify-content: center; flex-wrap: wrap; }
+  .col { width: 390px; }
+  .name { font-family: 'Jua', sans-serif; font-size: 22px; }
+  .concept { margin: 4px 0 12px; color: #555; line-height: 1.5; font-size: 14px; min-height: 42px; }
+
+  /* 휴대폰 화면 (390×844) */
+  .phone { position: relative; width: 390px; height: 844px; border-radius: 36px; overflow: hidden;
+           box-shadow: 0 20px 40px rgba(0,0,0,.18); background: var(--bg); }
+  .photo { position: absolute; inset: 0; background: url('../../assets/interiors/home.jpg') center/cover; }
+  .tint { position: absolute; inset: 0; background: var(--tint); }
+  .top { position: absolute; left: 12px; right: 12px; top: 16px; display: flex; gap: 6px; align-items: center; }
+  .chip { flex: 1; display: flex; align-items: center; gap: 8px; background: var(--panel); border-radius: 999px;
+          padding: 3px 12px 3px 3px; box-shadow: 0 4px 0 var(--edge); }
+  .ava { width: 36px; height: 36px; border-radius: 50%; background: var(--soft); display: grid; place-items: center;
+         font-family: 'Jua'; color: var(--primary); }
+  .nm { font-family: 'Jua'; font-size: 18px; color: var(--ink); }
+  .age { font-family: 'Jua'; font-size: 13px; color: #fff; background: var(--primary); border-radius: 999px; padding: 1px 8px; margin-left: 4px; }
+  .sub { font-size: 11px; color: var(--ink2); }
+  .ic { width: 44px; height: 44px; border-radius: 50%; background: var(--panel); box-shadow: 0 4px 0 var(--edge);
+        display: grid; place-items: center; }
+  .ic svg { width: 22px; height: 22px; stroke: var(--ink); fill: none; stroke-width: 2.2; stroke-linecap: round; }
+  .place { position: absolute; top: 74px; left: 50%; transform: translateX(-50%); font-family: 'Jua'; font-size: 15px;
+           background: var(--panel); color: var(--ink); padding: 5px 14px; border-radius: 999px; box-shadow: 0 4px 0 var(--edge); white-space: nowrap; }
+  .bubble { position: absolute; left: 50%; top: 214px; transform: translateX(-50%); background: var(--panel); border-radius: 22px;
+            padding: 10px 16px 12px; text-align: center; box-shadow: 0 5px 0 var(--edge); }
+  .bubble p { font-family: 'Gaegu', cursive; font-size: 23px; color: var(--ink); white-space: nowrap; }
+  .bubble b { display: inline-block; margin-top: 4px; font-family: 'Jua'; font-weight: normal; font-size: 13px; color: var(--onPrimary);
+              background: var(--primary); border-radius: 999px; padding: 2px 10px; }
+  .bubble::after { content: ''; position: absolute; left: 50%; bottom: -7px; width: 14px; height: 14px; margin-left: -7px;
+                   background: var(--panel); transform: rotate(45deg); }
+  .kid { position: absolute; left: 50%; top: 322px; transform: translateX(-50%); }
+  .panel { position: absolute; left: 12px; right: 12px; bottom: 14px; background: var(--panel); border-radius: 26px;
+           padding: 14px 16px; box-shadow: 0 6px 0 var(--edge), 0 16px 30px rgba(0,0,0,.14); }
+  .panel p { font-size: 14px; line-height: 20px; color: var(--ink); }
+  .pills { display: flex; gap: 6px; margin-top: 8px; }
+  .pill { display: flex; align-items: center; gap: 4px; background: var(--soft); border-radius: 999px; padding: 2px 9px;
+          font-family: 'Jua'; font-size: 13px; color: var(--ink2); }
+  .pill i { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+  .btns { display: flex; gap: 8px; margin-top: 12px; }
+  .btn { flex: 1; height: 48px; border-radius: 999px; display: grid; place-items: center; font-family: 'Jua'; font-size: 16px; }
+  .sec { background: var(--panel); color: var(--ink); border: 2px solid var(--edge); box-shadow: 0 4px 0 var(--edge); }
+  .pri { flex: 1.4; background: var(--primary); color: var(--onPrimary); font-size: 18px; box-shadow: 0 4px 0 var(--primaryEdge); }
+
+  .sw { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 16px; }
+  .s { background: #fff; border-radius: 12px; padding: 6px; font-size: 11px; line-height: 1.4; }
+  .s span { display: block; height: 34px; border-radius: 8px; margin-bottom: 4px; border: 1px solid rgba(0,0,0,.06); }
+  .why { margin-top: 12px; font-size: 13px; line-height: 1.6; color: #444; }
+</style>
+</head>
+<body>
+<h1>아이 방 색감 시안 3가지</h1>
+<p class="lead">같은 화면(아이 방, 아이가 먼저 말을 건 상태)에 색감만 바꿔 적용했어요. 배경 사진, 글꼴, 배치는 같아요.
+마음에 드는 방향을 고르시거나 "1번 버튼 색 + 3번 글자 색"처럼 섞어서 말씀해 주세요.</p>
+
+<div class="row" id="row"></div>
+
+<template id="phone">
+  <div class="col">
+    <div class="name"></div>
+    <div class="concept"></div>
+    <div class="phone">
+      <div class="photo"></div><div class="tint"></div>
+      <div class="top">
+        <div class="chip"><div class="ava">하</div><div><div class="nm">하린<span class="age">3살</span></div><div class="sub">오후 4:12</div></div></div>
+        <div class="ic"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h9"/></svg></div>
+        <div class="ic"><svg viewBox="0 0 24 24"><path d="M5 20V12M12 20V5M19 20v-9"/></svg></div>
+        <div class="ic"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M15 5v4M4 12h3M11 12h9M9 10v4M4 17h11M19 17h1M17 15v4"/></svg></div>
+      </div>
+      <div class="place">집 · 태어난 지 214일째</div>
+      <div class="bubble"><p>엄마, 이거 봐!</p><b>답하기</b></div>
+      <div class="kid"></div>
+      <div class="panel">
+        <p>하린이가 먼저 말을 걸었어요. 답해 주세요.</p>
+        <div class="pills"><div class="pill"><i class="d1"></i>기분 좋음</div><div class="pill"><i class="d2"></i>애착 안정</div><div class="pill"><i class="d3"></i>마음 차분</div></div>
+        <div class="btns"><div class="btn sec">동네</div><div class="btn sec">친구네</div><div class="btn pri">답하기</div></div>
+      </div>
+    </div>
+    <div class="sw"></div>
+    <p class="why"></p>
+  </div>
+</template>
+
+<script>
+// 세 가지 색감 방향. 역할: 배경·패널·주 버튼·보조·글자·강조
+const themes = [
+  {
+    name: '1. 포근한 크림과 숲',
+    concept: '나무 장난감과 이불 같은 따뜻함. 차분하고 오래 봐도 편한 방향.',
+    v: { bg:'#F6F0E4', panel:'#FFFCF5', edge:'#E8DCC4', soft:'#F1EADB', primary:'#3F7A5A', primaryEdge:'#2C5A41', onPrimary:'#FFFFFF',
+         ink:'#2E3A31', ink2:'#5E6B60', tint:'rgba(246,240,228,.10)', d1:'#E9B949', d2:'#3F7A5A', d3:'#9BB8A6',
+         shirt:'#7FA88E', hair:'#4A3426', skin:'#F6D2B4' },
+    why: '초록은 성장과 안정을 떠올리게 하고, 실사 방 사진의 나무색과 잘 섞여요. 주 버튼이 사진 위에서 또렷하게 떠요. 육아 앱의 흔한 분홍과 확실히 달라요.',
+  },
+  {
+    name: '2. 맑은 하늘과 레몬',
+    concept: '창문 너머 아침 하늘처럼 밝고 경쾌한 방향. 아이가 신나 보여요.',
+    v: { bg:'#EAF3FB', panel:'#FFFFFF', edge:'#D3E3F2', soft:'#EEF5FC', primary:'#2F7DC0', primaryEdge:'#205C91', onPrimary:'#FFFFFF',
+         ink:'#1F2D3D', ink2:'#4F6276', tint:'rgba(234,243,251,.10)', d1:'#FFD43B', d2:'#2F7DC0', d3:'#7CC5B5',
+         shirt:'#FFD43B', hair:'#2D2420', skin:'#F8D3B2' },
+    why: '파랑 버튼과 레몬색 포인트(옷, 기분 점)가 대비돼서 누를 곳이 분명해요. 밝고 깨끗해서 남녀 구분 없이 커플 모두 편하게 볼 수 있어요.',
+  },
+  {
+    name: '3. 저녁 노을 살구와 남색',
+    concept: '해 질 녘 거실의 노을빛. 감성적이고 조금 어른스러운 방향.',
+    v: { bg:'#FCEFE6', panel:'#FFF9F4', edge:'#F1DCCB', soft:'#FBEDE2', primary:'#33407A', primaryEdge:'#222C58', onPrimary:'#FFFFFF',
+         ink:'#2A2740', ink2:'#6A6380', tint:'rgba(252,239,230,.08)', d1:'#F7B58C', d2:'#33407A', d3:'#E9C46A',
+         shirt:'#F7A98A', hair:'#2B2230', skin:'#F3CCAE' },
+    why: '배경 사진의 노을빛과 살구색이 이어지고, 남색 버튼이 무게를 잡아 줘요. 18살 이후(대학생, 결혼)까지 이어져도 유치하지 않아요.',
+  },
+];
+
+// 아이 캐릭터 (앱의 3살 모습을 단순화)
+function kid(v) {
+  return `<svg width="210" height="270" viewBox="0 58 120 140">
+    <ellipse cx="60" cy="194" rx="34" ry="6" fill="rgba(40,20,10,.18)"/>
+    <rect x="47" y="160" width="12" height="32" rx="6" fill="${shade(v.shirt)}"/>
+    <rect x="61" y="160" width="12" height="32" rx="6" fill="${shade(v.shirt)}"/>
+    <ellipse cx="53" cy="191" rx="9" ry="4.5" fill="#5B4A52"/><ellipse cx="67" cy="191" rx="9" ry="4.5" fill="#5B4A52"/>
+    <path d="M40 132 L30 112" stroke="${v.shirt}" stroke-width="10" stroke-linecap="round"/><circle cx="30" cy="112" r="5" fill="${v.skin}"/>
+    <path d="M80 132 L90 112" stroke="${v.shirt}" stroke-width="10" stroke-linecap="round"/><circle cx="90" cy="112" r="5" fill="${v.skin}"/>
+    <rect x="38" y="126" width="44" height="40" rx="17" fill="${v.shirt}"/>
+    <circle cx="31" cy="104" r="6" fill="${v.skin}"/><circle cx="89" cy="104" r="6" fill="${v.skin}"/>
+    <ellipse cx="60" cy="101" rx="29" ry="28" fill="${v.skin}"/>
+    <path d="M30 102 A30 30 0 0 1 90 102 L88 92 Q76 98 64 88 Q50 98 32 91 Z" fill="${v.hair}"/>
+    <path d="M47 104 Q51 99 55 104" stroke="#2B2024" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+    <path d="M65 104 Q69 99 73 104" stroke="#2B2024" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+    <ellipse cx="43" cy="111" rx="5" ry="3" fill="#FF9CB0" opacity=".55"/><ellipse cx="77" cy="111" rx="5" ry="3" fill="#FF9CB0" opacity=".55"/>
+    <path d="M51 113 Q60 124 69 113 Z" fill="#B4505E"/>
+  </svg>`;
+}
+function shade(hex) {
+  const n = parseInt(hex.slice(1), 16), f = (x) => Math.round(x * 0.65);
+  return '#' + [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(f).map((x) => x.toString(16).padStart(2, '0')).join('');
+}
+
+const roles = [['bg','배경'],['panel','패널'],['primary','주 버튼'],['d1','강조'],['ink','글자'],['ink2','보조 글자']];
+const row = document.getElementById('row');
+const tpl = document.getElementById('phone');
+for (const t of themes) {
+  const el = tpl.content.cloneNode(true);
+  const col = el.querySelector('.col');
+  for (const [k, val] of Object.entries(t.v)) col.style.setProperty('--' + k, val);
+  el.querySelector('.name').textContent = t.name;
+  el.querySelector('.concept').textContent = t.concept;
+  el.querySelector('.kid').innerHTML = kid(t.v);
+  el.querySelector('.d1').style.background = t.v.d1;
+  el.querySelector('.d2').style.background = t.v.d2;
+  el.querySelector('.d3').style.background = t.v.d3;
+  el.querySelector('.sw').innerHTML = roles.map(([k, label]) =>
+    `<div class="s"><span style="background:${t.v[k]}"></span>${label}<br>${t.v[k]}</div>`).join('');
+  el.querySelector('.why').textContent = t.why;
+  row.appendChild(el);
+}
+</script>
+</body>
+</html>
