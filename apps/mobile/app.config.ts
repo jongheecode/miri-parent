@@ -6,7 +6,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   const iosUrlScheme = process.env.GOOGLE_IOS_URL_SCHEME;
   return {
     ...config,
-    name: config.name ?? '미리부모',
+    name: config.name ?? '에이아기',
     slug: config.slug ?? 'miri-parent',
     plugins: [
       ...(config.plugins ?? []),
