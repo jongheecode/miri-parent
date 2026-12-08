@@ -55,9 +55,15 @@ describe('아이 방 (홈)', () => {
 
   test('밤에는 잠들어 있고, 눌러도 깨지 않는다', async () => {
     await render(<ChildRoom real={{ ...base, asleep: true }} />);
-    expect(screen.getByText('Z z')).toBeTruthy();
+    expect(screen.getByText('쿨쿨')).toBeTruthy();
     await fireEvent.press(screen.getByLabelText('하린이 쓰다듬기'));
     expect(screen.getByText('쿨… 쿨…')).toBeTruthy();
+  });
+
+  test('할머니 댁에 가 있으면 방에 아이가 없다', async () => {
+    await render(<ChildRoom real={{ ...base, away: true }} />);
+    expect(screen.getByText('하린이는 할머니 댁에 가 있어요')).toBeTruthy();
+    expect(screen.queryByLabelText('하린이 쓰다듬기')).toBeNull();
   });
 
   test('동네 지도와 친구네로 간다', async () => {

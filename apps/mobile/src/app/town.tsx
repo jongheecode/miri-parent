@@ -27,6 +27,9 @@ export default function Town() {
       </View>
     );
   }
-  const real = { ...toRealChild(child, undefined, friendAlert, now), onBack: () => router.back() };
+  const real = {
+    ...toRealChild(child, undefined, friendAlert, now),
+    onBack: () => (router.canGoBack() ? router.back() : router.replace('/home')),
+  };
   return <HomeScreen real={real} />;
 }

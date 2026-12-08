@@ -17,7 +17,7 @@ import Animated, {
 
 import { lightShadow, StatusPill, type RealChild } from '@/components/home-screen';
 import { Kid, kidAspect, type KidMood, type KidPose } from '@/components/kid';
-import { Backdrop, STAGE_W, Stage } from '@/components/screen';
+import { Backdrop, STAGE_H, STAGE_W, Stage } from '@/components/screen';
 import {
   ChildAvatar,
   IconButton,
@@ -103,23 +103,30 @@ export function ChildRoom({ real }: { real: RealChild }) {
   // 눈 깜빡임
   useEffect(() => {
     if (asleep) return;
+    let open: ReturnType<typeof setTimeout>;
     const id = setInterval(() => {
       setBlink(true);
-      setTimeout(() => setBlink(false), 140);
+      open = setTimeout(() => setBlink(false), 140);
     }, 3600);
-    return () => clearInterval(id);
+    return () => {
+      clearInterval(id);
+      clearTimeout(open);
+    };
   }, [asleep]);
 
-  // 걷는 동안 다리를 번갈아
+  // 말을 걸어 둔 날, 잠든 밤, 쉬는 중에는 가운데에 머문다
+  const stay = asleep || !!real.say || reduced || !!real.resting;
+
+  // 걷는 동안 다리를 번갈아 (머무는 동안에는 멈춘다)
+  const moving = walking && !stay;
   useEffect(() => {
-    if (!walking) return;
+    if (!moving) return;
     const id = setInterval(() => setStep((s) => !s), 190);
     return () => clearInterval(id);
-  }, [walking]);
+  }, [moving]);
 
   // 혼자 돌아다니기: 잠깐 쉬었다가 바닥 위 아무 곳으로 걸어간다.
   // 말을 걸어 둔 날과 잠든 밤에는 가운데에 머문다
-  const stay = asleep || !!real.say || reduced;
   useEffect(() => {
     if (stay) {
       x.value = withTiming(CENTER, { duration: reduced ? 0 : 600 });
@@ -137,8 +144,9 @@ export function ChildRoom({ real }: { real: RealChild }) {
       const ms = dist * (age <= 1 ? 26 : 14);
       setFacing(target >= x.value ? 1 : -1);
       setWalking(true);
-      x.value = withTiming(target, { duration: ms, easing: Easing.linear }, (fin) => {
-        if (fin) runOnJS(done)();
+      // 중간에 멈춰도(밤이 되거나 말을 걸면) 걷기를 끝낸 것으로 친다
+      x.value = withTiming(target, { duration: ms, easing: Easing.linear }, () => {
+        runOnJS(done)();
       });
       timer = setTimeout(wander, ms + 1800 + Math.random() * 3200);
     };
@@ -182,7 +190,7 @@ export function ChildRoom({ real }: { real: RealChild }) {
     ? 'sleep'
     : cheer
       ? 'cheer'
-      : walking && !stay
+      : moving
         ? step
           ? 'stepA'
           : 'stepB'
@@ -301,7 +309,7 @@ export function ChildRoom({ real }: { real: RealChild }) {
       </View>
 
       {/* 말풍선: 먼저 건넨 말은 누르면 대화로, 눌렀을 때 한 말은 잠깐 */}
-      {said !== '' && (
+      {said !== '' && !real.away && (
         <Animated.View
           entering={FadeIn.duration(200)}
           exiting={FadeOut.duration(200)}
@@ -309,7 +317,7 @@ export function ChildRoom({ real }: { real: RealChild }) {
             {
               position: 'absolute',
               left: 0,
-              top: FLOOR_Y - kidH - 92,
+              bottom: STAGE_H - (FLOOR_Y - kidH) + 6, // 말이 길어지면 위로 자란다
               width: 260,
             },
             bubbleStyle,
@@ -363,7 +371,8 @@ export function ChildRoom({ real }: { real: RealChild }) {
               style={{
                 position: 'absolute',
                 bottom: -8,
-                left: 122,
+                left: '50%',
+                marginLeft: -8,
                 width: 16,
                 height: 16,
                 backgroundColor: '#FFFFFF',
@@ -374,37 +383,69 @@ export function ChildRoom({ real }: { real: RealChild }) {
         </Animated.View>
       )}
 
-      {/* 아이 */}
-      <Animated.View
-        style={[
-          { position: 'absolute', left: 0, top: FLOOR_Y - kidH, width: kidW, height: kidH },
-          kidStyle,
-        ]}
-      >
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`${called} 쓰다듬기`}
-          onPress={onPoke}
-          style={{ transform: [{ scaleX: facing }] }}
+      {real.away && (
+        // 조부모 돌봄: 아이는 할머니 댁에 가 있어 방이 비어 있다
+        <View
+          style={{
+            position: 'absolute',
+            left: 40,
+            right: 40,
+            top: FLOOR_Y - 150,
+            alignItems: 'center',
+          }}
         >
-          <Kid age={age} look={real.look} mood={mood} pose={pose} blink={blink} height={kidH} />
-        </Pressable>
-        {asleep && (
           <Text
-            pointerEvents="none"
             style={{
-              position: 'absolute',
-              right: -18,
-              top: kidH * 0.12,
+              textAlign: 'center',
               fontFamily: fonts.hand,
-              fontSize: 26,
-              color: '#FFFFFF',
+              fontSize: 22,
+              lineHeight: 28,
+              color: colors.ink,
+              backgroundColor: 'rgba(255,255,255,0.9)',
+              borderRadius: 20,
+              overflow: 'hidden',
+              paddingVertical: 12,
+              paddingHorizontal: 18,
             }}
           >
-            Z z
+            {`${called}는 할머니 댁에 가 있어요`}
           </Text>
-        )}
-      </Animated.View>
+        </View>
+      )}
+
+      {/* 아이 */}
+      {!real.away && (
+        <Animated.View
+          style={[
+            { position: 'absolute', left: 0, top: FLOOR_Y - kidH, width: kidW, height: kidH },
+            kidStyle,
+          ]}
+        >
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${called} 쓰다듬기`}
+            onPress={onPoke}
+            style={{ transform: [{ scaleX: facing }] }}
+          >
+            <Kid age={age} look={real.look} mood={mood} pose={pose} blink={blink} height={kidH} />
+          </Pressable>
+          {asleep && (
+            <Text
+              pointerEvents="none"
+              style={{
+                position: 'absolute',
+                right: -18,
+                top: kidH * 0.12,
+                fontFamily: fonts.hand,
+                fontSize: 26,
+                color: '#FFFFFF',
+              }}
+            >
+              쿨쿨
+            </Text>
+          )}
+        </Animated.View>
+      )}
 
       {/* 아래: 오늘 이야기와 갈 곳 */}
       <Panel
@@ -459,7 +500,7 @@ export function ChildRoom({ real }: { real: RealChild }) {
             height={48}
             fontSize={16}
             onPress={() => router.push('/friends')}
-            style={{ flex: 1.2 }}
+            style={[{ flex: 1.2 }, real.friendAlert && { backgroundColor: colors.butter }]}
           />
           <PrimaryButton
             label={real.unanswered ? '답하기' : '대화하기'}

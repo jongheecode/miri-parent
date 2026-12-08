@@ -150,7 +150,9 @@ export function toRealChild(
   return {
     name: c.name,
     look: c.look,
-    asleep: !unanswered && !c.grandparentCare && !resting && !!day.asleep,
+    asleep: !unanswered && !c.grandparentCare && !!day.asleep,
+    away: c.grandparentCare,
+    resting,
     face: c.face ?? null,
     ageYears: c.ageYears,
     sub: subByStage[c.stage],
@@ -185,6 +187,8 @@ export type RealChild = {
   name: string;
   look?: Look; // 홈 캐릭터 생김새
   asleep?: boolean; // 지금 자는 중 (홈 캐릭터가 잠든다)
+  away?: boolean; // 할머니 댁에 가 있어 방에 없다 (조부모 돌봄)
+  resting?: boolean; // 휴가 중이거나 성장이 멈춰 돌아다니지 않는다
   onBack?: () => void; // 동네 지도를 아이 방에서 열었으면 돌아가기
   face?: string | null; // 지금 나이 얼굴 사진 (없으면 이니셜)
   ageYears: number;
