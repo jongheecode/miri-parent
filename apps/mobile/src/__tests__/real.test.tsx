@@ -217,7 +217,7 @@ describe('아이 탄생', () => {
     });
     expect(mocked.uploadFace).toHaveBeenCalledWith('BBBB');
     expect(await screen.findByLabelText('하린이의 신생아 얼굴 사진')).toBeTruthy();
-    expect(screen.getAllByText('미리부모 · AI 생성')).toHaveLength(2); // 배경과 사진 모두
+    expect(screen.getAllByText('에이아기 · AI 생성')).toHaveLength(2); // 배경과 사진 모두
   });
 });
 

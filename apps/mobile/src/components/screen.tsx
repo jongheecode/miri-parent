@@ -86,7 +86,7 @@ function AiMark() {
       }}
     >
       <Text style={{ fontSize: 9, lineHeight: 13, color: 'rgba(255,255,255,0.9)' }}>
-        미리부모 · AI 생성
+        에이아기 · AI 생성
       </Text>
     </View>
   );

@@ -58,9 +58,9 @@ export default function Login() {
         />
       </Backdrop>
       <View style={{ position: 'absolute', left: 0, right: 0, top: 120, alignItems: 'center' }}>
-        <OutlineTitle size={44}>미리부모</OutlineTitle>
+        <OutlineTitle size={44}>에이아기</OutlineTitle>
         <Text style={{ marginTop: 10, fontFamily: fonts.title, fontSize: 17, color: colors.ink }}>
-          두 사람을 닮은 아이를 미리 키워 봐요
+          우리 둘을 닮은 아이, 0살부터 18살까지
         </Text>
       </View>
 

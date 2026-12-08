@@ -36,7 +36,10 @@ export default function Onboarding() {
         />
       </Backdrop>
       <View style={{ position: 'absolute', left: 0, right: 0, top: 120, alignItems: 'center' }}>
-        <OutlineTitle size={44}>미리부모</OutlineTitle>
+        <OutlineTitle size={44}>에이아기</OutlineTitle>
+        <Text style={{ marginTop: 10, fontFamily: fonts.title, fontSize: 17, color: colors.ink }}>
+          우리 둘을 닮은 아이, 0살부터 18살까지
+        </Text>
       </View>
       <Panel
         style={{ position: 'absolute', left: 18, right: 18, bottom: 40, padding: 20, gap: 12 }}

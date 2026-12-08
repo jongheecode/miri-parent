@@ -198,7 +198,7 @@ class SettingsController(
                 .single() >= 2
         if (!couple) throw ResponseStatusException(HttpStatus.CONFLICT, "커플로 연결돼 있지 않다")
         stopChildren(fid)
-        push.toFamily(fid, "미리부모", "커플 연결이 해제됐어요. 함께 키운 기록은 30일 동안 볼 수 있어요.", emptyMap(), exceptUser = jwt.userId)
+        push.toFamily(fid, "에이아기", "커플 연결이 해제됐어요. 함께 키운 기록은 30일 동안 볼 수 있어요.", emptyMap(), exceptUser = jwt.userId)
         return get(jwt)
     }
 
@@ -224,7 +224,7 @@ class SettingsController(
                 jdbc.sql("delete from family where id = ?").param(fid).update()
             } else {
                 stopChildren(fid)
-                push.toFamily(fid, "미리부모", "상대가 계정을 삭제했어요. 함께 키운 기록은 30일 동안 볼 수 있어요.", emptyMap(), exceptUser = uid)
+                push.toFamily(fid, "에이아기", "상대가 계정을 삭제했어요. 함께 키운 기록은 30일 동안 볼 수 있어요.", emptyMap(), exceptUser = uid)
             }
         }
         jdbc.sql("delete from report where kind = 'talked' and (payload->>'userId')::bigint = ?").param(uid).update()

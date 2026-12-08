@@ -465,7 +465,7 @@ export function ChildAvatar({
   );
 }
 
-// AI가 만든 아이 사진 (기획서: 오른쪽 아래에 '미리부모 · AI 생성'). 살짝 기운 하얀 테두리 사진
+// AI가 만든 아이 사진 (기획서: 오른쪽 아래에 '에이아기 · AI 생성'). 살짝 기운 하얀 테두리 사진
 export function AiPhoto({
   uri,
   width,
@@ -517,7 +517,7 @@ export function AiPhoto({
           style={{ fontSize: 9, lineHeight: 13, color: 'rgba(255,255,255,0.92)' }}
         >
           {/* 작은 사진은 얼굴을 가리지 않게 짧게 */}
-          {width < 120 ? 'AI 생성' : '미리부모 · AI 생성'}
+          {width < 120 ? 'AI 생성' : '에이아기 · AI 생성'}
         </Text>
       </View>
     </View>
