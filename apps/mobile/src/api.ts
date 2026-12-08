@@ -103,6 +103,7 @@ export type ChildView = {
   daysAway?: number; // 마지막으로 답한 날부터 지난 날 (2 이상이면 어제를 놓쳤다)
   todayDiff?: { stat: string; up: boolean }[]; // 어제보다 달라진 지표의 방향
   face?: string | null; // 지금 나이 얼굴 사진 (AI 생성, data URI). 사진이 없는 가족은 null
+  look?: { skin: string; hair: string; shirt: string; longHair: boolean }; // 홈 캐릭터 생김새
 };
 export type Settings = {
   pushHour: number;

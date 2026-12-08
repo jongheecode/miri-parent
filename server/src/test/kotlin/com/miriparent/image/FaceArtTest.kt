@@ -5,6 +5,7 @@ import java.io.ByteArrayInputStream
 import java.io.File
 import javax.imageio.ImageIO
 import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
@@ -18,6 +19,9 @@ class FaceArtTest {
         assertFalse(baby.contentEquals(FaceArt.childFace(8, 0)))
         assertNotNull(ImageIO.read(ByteArrayInputStream(baby)))
         assertTrue(FaceArt.dataUri(baby).startsWith("data:image/png;base64,"))
+        val look = FaceArt.colors(7)
+        assertTrue((look["skin"] as String).matches(Regex("#[0-9A-F]{6}")))
+        assertEquals(look, FaceArt.colors(7))
 
         // 눈으로 확인할 때: build/faces에 나이별 얼굴과 우정 사진을 남긴다
         val dir = File("build/faces").apply { mkdirs() }

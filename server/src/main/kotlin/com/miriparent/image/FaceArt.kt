@@ -59,6 +59,13 @@ object FaceArt {
         draw: (String) -> ByteArray,
     ): ByteArray = cache[key] ?: draw(key).also { cache[key] = it }
 
+    /** 앱이 그리는 캐릭터에 쓰는 생김새 (얼굴 사진과 같은 아이로 보이게 같은 값). 사진 동의와 상관없이 쓴다 */
+    fun colors(seed: Long): Map<String, Any> {
+        val l = look(seed)
+        val hex = { c: Color -> "#%06X".format(c.rgb and 0xFFFFFF) }
+        return mapOf("skin" to hex(l.skin), "hair" to hex(l.hair), "shirt" to hex(l.shirt), "longHair" to l.longHair)
+    }
+
     fun dataUri(png: ByteArray): String = "data:image/png;base64," + Base64.getEncoder().encodeToString(png)
 
     /** [age]살 얼굴 (0~18). 나이가 들수록 얼굴이 길어지고 머리가 자란다 */
