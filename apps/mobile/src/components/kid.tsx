@@ -14,6 +14,7 @@ export const defaultLook: Look = {
 };
 
 const INK = '#2B2024';
+const PAPER = '#FFFDF9'; // 종이 인형 테두리
 const MOUTH = '#B4505E';
 
 /** #RRGGBB를 amt만큼 어둡게 (바지·소매 그림자) */
@@ -46,6 +47,7 @@ export function Kid({
   pose = 'stand',
   blink = false,
   height,
+  paper = false,
 }: {
   age: number;
   look?: Look;
@@ -53,7 +55,10 @@ export function Kid({
   pose?: KidPose;
   blink?: boolean;
   height: number;
+  paper?: boolean; // 종이 인형의 흰 오림 테두리: 같은 모양을 흰색으로 두껍게 그려 뒤에 깐다
 }) {
+  const f = (c: string) => (paper ? PAPER : c);
+  const sp = paper ? { stroke: PAPER, strokeWidth: 7, strokeLinejoin: 'round' as const } : {};
   const t = Math.min(Math.max(age, 0), 17) / 17;
   const baby = age <= 1;
   const sitting = baby || pose === 'sleep';
@@ -101,7 +106,13 @@ export function Kid({
   return (
     <Svg width={height * kidAspect(age)} height={height} viewBox={`0 ${top} 120 ${200 - top}`}>
       {/* 바닥 그림자 */}
-      <Ellipse cx={cx} cy={ground + 2} rx={bodyW * 0.72} ry={6} fill="rgba(40,20,10,0.18)" />
+      <Ellipse
+        cx={cx}
+        cy={ground + 2}
+        rx={bodyW * 0.72}
+        ry={6}
+        fill={paper ? 'none' : 'rgba(40,20,10,0.18)'}
+      />
 
       {/* 다리 */}
       {sitting ? (
@@ -111,14 +122,16 @@ export function Kid({
             cy={ground - 4}
             rx={10}
             ry={7}
-            fill={baby ? look.skin : pants}
+            fill={f(baby ? look.skin : pants)}
+            {...sp}
           />
           <Ellipse
             cx={cx + bodyW * 0.3}
             cy={ground - 4}
             rx={10}
             ry={7}
-            fill={baby ? look.skin : pants}
+            fill={f(baby ? look.skin : pants)}
+            {...sp}
           />
         </>
       ) : (
@@ -130,14 +143,16 @@ export function Kid({
               width={legW}
               height={legH}
               rx={legW / 2}
-              fill={pants}
+              fill={f(pants)}
+              {...sp}
             />
             <Ellipse
               cx={cx + side * legX + side * 2}
               cy={hipY + legH - 2}
               rx={legW * 0.75}
               ry={4.5}
-              fill="#5B4A52"
+              fill={f('#5B4A52')}
+              {...sp}
             />
           </G>
         ))
@@ -151,7 +166,8 @@ export function Kid({
           width={headR * 2.16}
           height={headR * (1.35 + 0.6 * t)}
           rx={headR * 0.6}
-          fill={look.hair}
+          fill={f(look.hair)}
+          {...sp}
         />
       )}
 
@@ -162,11 +178,12 @@ export function Kid({
         width={bodyW}
         height={bodyH + (sitting ? 4 : 0)}
         rx={bodyW * 0.38}
-        fill={look.shirt}
+        fill={f(look.shirt)}
+        {...sp}
       />
       <Path
         d={`M${cx - 7} ${bodyTop + 1} Q${cx} ${bodyTop + 8} ${cx + 7} ${bodyTop + 1}`}
-        stroke="#FFFFFF"
+        stroke={paper ? 'none' : '#FFFFFF'}
         strokeOpacity={0.7}
         strokeWidth={2.5}
         fill="none"
@@ -180,27 +197,46 @@ export function Kid({
           <G key={side}>
             <Path
               d={`M${h.sx} ${shoulderY} L${h.hx} ${h.hy}`}
-              stroke={darker(look.shirt, 0.08)}
-              strokeWidth={9 + 2 * t}
+              stroke={f(darker(look.shirt, 0.08))}
+              strokeWidth={9 + 2 * t + (paper ? 7 : 0)}
               strokeLinecap="round"
             />
-            <Circle cx={h.hx} cy={h.hy} r={4.5 + t} fill={look.skin} />
+            <Circle cx={h.hx} cy={h.hy} r={4.5 + t} fill={f(look.skin)} {...sp} />
           </G>
         );
       })}
 
       {/* 머리 */}
       <G transform={`rotate(${pose === 'sleep' ? -10 : 0} ${cx} ${headCy + headR})`}>
-        <Circle cx={cx - headR * 0.97} cy={headCy + 3} r={headR * 0.2} fill={look.skin} />
-        <Circle cx={cx + headR * 0.97} cy={headCy + 3} r={headR * 0.2} fill={look.skin} />
-        <Ellipse cx={cx} cy={headCy} rx={headR} ry={headR * (0.95 + 0.08 * t)} fill={look.skin} />
+        <Circle
+          cx={cx - headR * 0.97}
+          cy={headCy + 3}
+          r={headR * 0.2}
+          fill={f(look.skin)}
+          {...sp}
+        />
+        <Circle
+          cx={cx + headR * 0.97}
+          cy={headCy + 3}
+          r={headR * 0.2}
+          fill={f(look.skin)}
+          {...sp}
+        />
+        <Ellipse
+          cx={cx}
+          cy={headCy}
+          rx={headR}
+          ry={headR * (0.95 + 0.08 * t)}
+          fill={f(look.skin)}
+          {...sp}
+        />
 
         {/* 앞머리 */}
         {baby ? (
           <Path
             d={`M${cx - 3} ${headCy - headR + 2} q-6 -10 2 -13 q8 -2 6 6 q-2 5 -6 2`}
-            stroke={look.hair}
-            strokeWidth={3.5}
+            stroke={f(look.hair)}
+            strokeWidth={3.5 + (paper ? 7 : 0)}
             fill="none"
             strokeLinecap="round"
           />
@@ -214,7 +250,8 @@ export function Kid({
               `Q${cx - headR * 0.35} ${headCy - headR * 0.12} ${cx - headR * 0.95} ${headCy - headR * 0.36}`,
               'Z',
             ].join(' ')}
-            fill={look.hair}
+            fill={f(look.hair)}
+            {...sp}
           />
         )}
 

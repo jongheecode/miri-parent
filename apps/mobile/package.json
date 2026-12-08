@@ -4,6 +4,7 @@
   "main": "expo-router/entry",
   "dependencies": {
     "@expo-google-fonts/gaegu": "^0.4.1",
+    "@expo-google-fonts/gamja-flower": "^0.4.1",
     "@expo-google-fonts/gowun-dodum": "^0.4.1",
     "@expo-google-fonts/jua": "^0.4.1",
     "@expo/ui": "~58.1.0",

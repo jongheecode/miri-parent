@@ -36,4 +36,5 @@ export const fonts = {
   title: 'Jua_400Regular',
   body: 'GowunDodum_400Regular',
   hand: 'Gaegu_700Bold',
+  kid: 'GamjaFlower_400Regular', // 아이 방 말풍선: 아이가 직접 쓴 것 같은 삐뚤빼뚤한 손글씨
 } as const;

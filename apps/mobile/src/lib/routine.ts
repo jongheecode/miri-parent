@@ -52,7 +52,15 @@ export function routine(age: number, open: Set<string>, now: Date): Routine {
     if (h >= 9 && h < 15) return at('home', '어린이집', '어린이집에서 친구들이랑 지내요');
     if (h >= 15.5 && h < 17.5 && has('park'))
       return at('park', '놀이터', '어린이집 끝나고 놀이터에 왔어요');
-    return at('home', '집', h < 9 ? '어린이집 갈 준비 중이에요' : '저녁 먹고 씻는 중이에요');
+    return at(
+      'home',
+      '집',
+      h < 9
+        ? '어린이집 갈 준비 중이에요'
+        : h < 17.5
+          ? '어린이집에서 돌아와 간식 먹는 중이에요'
+          : '저녁 먹고 씻는 중이에요',
+    );
   }
 
   if (age <= 6) {
@@ -85,4 +93,23 @@ export function routine(age: number, open: Set<string>, now: Date): Routine {
         ? '방에서 숙제하는 중이에요'
         : '저녁 먹고 숙제하는 중이에요',
   );
+}
+
+/** 다음에 하는 일: 지금부터 15분씩 넘겨 보며 장소나 하는 일이 바뀌는 첫 시각 (홈의 '다음 일정') */
+export function nextRoutine(
+  age: number,
+  open: Set<string>,
+  now: Date,
+): (Routine & { at: Date; inMin: number }) | null {
+  const cur = routine(age, open, now);
+  const start = new Date(now);
+  start.setMinutes(Math.ceil((now.getMinutes() + 1) / 15) * 15, 0, 0);
+  for (let t = start.getTime(); t < now.getTime() + 18 * 3600_000; t += 15 * 60_000) {
+    const at = new Date(t);
+    const r = routine(age, open, at);
+    if (r.where !== cur.where || r.doing !== cur.doing) {
+      return { ...r, at, inMin: Math.round((t - now.getTime()) / 60_000) };
+    }
+  }
+  return null;
 }

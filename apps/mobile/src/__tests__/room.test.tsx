@@ -44,13 +44,16 @@ describe('아이 방 (홈)', () => {
     expect(screen.queryByText('헤헤, 왜 불러?')).toBeNull();
   });
 
-  test('먼저 건넨 말은 말풍선으로 띄우고, 누르면 대화로 간다', async () => {
+  test('먼저 건넨 말은 말풍선으로 띄우고, 답하기는 대화로, 나중에는 말풍선만 접는다', async () => {
     await render(
       <ChildRoom real={{ ...base, say: '나 오늘 유치원에서 넘어졌어', unanswered: true }} />,
     );
-    await fireEvent.press(screen.getByLabelText(/하린이가 한 말: 나 오늘 유치원에서 넘어졌어/));
+    expect(screen.getByText('나 오늘 유치원에서 넘어졌어')).toBeTruthy();
+    expect(screen.getByLabelText('대화, 새 소식 있음')).toBeTruthy();
+    await fireEvent.press(screen.getByText('답하기'));
     expect(router.push).toHaveBeenCalledWith('/chat');
-    expect(screen.getAllByText('답하기')).toHaveLength(2); // 말풍선과 아래 버튼
+    await fireEvent.press(screen.getByText('나중에'));
+    expect(screen.queryByText('나 오늘 유치원에서 넘어졌어')).toBeNull();
   });
 
   test('밤에는 잠들어 있고, 눌러도 깨지 않는다', async () => {
@@ -70,7 +73,7 @@ describe('아이 방 (홈)', () => {
     await render(<ChildRoom real={{ ...base, friendAlert: true }} />);
     await fireEvent.press(screen.getByText('동네'));
     expect(router.push).toHaveBeenCalledWith('/town');
-    await fireEvent.press(screen.getByText('친구네 사건'));
+    await fireEvent.press(screen.getByLabelText('친구네, 새 소식 있음'));
     expect(router.push).toHaveBeenCalledWith('/friends');
   });
 });

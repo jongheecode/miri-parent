@@ -40,7 +40,7 @@ import {
   zoomFor,
 } from '@/data';
 import { callName, josa } from '@/lib/korean';
-import { routine } from '@/lib/routine';
+import { nextRoutine, routine } from '@/lib/routine';
 import { colors, fonts } from '@/theme';
 import type { ChildView } from '@/api';
 import type { Look } from '@/components/kid';
@@ -129,11 +129,8 @@ export function toRealChild(
   // 기획서 부재 처리: 하루 놓치면 "어제 바빴어?", 사흘 넘으면 조부모 돌봄
   const missedYesterday = c.daysAway === 2 && unanswered && !c.grandparentCare;
   const waitingFor = c.today?.waitingFor;
-  const day = routine(
-    c.ageYears,
-    new Set(Object.keys(c.places).filter((k) => c.places[k] === 'OPEN')),
-    now,
-  );
+  const openSet = new Set(Object.keys(c.places).filter((k) => c.places[k] === 'OPEN'));
+  const day = routine(c.ageYears, openSet, now);
   // 먼저 말을 걸었으면 그 일이 일어난 곳에, 아니면 하루 일과대로
   const eventPlace = (c.place in placeById ? c.place : 'home') as PlaceId;
   const resting = !!c.pausedUntil || c.status === 'stopped'; // 휴가 중이거나 성장이 멈춘 아이는 돌아다니지 않는다
@@ -157,6 +154,7 @@ export function toRealChild(
     // 지도에 없는 곳: 어린이집·유치원은 일과가 집 핀에 두는 시간이라 '집'과 구분한다
     offMap: c.grandparentCare || (!resting && !unanswered && daycare),
     room: !resting && !unanswered && !c.grandparentCare && daycare ? 'school' : place,
+    next: resting || c.grandparentCare ? null : nextRoutine(c.ageYears, openSet, now),
     face: c.face ?? null,
     ageYears: c.ageYears,
     sub: subByStage[c.stage],
@@ -195,6 +193,7 @@ export type RealChild = {
   resting?: boolean; // 휴가 중이거나 성장이 멈춰 돌아다니지 않는다
   offMap?: boolean; // 지도에 없는 곳(어린이집·유치원·할머니 댁)에 있어 지도에 핀이 없다
   room?: PlaceId; // 아이 방(홈)에 깔 실내 사진: 아이가 지금 있는 곳. 어린이집·유치원은 교실(school)
+  next?: { where: string; doing: string; at: Date; inMin: number } | null; // 다음 일정 (일과 기준)
   onBack?: () => void; // 동네 지도를 아이 방에서 열었으면 돌아가기
   face?: string | null; // 지금 나이 얼굴 사진 (없으면 이니셜)
   ageYears: number;
