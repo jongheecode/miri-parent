@@ -32,8 +32,10 @@ const types = {
 http
   .createServer((req, res) => {
     const url = new URL(req.url ?? '/', 'http://x');
-    // 링크를 받은 사람이 배속 모드·하루 넘기기 같은 개발 기능을 부르지 못하게 막는다
-    if (url.pathname.startsWith('/api/dev/')) {
+    // 링크를 받은 사람이 배속 모드 같은 개발 기능을 부르지 못하게 막는다
+    // 시험용 하루 넘기기·한 살 올리기는 연다 (서버가 내 아이인지 확인한다)
+    const testOnly = /^\/api\/dev\/children\/\d+\/(next-day|grow)$/.test(url.pathname);
+    if (url.pathname.startsWith('/api/dev/') && !testOnly) {
       res.writeHead(404).end();
       return;
     }

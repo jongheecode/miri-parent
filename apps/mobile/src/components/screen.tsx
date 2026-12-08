@@ -38,7 +38,6 @@ export function Stage({ children, edge = colors.blush }: { children: ReactNode; 
           }}
         >
           {children}
-          <AiMark />
         </View>
       </View>
     </View>
@@ -71,26 +70,7 @@ export function Backdrop({
   );
 }
 
-// 기획서 원칙: AI 생성 이미지(배경 사진)에는 오른쪽 아래에 표시를 붙인다. 모든 화면이 배경 사진을 쓰므로 Stage가 맨 위에 그린다
-function AiMark() {
-  return (
-    <View
-      pointerEvents="none"
-      style={{
-        position: 'absolute',
-        right: 8,
-        bottom: 2,
-        paddingHorizontal: 5,
-        borderRadius: 4,
-        backgroundColor: 'rgba(0,0,0,0.22)',
-      }}
-    >
-      <Text style={{ fontSize: 9, lineHeight: 13, color: 'rgba(255,255,255,0.9)' }}>
-        에이아기 · AI 생성
-      </Text>
-    </View>
-  );
-}
+// ponytail: 배경 사진의 'AI 생성' 표시는 시험 단계라 뺐다 (사용자 결정). 정식 출시 전에 AI 기본법 표시를 다시 정한다
 
 /** 불러오는 중이면 동그라미, 실패하면 무엇이 안 됐는지와 '다시 불러오기' (오류는 막다른 길이 아니게) */
 export function LoadState({ error, onRetry }: { error: string; onRetry: () => void }) {

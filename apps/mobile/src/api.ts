@@ -321,6 +321,8 @@ export const api = {
     ),
   registerDevice: (token: string) => call<void>('POST', '/devices', { token }),
   devNextDay: (childId: number) => call<void>('POST', `/dev/children/${childId}/next-day`),
+  /** 시험용: 다음 생일로 건너뛴다 */
+  devGrow: (childId: number) => call<void>('POST', `/dev/children/${childId}/grow`),
 };
 
 /** 로그인 상태에 따라 처음 갈 화면 */

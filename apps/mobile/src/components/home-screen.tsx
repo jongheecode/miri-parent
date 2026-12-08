@@ -147,12 +147,16 @@ export function toRealChild(
         ? placeById[eventPlace].short
         : day.where;
   const evening = now.getHours() >= 18;
+  const daycare = day.where === '어린이집' || day.where === '유치원';
   return {
     name: c.name,
     look: c.look,
     asleep: !unanswered && !c.grandparentCare && !!day.asleep,
     away: c.grandparentCare,
     resting,
+    // 지도에 없는 곳: 어린이집·유치원은 일과가 집 핀에 두는 시간이라 '집'과 구분한다
+    offMap: c.grandparentCare || (!resting && !unanswered && daycare),
+    room: !resting && !unanswered && !c.grandparentCare && daycare ? 'school' : place,
     face: c.face ?? null,
     ageYears: c.ageYears,
     sub: subByStage[c.stage],
@@ -189,6 +193,8 @@ export type RealChild = {
   asleep?: boolean; // 지금 자는 중 (홈 캐릭터가 잠든다)
   away?: boolean; // 할머니 댁에 가 있어 방에 없다 (조부모 돌봄)
   resting?: boolean; // 휴가 중이거나 성장이 멈춰 돌아다니지 않는다
+  offMap?: boolean; // 지도에 없는 곳(어린이집·유치원·할머니 댁)에 있어 지도에 핀이 없다
+  room?: PlaceId; // 아이 방(홈)에 깔 실내 사진: 아이가 지금 있는 곳. 어린이집·유치원은 교실(school)
   onBack?: () => void; // 동네 지도를 아이 방에서 열었으면 돌아가기
   face?: string | null; // 지금 나이 얼굴 사진 (없으면 이니셜)
   ageYears: number;
@@ -199,7 +205,8 @@ export type RealChild = {
   say: string; // 오늘 아이가 먼저 한 말. 없으면 ''
   mood: string[];
   unanswered: boolean;
-  onNextDay?: () => void; // 개발용: 하루 넘기기
+  onNextDay?: () => void; // 시험용: 하루 넘기기
+  onGrow?: () => void; // 시험용: 다음 생일로
   friendAlert?: boolean; // 친구네와 같이 정할 공동 사건이 기다리고 있다
 };
 
@@ -236,7 +243,7 @@ export function HomeScreen({ real }: { real?: RealChild }) {
   const cfg = real ? realCfg(real) : demoAges.find((d) => d.age === age)!;
   const pt = sim === 'now' ? cfg.pt : routeAcademyToPc[step];
   const here: PlaceId | '' = sim === 'now' ? cfg.at : sim === 'arrived' ? 'pc' : '';
-  const childHere = !!inside && inside === cfg.at && sim === 'now';
+  const childHere = !!inside && inside === cfg.at && sim === 'now' && !real?.offMap;
 
   // 지도 확대와 실내 전환
   const tx = useSharedValue(0);
@@ -288,6 +295,8 @@ export function HomeScreen({ real }: { real?: RealChild }) {
     if (sim !== 'now') return;
     const p = placeById[id];
     if (age < p.unlockAge) return showToast(`${p.short} · ${p.unlockAge}살부터 열려요`);
+    // 아이가 있는 곳은 아이 방(홈) 그 자체다: 같은 화면으로 돌아가 아이가 돌아다니는 모습을 본다
+    if (real?.onBack && !real.offMap && id === real.place) return real.onBack();
     mapRef.current?.scrollTo({ x: S0, animated: false });
     setShown(id);
     setInside(id);
@@ -392,13 +401,15 @@ export function HomeScreen({ real }: { real?: RealChild }) {
                     />
                   </Animated.View>
                 )}
-                <ChildPin
-                  initial={name[0]}
-                  uri={face}
-                  pt={pt}
-                  waiting={sim === 'now'}
-                  walking={sim === 'moving'}
-                />
+                {!real?.offMap && (
+                  <ChildPin
+                    initial={name[0]}
+                    uri={face}
+                    pt={pt}
+                    waiting={sim === 'now'}
+                    walking={sim === 'moving'}
+                  />
+                )}
                 {sim === 'now' && cfg.say !== '' && (
                   <View
                     style={{

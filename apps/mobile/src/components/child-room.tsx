@@ -27,7 +27,7 @@ import {
   feelTap,
   withTap,
 } from '@/components/ui';
-import { interiorImages, placeById } from '@/data';
+import { interiorImages } from '@/data';
 import { callName } from '@/lib/korean';
 import { colors, fonts } from '@/theme';
 
@@ -61,6 +61,23 @@ function moodOf(mood: string[]): KidMood {
   if (mood.includes('기분 좋음')) return 'happy';
   if (mood.includes('속상함')) return 'sad';
   return 'normal';
+}
+
+function TestLink({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityHint="시험용" onPress={onPress} hitSlop={6}>
+      <Text
+        style={{
+          fontFamily: fonts.title,
+          fontSize: 13,
+          color: colors.ink3,
+          textDecorationLine: 'underline',
+        }}
+      >
+        {label}
+      </Text>
+    </Pressable>
+  );
 }
 
 export function ChildRoom({ real }: { real: RealChild }) {
@@ -202,7 +219,10 @@ export function ChildRoom({ real }: { real: RealChild }) {
 
   return (
     <Stage>
-      <Backdrop source={interiorImages[real.place]} label={`${placeById[real.place].name} 안`}>
+      <Backdrop
+        source={interiorImages[real.room ?? real.place]}
+        label={`${real.title.split(' · ')[0]} 안`}
+      >
         {/* 밤에는 불을 끈 방, 낮에는 글씨가 읽히게 위아래만 살짝 */}
         <View
           style={{
@@ -467,24 +487,12 @@ export function ChildRoom({ real }: { real: RealChild }) {
           {real.mood.map((m, i) => (
             <StatusPill key={m} dot={['#FFB58C', colors.pink, colors.mint][i]} text={m} />
           ))}
-          {real.onNextDay && (
-            <Pressable
-              accessibilityRole="button"
-              onPress={real.onNextDay}
-              hitSlop={6}
-              style={{ marginLeft: 'auto' }}
-            >
-              <Text
-                style={{
-                  fontFamily: fonts.title,
-                  fontSize: 13,
-                  color: colors.ink3,
-                  textDecorationLine: 'underline',
-                }}
-              >
-                다음 날로 (개발)
-              </Text>
-            </Pressable>
+          {(real.onNextDay || real.onGrow) && (
+            // 시험용: 하루 넘기기, 다음 생일로
+            <View style={{ marginLeft: 'auto', flexDirection: 'row', gap: 10 }}>
+              {real.onNextDay && <TestLink label="하루 넘기기" onPress={real.onNextDay} />}
+              {real.onGrow && <TestLink label="한 살 올리기" onPress={real.onGrow} />}
+            </View>
           )}
         </View>
         <View style={{ marginTop: 4, flexDirection: 'row', gap: 8 }}>

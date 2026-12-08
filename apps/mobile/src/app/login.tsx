@@ -3,6 +3,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
+import { testMode } from '@/lib/test-mode';
 import { api, startRoute } from '@/api';
 import { googleAvailable, googleIdToken } from '@/lib/google-login';
 import { kakaoCode } from '@/lib/kakao-login';
@@ -16,7 +17,7 @@ import { colors, fonts } from '@/theme';
 WebBrowser.maybeCompleteAuthSession(); // 웹에서 로그인 팝업이 닫히게
 
 // 개발 중이거나, 지인 시험용 공유 빌드(npm run share)일 때만 이름으로 들어가는 로그인을 보인다
-const devLoginShown = __DEV__ || process.env.EXPO_PUBLIC_DEV_LOGIN === 'true';
+const devLoginShown = testMode;
 
 export default function Login() {
   const kakaoKey = process.env.EXPO_PUBLIC_KAKAO_REST_KEY ?? ''; // 빌드할 때 값이 들어간다

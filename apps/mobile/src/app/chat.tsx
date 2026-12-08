@@ -456,7 +456,7 @@ export default function Chat() {
             먼저 말을 걸었어요
           </Text>
         )}
-        {step === 'reply' && turnsLeft !== null && (
+        {step === 'reply' && turnsLeft !== null && turnsLeft < 100 && (
           <Text
             style={{
               position: 'absolute',

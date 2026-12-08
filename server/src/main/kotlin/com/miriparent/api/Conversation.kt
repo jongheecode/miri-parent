@@ -54,9 +54,10 @@ class Conversation(
     private val jdbc: JdbcClient,
     private val clock: Clock,
     private val push: Push,
+    @org.springframework.beans.factory.annotation.Value("\${miri.free-talk-turns:10}")
+    private val dailyTurns: Int, // 기획서: 무료 사용자 하루 자유 대화 10턴 (시험 때는 설정으로 늘린다)
 ) {
     companion object {
-        const val DAILY_TURNS = 10 // 기획서: 무료 사용자 하루 자유 대화 10턴
         const val ABUSE_BLOCK_AFTER = 3 // 하루에 학대성 입력이 이만큼이면 그날 대화를 막는다
         private val WITHDRAWN = listOf("…", "…무서워.", "…알았어.")
     }
@@ -117,11 +118,11 @@ class Conversation(
         if (msg.isEmpty()) throw ResponseStatusException(HttpStatus.BAD_REQUEST, "빈 말")
         children.dailyTick(childId)
         val used = parentTurnsToday(childId)
-        if (used >= DAILY_TURNS || abusiveCount(childId, todayOnly = true) >= ABUSE_BLOCK_AFTER) {
+        if (used >= dailyTurns || abusiveCount(childId, todayOnly = true) >= ABUSE_BLOCK_AFTER) {
             throw ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "오늘 대화는 여기까지예요")
         }
         val c = classifier.classify(msg, "자유 대화")
-        val left = DAILY_TURNS - used - 1
+        val left = dailyTurns - used - 1
         return respond(userId, child.id, c, msg, left, situation = "부모가 이렇게 말했다: \"$msg\"", wants = "부모와 이야기하고 싶다") {
             children.applyResponse(userId, childId, today(), it, inputText = msg)
         }
@@ -149,7 +150,7 @@ class Conversation(
             } else {
                 classifier.classify(said, "아이가 \"${event.childLine}\"라고 말한 상황")
             }
-        val left = DAILY_TURNS - parentTurnsToday(open.childId)
+        val left = dailyTurns - parentTurnsToday(open.childId)
         val familyId = repo.find(open.childId)!!.familyId
         val (myRole, partnerRole) = roles(familyId, userId)
         val me =

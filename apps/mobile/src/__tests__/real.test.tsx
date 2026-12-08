@@ -217,12 +217,27 @@ describe('아이 탄생', () => {
     });
     expect(mocked.uploadFace).toHaveBeenCalledWith('BBBB');
     expect(await screen.findByLabelText('하린이의 신생아 얼굴 사진')).toBeTruthy();
-    expect(screen.getAllByText('에이아기 · AI 생성')).toHaveLength(2); // 배경과 사진 모두
+    expect(screen.getByText('에이아기 · AI 생성')).toBeTruthy(); // 아이 사진의 표시
   });
 });
 
 describe('홈 (실제 아이)', () => {
   const tue10 = new Date(2026, 11, 8, 10, 0); // 화요일 오전 10시
+  test('어린이집에 간 시간에는 아이 방이 교실이고 지도에는 핀이 없다', () => {
+    const daycare = toRealChild(
+      { ...child, ageYears: 3, stage: 'TODDLER', today: { ...child.today!, answered: true } },
+      undefined,
+      false,
+      tue10,
+    );
+    expect(daycare.title).toBe('어린이집 · 태어난 지 1일째');
+    expect(daycare.room).toBe('school');
+    expect(daycare.offMap).toBe(true);
+    const home = toRealChild(child, undefined, false, tue10);
+    expect(home.room).toBe('home');
+    expect(home.offMap).toBe(false);
+  });
+
   test('먼저 말을 걸었으면 그 장소에서 말풍선, 답했으면 하루 일과대로', () => {
     const open = toRealChild(child, undefined, false, tue10);
     expect(open.say).toBe('으앙… 으앙…');

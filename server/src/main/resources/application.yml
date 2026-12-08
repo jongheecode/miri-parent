@@ -14,6 +14,8 @@ spring:
 
 miri:
   dev-tools: ${DEV_TOOLS:false}
+  # 하루 자유 대화 횟수 (기획서: 무료 10턴). 지인 시험 때는 .env의 FREE_TALK_TURNS로 늘린다
+  free-talk-turns: ${FREE_TALK_TURNS:10}
   auth:
     jwt-secret: ${JWT_SECRET:}
     dev-login: ${DEV_TOOLS:false}

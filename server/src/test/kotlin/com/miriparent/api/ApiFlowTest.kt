@@ -89,6 +89,18 @@ class ApiFlowTest(
         // 하루를 그냥 넘기면 '어제를 놓쳤다' (아이가 "어제 바빴어?" 하고 묻는다)
         post(t, "/dev/children/$childId/next-day").andExpect { status { isOk() } }
         assertEquals(2, get(t, "/children/$childId").body()["daysAway"].asInt())
+
+        // 시험용 '한 살 올리기': 다음 생일로 건너뛰고, 그 사이를 놓친 날로 치지 않는다
+        repeat(3) { post(t, "/dev/children/$childId/next-day") } // 며칠 답하지 않아도
+        post(t, "/dev/children/$childId/grow").andExpect { status { isOk() } }
+        val grown = get(t, "/children/$childId").body()
+        assertEquals(1, grown["ageYears"].asInt())
+        assertFalse(grown["grandparentCare"].asBoolean())
+
+        // 남의 아이는 움직일 수 없다
+        val other = token("stranger")
+        post(other, "/dev/children/$childId/grow").andExpect { status { isNotFound() } }
+        post(other, "/dev/children/$childId/next-day").andExpect { status { isNotFound() } }
     }
 
     @Test

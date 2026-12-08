@@ -4,6 +4,7 @@ import { api } from '@/api';
 import { ChildRoom } from '@/components/child-room';
 import { toRealChild } from '@/components/home-screen';
 import { SecondaryButton } from '@/components/ui';
+import { testMode } from '@/lib/test-mode';
 import { useHomeChild } from '@/lib/use-home-child';
 import { useRegisterPush } from '@/push';
 import { colors } from '@/theme';
@@ -31,6 +32,7 @@ export default function Home() {
       </View>
     );
   }
-  const nextDay = __DEV__ ? () => api.devNextDay(child.id).then(load) : undefined;
-  return <ChildRoom real={toRealChild(child, nextDay, friendAlert, now)} />;
+  const nextDay = testMode ? () => api.devNextDay(child.id).then(load) : undefined;
+  const grow = testMode ? () => api.devGrow(child.id).then(load) : undefined;
+  return <ChildRoom real={{ ...toRealChild(child, nextDay, friendAlert, now), onGrow: grow }} />;
 }
