@@ -6,6 +6,7 @@ export type Routine = {
   place: PlaceId;
   where: string; // 제목에 쓰는 장소 이름 (지도에 없는 곳 포함)
   doing: string; // 지금 하는 일
+  asleep?: boolean; // 밤잠·낮잠 (홈 캐릭터가 잠든 모습)
 };
 
 const at = (place: PlaceId, where: string, doing: string): Routine => ({ place, where, doing });
@@ -21,10 +22,10 @@ export function routine(age: number, open: Set<string>, now: Date): Routine {
   const has = (p: PlaceId) => open.has(p);
   const bedtime = age < 13 ? 21 : 23;
 
-  if (h >= bedtime || h < 7) return at('home', '집', '쌔근쌔근 자고 있어요');
+  if (h >= bedtime || h < 7) return { ...at('home', '집', '쌔근쌔근 자고 있어요'), asleep: true };
 
   if (age <= 1) {
-    if (h >= 13 && h < 15) return at('home', '집', '낮잠 자는 중이에요');
+    if (h >= 13 && h < 15) return { ...at('home', '집', '낮잠 자는 중이에요'), asleep: true };
     if (h >= 16 && h < 17.5 && has('park'))
       return at('park', '놀이터', '유모차 타고 산책 중이에요');
     return at(

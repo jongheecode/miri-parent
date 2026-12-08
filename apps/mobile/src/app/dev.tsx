@@ -14,6 +14,7 @@ import {
   PrimaryButton,
   SecondaryButton,
 } from '@/components/ui';
+import { Kid } from '@/components/kid';
 import { colors, fonts } from '@/theme';
 
 // 개발용: design-guide.md와 눈으로 비교하는 화면
@@ -193,6 +194,34 @@ export default function Dev() {
           <Gauge value={70} color="#FFB58C" height={9} style={{ marginTop: 10 }} />
           <Gauge value={38} color="#86C4F7" height={14} style={{ marginTop: 10 }} />
         </Panel>
+      </Section>
+
+      <Section title="홈 캐릭터 (나이·기분·자세)">
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', gap: 6 }}>
+          {(
+            [
+              [0, 'happy', 'stand'],
+              [3, 'normal', 'stepA'],
+              [7, 'happy', 'cheer'],
+              [11, 'sad', 'stand'],
+              [15, 'normal', 'stepB'],
+              [17, 'normal', 'sleep'],
+            ] as const
+          ).map(([age, mood, pose]) => (
+            <Kid
+              key={age}
+              age={age}
+              mood={mood}
+              pose={pose}
+              height={120}
+              look={
+                age % 2
+                  ? { skin: '#EFC29C', hair: '#24191A', shirt: '#7FCDB4', longHair: true }
+                  : undefined
+              }
+            />
+          ))}
+        </View>
       </Section>
 
       <Section title="아이 얼굴">

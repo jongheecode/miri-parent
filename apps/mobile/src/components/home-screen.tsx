@@ -43,14 +43,15 @@ import { callName, josa } from '@/lib/korean';
 import { routine } from '@/lib/routine';
 import { colors, fonts } from '@/theme';
 import type { ChildView } from '@/api';
+import type { Look } from '@/components/kid';
 
 // Main.dc.html: 홈 동네 지도
 const ease = Easing.bezier(0.4, 0, 0.2, 1);
-const lightShadow = '0 4px 0 #EBD7E1, 0 8px 16px rgba(110,60,90,0.18)';
+export const lightShadow = '0 4px 0 #EBD7E1, 0 8px 16px rgba(110,60,90,0.18)';
 
 type Sim = 'now' | 'moving' | 'arrived';
 
-function StatusPill({ dot, text }: { dot: string; text: string }) {
+export function StatusPill({ dot, text }: { dot: string; text: string }) {
   return (
     <View
       style={{
@@ -148,6 +149,10 @@ export function toRealChild(
   const evening = now.getHours() >= 18;
   return {
     name: c.name,
+    look: c.look,
+    asleep: !unanswered && !c.grandparentCare && !!day.asleep,
+    away: c.grandparentCare,
+    resting,
     face: c.face ?? null,
     ageYears: c.ageYears,
     sub: subByStage[c.stage],
@@ -180,6 +185,11 @@ export function toRealChild(
 /** 서버에서 온 실제 아이. 없으면 디자인 데모(나이 전환·빨리 감기)로 동작한다 */
 export type RealChild = {
   name: string;
+  look?: Look; // 홈 캐릭터 생김새
+  asleep?: boolean; // 지금 자는 중 (홈 캐릭터가 잠든다)
+  away?: boolean; // 할머니 댁에 가 있어 방에 없다 (조부모 돌봄)
+  resting?: boolean; // 휴가 중이거나 성장이 멈춰 돌아다니지 않는다
+  onBack?: () => void; // 동네 지도를 아이 방에서 열었으면 돌아가기
   face?: string | null; // 지금 나이 얼굴 사진 (없으면 이니셜)
   ageYears: number;
   sub: string;
@@ -577,6 +587,7 @@ export function HomeScreen({ real }: { real?: RealChild }) {
           gap: 6,
         }}
       >
+        {real?.onBack && <IconButton icon="back" label="아이 방으로" onPress={real.onBack} />}
         <View
           style={{
             flex: 1,
@@ -638,7 +649,7 @@ export function HomeScreen({ real }: { real?: RealChild }) {
         >
           {sim === 'now' ? cfg.time : sim === 'moving' ? '오후 4:01' : '오후 4:05'}
         </Text>
-        {real ? (
+        {real?.onBack ? null : real ? (
           <>
             <IconButton icon="log" label="성장 기록" onPress={() => router.push('/timeline')} />
             <IconButton
@@ -655,11 +666,14 @@ export function HomeScreen({ real }: { real?: RealChild }) {
             onPress={() => router.push('/teacher')}
           />
         )}
-        <IconButton
-          icon="report"
-          label="1주차 결산"
-          onPress={() => router.push(real ? '/report' : '/demo-report')}
-        />
+        {!real?.onBack && (
+          // 아이 방에서 들어온 지도에는 기록·설정·결산이 이미 아이 방에 있다
+          <IconButton
+            icon="report"
+            label="1주차 결산"
+            onPress={() => router.push(real ? '/report' : '/demo-report')}
+          />
+        )}
       </View>
 
       {inside && (

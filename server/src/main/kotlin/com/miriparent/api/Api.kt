@@ -102,6 +102,7 @@ data class ChildView(
     val daysAway: Int = 0, // 마지막으로 답한 날부터 며칠 지났는지 (2 이상이면 어제를 놓쳤다)
     val todayDiff: List<Map<String, Any>> = emptyList(), // 어제보다 눈에 띄게 달라진 지표 [{stat, up}], 숫자 없이 방향만
     val face: String? = null, // 지금 나이 얼굴 사진 (data URI). 가족 누구도 사진을 안 올렸으면 null
+    val look: Map<String, Any> = emptyMap(), // 홈 캐릭터 생김새 {skin, hair, shirt, longHair}
 )
 
 /** 화면에 보이는 지표 이름. 스트레스·신뢰는 숨은 지표라 숫자로 내보내지 않는다 (기획서 '지표 체계') */
@@ -416,6 +417,7 @@ class Api(
                     topChanges(y, stats).map { mapOf("stat" to it.stat, "up" to (it.delta > 0)) }
                 } ?: emptyList(),
             face = faces.of(c, age.years),
+            look = FaceArt.colors(c.seed),
         )
     }
 
