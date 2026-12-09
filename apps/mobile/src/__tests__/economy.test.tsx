@@ -6,8 +6,10 @@ import MissionsScreen from '@/app/missions';
 import ShopScreen from '@/app/shop';
 import ClosetScreen from '@/app/closet';
 
+let mockParams: { kind?: string } = {};
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => true },
+  useLocalSearchParams: () => mockParams,
 }));
 jest.mock(
   'react-native-safe-area-context',
@@ -125,11 +127,16 @@ const shop: Shop = {
     { id: 'icecream', name: '아이스크림', price: 25 },
   ],
   budget: 15,
+  kind: 'STORE',
+  title: '동네 편의점',
+  minAge: 3,
+  soothed: false,
 };
 
 describe('같이 장 보기', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockParams = {};
     mocked.me.mockResolvedValue({ childId: 1 });
     mocked.child.mockResolvedValue(child);
   });
@@ -151,7 +158,7 @@ describe('같이 장 보기', () => {
       await fireEvent.press(screen.getByText('곰돌이 젤리  콩 10'));
     });
     expect(await screen.findByText('곰돌이 젤리를 샀어요')).toBeTruthy();
-    expect(mocked.buy).toHaveBeenCalledWith(1, 'SUGGEST', 'jelly');
+    expect(mocked.buy).toHaveBeenCalledWith(1, 'SUGGEST', 'jelly', 'STORE');
     expect(screen.getByText('곰돌이 젤리? 좋아! 이것도 맛있겠다.')).toBeTruthy();
   });
 
@@ -165,10 +172,45 @@ describe('같이 장 보기', () => {
     expect(await screen.findByText('콩이 모자라요. 미션을 하면 콩을 모을 수 있어요.')).toBeTruthy();
   });
 
+  test('서점으로 들어오면 서점 물건을 보고, 서점으로 산다', async () => {
+    mockParams = { kind: 'books' };
+    mocked.shop.mockResolvedValue({
+      ...shop,
+      kind: 'BOOKS',
+      title: '서점',
+      minAge: 4,
+      wanted: { id: 'picturebook', name: '공룡 그림책', price: 20 },
+      line: '이거 사 줘! 공룡 그림책!',
+    });
+    mocked.buy.mockResolvedValue({ kong: 10, bought: null, line: '알았어... 다음에 사 줘.' });
+    await render(<ShopScreen />);
+    expect(await screen.findByText('이거 사 줘! 공룡 그림책!')).toBeTruthy();
+    expect(mocked.shop).toHaveBeenCalledWith(1, 'BOOKS');
+    await act(async () => {
+      await fireEvent.press(screen.getByText('오늘은 안 돼'));
+    });
+    expect(mocked.buy).toHaveBeenCalledWith(1, 'NO', undefined, 'BOOKS');
+  });
+
+  test('열두 살이 넘으면 장난감 가게는 졸업이다', async () => {
+    mockParams = { kind: 'TOYS' };
+    mocked.child.mockResolvedValue({ ...child, ageYears: 13 });
+    mocked.shop.mockResolvedValue({
+      ...shop,
+      kind: 'TOYS',
+      title: '장난감 가게',
+      minAge: 1,
+      open: false,
+    });
+    await render(<ShopScreen />);
+    expect(await screen.findByText('이제 장난감 가게는 졸업했어요')).toBeTruthy();
+  });
+
   test('세 살 전에는 같이 못 온다', async () => {
+    mocked.child.mockResolvedValue({ ...child, ageYears: 2 });
     mocked.shop.mockResolvedValue({ ...shop, open: false });
     await render(<ShopScreen />);
-    expect(await screen.findByText('세 살부터 같이 올 수 있어요')).toBeTruthy();
+    expect(await screen.findByText('3살부터 같이 올 수 있어요')).toBeTruthy();
   });
 });
 

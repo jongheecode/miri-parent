@@ -151,7 +151,7 @@ class EconomyFlowTest(
         assertEquals(0, get(mom, "/children/$id/shop")["left"].asInt())
         post(mom, "/children/$id/shop", """{"reply":"NO"}""").andExpect { status { isTooManyRequests() } }
 
-        assertEquals("이번 주 간식 2번, 조를 때 다른 걸 권하거나 직접 고르게 했어요.", get(mom, "/children/$id/report")["shopping"].asString())
+        assertEquals("이번 주 가게에서 2번 사 줬고, 조를 때 다른 걸 권하거나 직접 고르게 했어요.", get(mom, "/children/$id/report")["shopping"].asString())
 
         val stranger = token("x")
         mvc.get("/children/$id/shop") { header("Authorization", "Bearer $stranger") }.andExpect { status { isNotFound() } }
@@ -195,5 +195,34 @@ class EconomyFlowTest(
         val other = Economy.clothes.first { it != fav }
         assertTrue("제일 좋아" in Economy.clothLine(fav, true, 5))
         assertTrue("내가 고를래" in Economy.clothLine(other, false, 14))
+    }
+
+    @Test
+    fun `서점과 장난감 가게는 가게마다 나이와 하루 횟수가 따로다 - 매번 사 주면 더 크게 조른다`() {
+        val (mom, dad, id) = couple(age = 5)
+        jdbc.sql("insert into wallet (family_id, kong) select family_id, 500 from child where id = ?").param(id).update()
+        val books = get(mom, "/children/$id/shop?kind=BOOKS")
+        assertTrue(books["open"].asBoolean())
+        assertEquals("서점", books["title"].asString())
+        assertTrue(books["items"].all { Economy.snack(it["id"].asString())!!.shop == Economy.Shop.BOOKS })
+        val learning = repo.latestState(id)!!.second[Stat.LEARNING]
+        post(mom, "/children/$id/shop", """{"reply":"BUY","kind":"BOOKS"}""").andExpect { status { isOk() } }
+        assertTrue(repo.latestState(id)!!.second[Stat.LEARNING] > learning)
+        post(mom, "/children/$id/shop", """{"reply":"BUY","kind":"BOOKS"}""").andExpect { status { isTooManyRequests() } } // 책은 하루 한 권
+        post(mom, "/children/$id/shop", """{"reply":"SUGGEST","kind":"TOYS","itemId":"jelly"}""").andExpect { status { isBadRequest() } } // 다른 가게 물건
+
+        post(dad, "/children/$id/shop", """{"reply":"BUY","kind":"TOYS"}""").andExpect { status { isOk() } }
+        assertFalse(get(mom, "/children/$id/shop")["soothed"].asBoolean())
+        post(mom, "/children/$id/shop", """{"reply":"BUY"}""").andExpect { status { isOk() } } // 일주일에 세 번 바로 사 줬다
+        val store = get(mom, "/children/$id/shop")
+        assertTrue(store["soothed"].asBoolean())
+        assertTrue("안 갈 거야" in store["line"].asString())
+        val stress = repo.latestState(id)!!.second[Stat.STRESS]
+        post(mom, "/children/$id/shop", """{"reply":"NO"}""")
+        assertTrue(repo.latestState(id)!!.second[Stat.STRESS] > stress)
+        assertTrue("더 크게 조르기" in get(mom, "/children/$id/report")["shopping"].asString())
+
+        val old = couple(age = 13)
+        assertFalse(get(old.first, "/children/${old.third}/shop?kind=TOYS")["open"].asBoolean()) // 장난감 가게는 12살까지
     }
 }

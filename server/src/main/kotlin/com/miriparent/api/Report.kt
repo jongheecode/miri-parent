@@ -417,7 +417,8 @@ class ReportController(
                 .param(to)
                 .query { rs, _ -> Economy.Reply.valueOf(rs.getString("reply")) to rs.getBoolean("bought") }
                 .list()
-        return Economy.weekLine(visits.map { it.first }, visits.count { it.second })
+        val soothed = Economy.soothed(visits.count { it.first == Economy.Reply.BUY })
+        return Economy.weekLine(visits.map { it.first }, visits.count { it.second }, soothed)
     }
 
     private fun startCoord(userId: Long): Coord? =

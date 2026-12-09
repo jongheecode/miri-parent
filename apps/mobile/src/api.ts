@@ -267,7 +267,12 @@ export type Shop = {
   line: string;
   items: ShopItem[];
   budget: number;
+  kind: ShopKind;
+  title: string;
+  minAge: number;
+  soothed: boolean; // 조를 때마다 바로 사 줘서 더 크게 조른다 ('보상으로 달래기')
 };
+export type ShopKind = 'STORE' | 'BOOKS' | 'TOYS';
 export type ShopReply = 'BUY' | 'SUGGEST' | 'NO' | 'CHOOSE';
 export type Cloth = { id: string; name: string; price: number; shirt: string; owned: boolean };
 export type Closet = {
@@ -365,9 +370,10 @@ export const api = {
   uploadSelfie: (image: string) => call<Missions>('POST', '/missions/selfie', { image }),
   confirmSelfie: () => call<Missions>('POST', '/missions/selfie/confirm'),
   deleteSelfie: () => call<Missions>('DELETE', '/missions/selfie'),
-  shop: (childId: number) => call<Shop>('GET', `/children/${childId}/shop`),
-  buy: (childId: number, reply: ShopReply, itemId?: string) =>
-    call<ShopResult>('POST', `/children/${childId}/shop`, { reply, itemId }),
+  shop: (childId: number, kind: ShopKind = 'STORE') =>
+    call<Shop>('GET', `/children/${childId}/shop?kind=${kind}`),
+  buy: (childId: number, reply: ShopReply, itemId?: string, kind: ShopKind = 'STORE') =>
+    call<ShopResult>('POST', `/children/${childId}/shop`, { reply, itemId, kind }),
   closet: (childId: number) => call<Closet>('GET', `/children/${childId}/closet`),
   buyCloth: (childId: number, itemId: string) =>
     call<{ closet: Closet; line: string | null }>('POST', `/children/${childId}/closet/buy`, {

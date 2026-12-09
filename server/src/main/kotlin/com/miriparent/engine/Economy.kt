@@ -62,37 +62,76 @@ object Economy {
         day: LocalDate,
     ): String = questions[Math.floorMod(day.toEpochDay() + familyId * 7, questions.size.toLong()).toInt()]
 
-    // 동네 편의점
+    // 같이 장 보기: 동네 편의점, 서점, 장난감 가게 (PRD-v2 8-1)
+
+    /** 가게마다 열리는 나이, '직접 골라 봐' 예산, 하루에 사 줄 수 있는 횟수 */
+    enum class Shop(
+        val title: String,
+        val minAge: Int,
+        val maxAge: Int,
+        val budget: Int,
+        val dailyLimit: Int,
+        val noun: String, // 결산 문장: "이번 주 간식 3번"
+    ) {
+        STORE("동네 편의점", 3, 99, 15, 2, "간식"),
+        BOOKS("서점", 4, 99, 20, 1, "책"),
+        TOYS("장난감 가게", 1, 12, 30, 1, "장난감"),
+    }
 
     data class Item(
         val id: String,
         val name: String,
         val price: Int,
+        val shop: Shop = Shop.STORE,
     )
 
-    val snacks =
+    val items =
         listOf(
             Item("jelly", "곰돌이 젤리", 10),
             Item("milk", "바나나맛 우유", 15),
             Item("kimbap", "삼각김밥", 20),
             Item("chips", "감자칩", 20),
             Item("icecream", "아이스크림", 25),
+            Item("picturebook", "공룡 그림책", 20, Shop.BOOKS),
+            Item("stickers", "스티커 색칠북", 15, Shop.BOOKS),
+            Item("story", "옛날이야기 동화책", 25, Shop.BOOKS),
+            Item("science", "어린이 과학 잡지", 20, Shop.BOOKS),
+            Item("ball", "말랑 공", 20, Shop.TOYS),
+            Item("blocks", "블록 세트", 40, Shop.TOYS),
+            Item("doll", "토끼 인형", 30, Shop.TOYS),
+            Item("car", "소방차 장난감", 35, Shop.TOYS),
         )
 
-    const val SHOP_MIN_AGE = 3 // 3살부터 부모와 함께 (PRD-v2 8-1)
-    const val DAILY_LIMIT = 2 // 하루에 사 줄 수 있는 간식
-    const val CHOOSE_BUDGET = 15 // '직접 골라 봐'로 정해 주는 콩
-    const val HEAVY_WEEK = 3 // 최근 7일에 이만큼 넘게 사면 건강이 조금 떨어진다
+    val snacks get() = itemsOf(Shop.STORE)
 
-    fun snack(id: String) = snacks.firstOrNull { it.id == id }
+    fun itemsOf(shop: Shop) = items.filter { it.shop == shop }
 
-    /** 오늘 아이가 조르는 간식. 같은 날에는 같은 걸 조른다 */
+    const val SHOP_MIN_AGE = 3 // 편의점은 3살부터 부모와 함께
+    const val DAILY_LIMIT = 2 // 편의점 하루 간식
+    const val CHOOSE_BUDGET = 15 // 편의점 '직접 골라 봐' 콩
+    const val HEAVY_WEEK = 3 // 최근 7일에 이만큼 넘게 간식을 사면 건강이 조금 떨어진다
+    const val BOOKS_WEEK = 2 // 책의 학습 흥미 효과는 한 주에 두 권까지
+    const val SOOTHE_FROM = 3 // 최근 7일에 조를 때 바로 사 준 횟수가 이만큼이면 '보상으로 달래기'
+
+    fun snack(id: String) = items.firstOrNull { it.id == id }
+
+    /** 오늘 아이가 조르는 물건. 같은 날 같은 가게에서는 같은 걸 조른다 */
     fun wants(
         seed: Long,
         day: LocalDate,
-    ): Item = snacks[Math.floorMod(seed + day.toEpochDay() * 31, snacks.size.toLong()).toInt()]
+        shop: Shop = Shop.STORE,
+    ): Item {
+        val list = itemsOf(shop)
+        return list[Math.floorMod(seed + day.toEpochDay() * 31 + shop.ordinal * 7, list.size.toLong()).toInt()]
+    }
 
-    fun begLine(item: Item) = "이거 사 줘! ${item.name}!"
+    /** 조를 때마다 바로 사 줬으면 '보상으로 달래기'가 되고 더 크게 조른다 */
+    fun soothed(buysOnBegThisWeek: Int) = buysOnBegThisWeek >= SOOTHE_FROM
+
+    fun begLine(
+        item: Item,
+        soothed: Boolean = false,
+    ) = if (soothed) "${item.name} 안 사 주면 집에 안 갈 거야!" else "이거 사 줘! ${item.name}!"
 
     /** 조를 때 부모 대응 */
     enum class Reply { BUY, SUGGEST, NO, CHOOSE }
@@ -102,35 +141,43 @@ object Economy {
         val line: String,
     )
 
+    private fun thanks(item: Item) = if (item.shop == Shop.STORE) "와! 고마워! 아껴 먹을게." else "와! 고마워! 소중히 할게."
+
     /**
      * 부모 대응에 대한 아이 반응. 끈기가 높은 아이는 거절이나 다른 권유에 더 아쉬워한다.
-     * [other]는 SUGGEST일 때 부모가 권한 간식
+     * '보상으로 달래기'가 된 아이는 거절에 크게 떼쓴다. [other]는 SUGGEST일 때 부모가 권한 물건
      */
     fun respond(
         reply: Reply,
         wanted: Item,
         other: Item?,
         temperament: Temperament,
+        soothed: Boolean = false,
     ): Outcome {
         val stubborn = temperament.persistence >= 60
+        val budget = wanted.shop.budget
         return when (reply) {
-            Reply.BUY -> Outcome(wanted, "와! 고마워! 아껴 먹을게.")
+            Reply.BUY -> Outcome(wanted, if (soothed) "히히, 역시 조르면 사 주지!" else thanks(wanted))
             Reply.SUGGEST -> {
                 val pick = other ?: wanted
                 when {
-                    pick == wanted -> Outcome(wanted, "와! 고마워! 아껴 먹을게.")
-                    stubborn -> Outcome(pick, "${wanted.name} 먹고 싶었는데... 그래도 ${pick.name}도 좋아.")
-                    else -> Outcome(pick, "${pick.name}? 좋아! 이것도 맛있겠다.")
+                    pick == wanted -> Outcome(wanted, thanks(wanted))
+                    soothed || stubborn -> Outcome(pick, "${wanted.name} 갖고 싶었는데... 그래도 ${pick.name}도 좋아.")
+                    else -> Outcome(pick, "${pick.name}? 좋아! 이것도 좋겠다.")
                 }
             }
             Reply.NO ->
                 Outcome(
                     null,
-                    if (stubborn) "치... 다음엔 꼭 사 줘. 약속이야." else "알았어... 다음에 사 줘.",
+                    when {
+                        soothed -> "싫어 싫어! 지난번엔 사 줬잖아! (바닥에 주저앉아 울어요)"
+                        stubborn -> "치... 다음엔 꼭 사 줘. 약속이야."
+                        else -> "알았어... 다음에 사 줘."
+                    },
                 )
             Reply.CHOOSE -> {
-                val pick = if (wanted.price <= CHOOSE_BUDGET) wanted else snacks.filter { it.price <= CHOOSE_BUDGET }.maxBy { it.price }
-                Outcome(pick, "콩 ${CHOOSE_BUDGET}개 안에서... 나는 ${pick.name}! 내가 골랐어!")
+                val pick = if (wanted.price <= budget) wanted else itemsOf(wanted.shop).filter { it.price <= budget }.maxBy { it.price }
+                Outcome(pick, "콩 ${budget}개 안에서... 나는 ${pick.name}! 내가 골랐어!")
             }
         }
     }
@@ -145,8 +192,31 @@ object Economy {
             if (boughtThisWeek > HEAVY_WEEK) put(Stat.HEALTH, -1.0)
         }
 
-    /** 주간 결산 한 줄: 이번 주 간식 횟수와 조를 때 대응의 경향. 장 보러 간 적이 없으면 null */
-    fun weekLine(replies: List<Reply>, bought: Int): String? {
+    /**
+     * 가게별 작은 효과 (상한 있음). [boughtToday], [boughtThisWeek]는 이번 것을 포함한 그 가게 구매 수.
+     * 사지 않았으면 [bought]는 false: 달래기가 된 아이를 거절하면 스트레스가 조금 오른다
+     */
+    fun effect(
+        shop: Shop,
+        bought: Boolean,
+        boughtToday: Int,
+        boughtThisWeek: Int,
+        soothed: Boolean,
+    ): Map<Stat, Double> {
+        if (!bought) return if (soothed) mapOf(Stat.STRESS to 1.0) else emptyMap()
+        return when (shop) {
+            Shop.STORE -> snackEffect(boughtToday, boughtThisWeek)
+            Shop.BOOKS -> if (boughtThisWeek <= BOOKS_WEEK) mapOf(Stat.LEARNING to 1.0) else emptyMap()
+            Shop.TOYS -> if (boughtToday == 1) mapOf(Stat.STRESS to -1.0) else emptyMap()
+        }
+    }
+
+    /** 주간 결산 한 줄: 이번 주 산 횟수와 조를 때 대응의 경향. 장 보러 간 적이 없으면 null */
+    fun weekLine(
+        replies: List<Reply>,
+        bought: Int,
+        soothed: Boolean = false,
+    ): String? {
         if (replies.isEmpty()) return null
         val top = replies.groupingBy { if (it == Reply.CHOOSE) Reply.SUGGEST else it }.eachCount().maxBy { it.value }
         val how =
@@ -156,7 +226,8 @@ object Economy {
                 top.key == Reply.NO -> "조를 때 대부분 안 된다고 했어요"
                 else -> "조를 때 다른 걸 권하거나 직접 고르게 했어요"
             }
-        return "이번 주 간식 ${bought}번, $how."
+        val tail = if (soothed) " 조르면 바로 사 주는 일이 잦아서, 더 크게 조르기 시작했어요." else ""
+        return "이번 주 가게에서 ${bought}번 사 줬고, $how.$tail"
     }
 
     // 백화점 옷 (2단계): 외형만 바뀐다. 지표 효과는 없다 (PRD-v2 8-1)

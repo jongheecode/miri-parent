@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.server.ResponseStatusException
 import java.time.Clock
@@ -62,11 +63,16 @@ data class ShopView(
     val line: String,
     val items: List<ShopItemView>,
     val budget: Int,
+    val kind: Economy.Shop = Economy.Shop.STORE,
+    val title: String = kind.title,
+    val minAge: Int = kind.minAge,
+    val soothed: Boolean = false, // '보상으로 달래기': 조를 때마다 바로 사 줘서 더 크게 조른다
 )
 
 data class ShopRequest(
     val reply: Economy.Reply,
-    val itemId: String? = null, // SUGGEST일 때 권한 간식
+    val itemId: String? = null, // SUGGEST일 때 권한 물건
+    val kind: Economy.Shop = Economy.Shop.STORE,
 )
 
 data class ShopResult(
@@ -342,7 +348,7 @@ class EconomyController(
         return missions(jwt)
     }
 
-    // 같이 장 보기
+    // 같이 장 보기: 동네 편의점, 서점, 장난감 가게
 
     private fun child(
         id: Long,
@@ -351,31 +357,48 @@ class EconomyController(
 
     private fun boughtSince(
         childId: Long,
+        shop: Economy.Shop,
         from: LocalDate,
     ): Int =
         jdbc
-            .sql("select count(*) from purchase where child_id = ? and day >= ? and item_id is not null")
+            .sql("select count(*) from purchase where child_id = ? and shop = ? and day >= ? and item_id is not null")
             .param(childId)
+            .param(shop.name)
             .param(from)
             .query(Int::class.java)
             .single()
+
+    /** 최근 7일 동안 조를 때 바로 사 준 횟수 (가게 상관없이) */
+    private fun soothed(childId: Long): Boolean =
+        Economy.soothed(
+            jdbc
+                .sql("select count(*) from purchase where child_id = ? and day >= ? and reply = 'BUY'")
+                .param(childId)
+                .param(today().minusDays(6))
+                .query(Int::class.java)
+                .single(),
+        )
 
     @GetMapping("/children/{id}/shop")
     fun shop(
         @AuthenticationPrincipal jwt: Jwt,
         @PathVariable id: Long,
+        @RequestParam(defaultValue = "STORE") kind: Economy.Shop,
     ): ShopView {
         val c = child(id, jwt.userId)
-        val age = AgeClock.ageAt(ChronoUnit.DAYS.between(c.bornOn, today()).toInt().coerceAtLeast(0)).years
-        val wanted = Economy.wants(c.seed, today())
+        val age = ageOf(c)
+        val wanted = Economy.wants(c.seed, today(), kind)
+        val soothed = soothed(c.id)
         return ShopView(
             kong = kong(c.familyId),
-            open = age >= Economy.SHOP_MIN_AGE,
-            left = (Economy.DAILY_LIMIT - boughtSince(c.id, today())).coerceAtLeast(0),
+            open = age in kind.minAge..kind.maxAge,
+            left = (kind.dailyLimit - boughtSince(c.id, kind, today())).coerceAtLeast(0),
             wanted = wanted.view(),
-            line = Economy.begLine(wanted),
-            items = Economy.snacks.map { it.view() },
-            budget = Economy.CHOOSE_BUDGET,
+            line = Economy.begLine(wanted, soothed),
+            items = Economy.itemsOf(kind).map { it.view() },
+            budget = kind.budget,
+            kind = kind,
+            soothed = soothed,
         )
     }
 
@@ -386,13 +409,17 @@ class EconomyController(
         @PathVariable id: Long,
         @RequestBody req: ShopRequest,
     ): ShopResult {
-        val view = shop(jwt, id)
-        if (!view.open) throw ResponseStatusException(HttpStatus.CONFLICT, "${Economy.SHOP_MIN_AGE}살부터")
+        val kind = req.kind
+        val view = shop(jwt, id, kind)
+        if (!view.open) throw ResponseStatusException(HttpStatus.CONFLICT, "${kind.minAge}~${kind.maxAge}살")
         if (view.left == 0) throw ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "오늘은 여기까지")
         val c = child(id, jwt.userId)
-        val wanted = Economy.wants(c.seed, today())
-        val other = req.itemId?.let { Economy.snack(it) ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "없는 간식") }
-        val out = Economy.respond(req.reply, wanted, other, c.temperament.current)
+        val wanted = Economy.wants(c.seed, today(), kind)
+        val other =
+            req.itemId?.let { itemId ->
+                Economy.itemsOf(kind).firstOrNull { it.id == itemId } ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "없는 물건")
+            }
+        val out = Economy.respond(req.reply, wanted, other, c.temperament.current, view.soothed)
         val item = out.bought
         if (item != null) {
             val paid =
@@ -408,11 +435,11 @@ class EconomyController(
                 .param(c.familyId)
                 .param(jwt.userId)
                 .param(-item.price)
-                .param("snack:${item.id}")
+                .param("${kind.name.lowercase()}:${item.id}")
                 .update()
         }
         jdbc
-            .sql("insert into purchase (child_id, user_id, day, wanted, reply, item_id, price) values (?, ?, ?, ?, ?, ?, ?)")
+            .sql("insert into purchase (child_id, user_id, day, wanted, reply, item_id, price, shop) values (?, ?, ?, ?, ?, ?, ?, ?)")
             .param(c.id)
             .param(jwt.userId)
             .param(today())
@@ -420,10 +447,18 @@ class EconomyController(
             .param(req.reply.name)
             .param(item?.id)
             .param(item?.price ?: 0)
+            .param(kind.name)
             .update()
-        if (item != null) {
-            // 작은 효과는 가장 최근 상태 기록에 더한다 (하루 상태는 일과가 만든다)
-            val effect = Economy.snackEffect(boughtSince(c.id, today()), boughtSince(c.id, today().minusDays(6)))
+        // 작은 효과는 가장 최근 상태 기록에 더한다 (하루 상태는 일과가 만든다)
+        val effect =
+            Economy.effect(
+                kind,
+                item != null,
+                boughtSince(c.id, kind, today()),
+                boughtSince(c.id, kind, today().minusDays(6)),
+                view.soothed,
+            )
+        if (effect.isNotEmpty()) {
             repo.latestState(c.id)?.let { (date, stats) ->
                 val care = repo.state(c.id, date)?.second ?: false
                 repo.saveState(c.id, date, stats.plus(effect), care)

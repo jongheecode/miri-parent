@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
@@ -9,6 +9,7 @@ import {
   type ChildView,
   type Shop,
   type ShopItem,
+  type ShopKind,
   type ShopReply,
   type ShopResult,
 } from '@/api';
@@ -23,7 +24,17 @@ import { colors, fonts, shadow } from '@/theme';
 // 산 간식의 효과와 아이 반응은 서버 규칙 데이터가 정한다. 사 주는 방식은 양육 기록으로 남는다
 const body = { fontFamily: fonts.body, fontSize: 14, lineHeight: 21, color: colors.ink2 } as const;
 
+const kinds: ShopKind[] = ['STORE', 'BOOKS', 'TOYS'];
+// 가게마다 결과 안내: 무엇이 얼마나 바뀌는지
+const notes: Record<ShopKind, string> = {
+  STORE: '간식은 하루 두 번까지 사 줄 수 있고, 너무 자주 사 주면 건강이 조금 떨어져요.',
+  BOOKS: '책은 하루 한 권까지예요. 한 주에 두 권까지 배우는 재미가 조금 늘어요.',
+  TOYS: '장난감은 하루 하나까지예요. 기분이 조금 좋아져요.',
+};
+
 export default function ShopScreen() {
+  const param = useLocalSearchParams<{ kind?: string }>().kind?.toUpperCase();
+  const kind: ShopKind = kinds.includes(param as ShopKind) ? (param as ShopKind) : 'STORE';
   const [child, setChild] = useState<ChildView | null>(null);
   const [shop, setShop] = useState<Shop | null>(null);
   const [result, setResult] = useState<ShopResult | null>(null);
@@ -36,12 +47,12 @@ export default function ShopScreen() {
       .me()
       .then(async (me) => {
         if (!me.childId) return router.replace('/');
-        const [c, s] = await Promise.all([api.child(me.childId), api.shop(me.childId)]);
+        const [c, s] = await Promise.all([api.child(me.childId), api.shop(me.childId, kind)]);
         setChild(c);
         setShop(s);
       })
       .catch(() => setError('불러오지 못했어요.'));
-  }, []);
+  }, [kind]);
   useEffect(load, [load]);
 
   if (!child || !shop) {
@@ -67,16 +78,16 @@ export default function ShopScreen() {
     setBusy(true);
     setError('');
     try {
-      const out = await api.buy(child.id, r, item?.id);
+      const out = await api.buy(child.id, r, item?.id, kind);
       setResult(out);
       setSuggesting(false);
-      setShop(await api.shop(child.id));
+      setShop(await api.shop(child.id, kind));
     } catch (e) {
       setError(
         e instanceof ApiError && e.status === 409
           ? '콩이 모자라요. 미션을 하면 콩을 모을 수 있어요.'
           : e instanceof ApiError && e.status === 429
-            ? '오늘 간식은 여기까지예요.'
+            ? '오늘은 여기까지예요.'
             : '다시 골라 주세요.',
       );
     } finally {
@@ -91,12 +102,39 @@ export default function ShopScreen() {
   return (
     <Stage>
       <View style={{ height: 400 }}>
-        <Image
-          source={interiorImages.store}
-          accessibilityLabel="동네 편의점 안"
-          style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}
-          contentFit="cover"
-        />
+        {kind === 'STORE' ? (
+          <Image
+            source={interiorImages.store}
+            accessibilityLabel="동네 편의점 안"
+            style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}
+            contentFit="cover"
+          />
+        ) : (
+          <View
+            style={{
+              position: 'absolute',
+              left: 0,
+              top: 0,
+              right: 0,
+              bottom: 0,
+              backgroundColor: kind === 'BOOKS' ? colors.skySoft : colors.butterSoft,
+            }}
+          >
+            <Text
+              style={{
+                position: 'absolute',
+                left: 20,
+                top: 330,
+                fontFamily: fonts.title,
+                fontSize: 30,
+                color: colors.ink,
+                opacity: 0.18,
+              }}
+            >
+              {shop.title}
+            </Text>
+          </View>
+        )}
         <View
           style={{
             position: 'absolute',
@@ -171,11 +209,14 @@ export default function ShopScreen() {
         {!shop.open ? (
           <Panel style={{ padding: 16, gap: 8 }}>
             <Text style={{ fontFamily: fonts.title, fontSize: 19, color: colors.ink }}>
-              세 살부터 같이 올 수 있어요
+              {child.ageYears < shop.minAge
+                ? `${shop.minAge}살부터 같이 올 수 있어요`
+                : '이제 장난감 가게는 졸업했어요'}
             </Text>
             <Text style={body}>
-              {josa(called, '이', '가')} 조금 더 크면 같이 장을 보러 와요. 그때까지 미션으로 콩을
-              모아 두세요.
+              {child.ageYears < shop.minAge
+                ? `${josa(called, '이', '가')} 조금 더 크면 같이 와요. 그때까지 미션으로 콩을 모아 두세요.`
+                : `${josa(called, '이', '가')} 이제 다른 데 관심이 많아요. 서점이나 백화점에 같이 가 보세요.`}
             </Text>
           </Panel>
         ) : result ? (
@@ -186,8 +227,7 @@ export default function ShopScreen() {
                 : '오늘은 안 사기로 했어요'}
             </Text>
             <Text style={body}>
-              사 주는 방식도 {called}의 기록에 남아요. 간식은 하루 두 번까지 사 줄 수 있고, 너무
-              자주 사 주면 건강이 조금 떨어져요.
+              사 주는 방식도 {called}의 기록에 남아요. {notes[kind]}
             </Text>
             {shop.left > 0 && (
               <SecondaryButton
@@ -204,7 +244,7 @@ export default function ShopScreen() {
           </Panel>
         ) : shop.left === 0 ? (
           <Panel style={{ padding: 16 }}>
-            <Text style={body}>오늘 간식은 여기까지예요. 내일 또 같이 와요.</Text>
+            <Text style={body}>{shop.title}에서는 오늘 여기까지예요. 내일 또 같이 와요.</Text>
           </Panel>
         ) : suggesting ? (
           <Panel style={{ padding: 16, gap: 8 }}>

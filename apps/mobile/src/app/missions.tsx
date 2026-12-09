@@ -307,18 +307,27 @@ export default function MissionsScreen() {
         />
         {error !== '' && <Text style={[body, { color: colors.down }]}>{error}</Text>}
 
-        <View style={{ flexDirection: 'row', gap: 10 }}>
-          <PrimaryButton
-            label="동네 편의점"
-            icon="bag"
-            style={{ flex: 1 }}
-            onPress={() => router.push('/shop')}
-          />
-          <SecondaryButton
-            label="백화점 옷 가게"
-            style={{ flex: 1 }}
-            onPress={() => router.push('/closet')}
-          />
+        <Text style={{ fontFamily: fonts.title, fontSize: 19, color: colors.ink }}>
+          콩으로 아이와 같이 가기
+        </Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+          {(
+            [
+              ['동네 편의점', '/shop?kind=STORE'],
+              ['서점', '/shop?kind=BOOKS'],
+              ['장난감 가게', '/shop?kind=TOYS'],
+              ['백화점 옷 가게', '/closet'],
+            ] as const
+          ).map(([label, href]) => (
+            <SecondaryButton
+              key={href}
+              label={label}
+              height={46}
+              fontSize={16}
+              style={{ width: 172 }}
+              onPress={() => router.push(href)}
+            />
+          ))}
         </View>
       </ScrollView>
     </Stage>
