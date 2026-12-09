@@ -6,7 +6,7 @@ import Svg, { Line } from 'react-native-svg';
 import { Backdrop, Stage } from '@/components/screen';
 import { Gauge, IconButton, OutlineTitle, Panel, Plate, Pop } from '@/components/ui';
 import { interiorImages } from '@/data';
-import { colors, fonts } from '@/theme';
+import { colors, fonts, shadow } from '@/theme';
 
 // Report.dc.html (주간 결산). 데이터는 서버 GET /children/{id}/report (데모는 demo-report.tsx의 예시)
 const W = 306;
@@ -16,11 +16,17 @@ const py = (v: number) => Math.round(10 + (H - 20) * (1 - v / 100));
 
 const dayNames = ['월', '화', '수', '목', '금', '토', '일'];
 const tilts = [-10, 0, 8, 0, -6, 10, -8];
-const meterColors = ['#FFB58C', '#7FD8BE', '#86C4F7'];
+const meterColors = [colors.rose, colors.leaf, colors.sky]; // 반반 지표 색 (애착 rose 등)
 // 역할별 색 (엄마·아빠)
 const roleStyle = {
-  mom: { head: colors.mom, edge: '#F7D2BC', bar: '#FFB58C', dot: '#E88A57', ink: colors.momInk2 },
-  dad: { head: colors.dad, edge: '#C9E3F8', bar: '#86C4F7', dot: '#4A97D6', ink: colors.dadInk },
+  mom: {
+    head: colors.mom,
+    edge: '#963512',
+    bar: colors.pink,
+    dot: colors.pinkInk,
+    ink: colors.momInk2,
+  },
+  dad: { head: colors.dad, edge: '#1F4468', bar: colors.sky, dot: colors.sky, ink: colors.dadInk },
 } as const;
 const roleOf = (label: string) => (label === '아빠' ? roleStyle.dad : roleStyle.mom);
 
@@ -87,7 +93,7 @@ function StyleMap({ data, couple }: { data: WeeklyReport; couple: boolean }) {
           position: 'absolute',
           fontFamily: fonts.title,
           fontSize: strong ? 13 : 12,
-          color: strong ? colors.pinkInk : '#B9AABC',
+          color: strong ? colors.pinkInk : colors.ink3,
         },
         pos,
       ]}
@@ -101,7 +107,7 @@ function StyleMap({ data, couple }: { data: WeeklyReport; couple: boolean }) {
         marginTop: 20,
         padding: 16,
         paddingBottom: 12,
-        boxShadow: `0 6px 0 ${colors.panelEdge}, 0 16px 30px rgba(80,56,30,0.16)`,
+        boxShadow: shadow.paper,
       }}
     >
       <Text accessibilityRole="header" style={h2}>
@@ -140,7 +146,7 @@ function StyleMap({ data, couple }: { data: WeeklyReport; couple: boolean }) {
             top: 0,
             height: H,
             borderRadius: 18,
-            backgroundColor: '#FFF6F9',
+            backgroundColor: colors.paperSunken,
           }}
         >
           <View
@@ -214,8 +220,8 @@ function StyleMap({ data, couple }: { data: WeeklyReport; couple: boolean }) {
                       borderRadius: 8,
                       borderWidth: 2.5,
                       borderStyle: 'dashed',
-                      borderColor: '#D7C6D6',
-                      backgroundColor: '#FFFFFF',
+                      borderColor: colors.line,
+                      backgroundColor: colors.panel,
                     }}
                   />
                   <Text
@@ -246,7 +252,7 @@ function StyleMap({ data, couple }: { data: WeeklyReport; couple: boolean }) {
                       borderRadius: 4,
                       borderWidth: 2.5,
                       borderColor: colors.mint,
-                      backgroundColor: '#FFFFFF',
+                      backgroundColor: colors.panel,
                       transform: [{ rotate: '45deg' }],
                     }}
                   />
@@ -310,7 +316,7 @@ function Card({ children, style }: { children: ReactNode; style?: object }) {
           marginTop: 20,
           padding: 16,
           paddingBottom: 18,
-          boxShadow: `0 6px 0 ${colors.panelEdge}, 0 16px 30px rgba(80,56,30,0.16)`,
+          boxShadow: shadow.paper,
         },
         style,
       ]}
@@ -488,12 +494,12 @@ function MeView({ data }: { data: WeeklyReport }) {
                   width: 30,
                   height: 30,
                   borderRadius: 15,
-                  backgroundColor: '#FFE6EA',
+                  backgroundColor: colors.paperSunken,
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}
               >
-                <Text style={{ fontFamily: fonts.title, fontSize: 14, color: '#E05A6C' }}>
+                <Text style={{ fontFamily: fonts.title, fontSize: 14, color: colors.ink }}>
                   {m.day}
                 </Text>
               </View>
@@ -519,9 +525,9 @@ function MeView({ data }: { data: WeeklyReport }) {
         style={{
           marginTop: 32,
           marginHorizontal: 6,
-          backgroundColor: '#FFFFFF',
+          backgroundColor: colors.panel,
           borderRadius: 22,
-          boxShadow: '0 6px 0 #CDEFE2, 0 14px 26px rgba(60,120,100,0.16)',
+          boxShadow: shadow.paper,
           paddingTop: 24,
           paddingHorizontal: 18,
           paddingBottom: 16,
@@ -570,7 +576,7 @@ function CoupleView({
               style={{
                 flex: 1,
                 overflow: 'hidden',
-                boxShadow: `0 6px 0 ${p.edge}, 0 14px 26px rgba(80,56,30,0.14)`,
+                boxShadow: `0 3px 0 ${p.edge}`,
               }}
             >
               <View style={{ backgroundColor: p.head, paddingVertical: 8, paddingHorizontal: 14 }}>
@@ -674,9 +680,9 @@ function CoupleView({
         style={{
           marginTop: 32,
           marginHorizontal: 6,
-          backgroundColor: '#FFF3C7',
+          backgroundColor: colors.butterSoft,
           borderRadius: 22,
-          boxShadow: '0 6px 0 #F0D78A, 0 14px 26px rgba(150,110,30,0.16)',
+          boxShadow: shadow.paper,
           paddingTop: 24,
           paddingHorizontal: 18,
           paddingBottom: 18,
@@ -816,7 +822,7 @@ export function ReportScreen({
             textAlign: 'center',
             fontFamily: fonts.title,
             fontSize: 16,
-            color: '#7A6A7E',
+            color: colors.ink2,
           }}
         >
           {subtitle}
@@ -845,10 +851,10 @@ export function ReportScreen({
               width: 250,
               flexDirection: 'row',
               gap: 4,
-              backgroundColor: '#FFFFFF',
+              backgroundColor: colors.panel,
               borderRadius: 999,
               padding: 4,
-              boxShadow: '0 4px 0 #D9CCB7',
+              boxShadow: shadow.pressNeutral,
             }}
           >
             {(

@@ -1,4 +1,4 @@
-import type { ImageProps } from 'expo-image';
+import { Image, type ImageProps } from 'expo-image';
 import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -64,22 +64,32 @@ export function Backdrop({
   label?: string;
   children?: ReactNode;
 }) {
-  // 반반(그림책) 방향: 화면 바탕은 사진 대신 종이. 사진 배경(source)은 지도·장면 그림이 따로 그린다
-  void source;
-  void blur;
-  void label;
-  void children; // 사진 위 덧칠(분홍 베일 등)도 종이 바탕에서는 필요 없다
+  // 사진이 주인공인 첫 화면(소개·로그인·커플·탄생)은 사진을 깔고,
+  // 글과 카드가 많은 화면(blur를 주는 결산·기록·설정·친구네)은 사진 대신 종이 바탕 (반반)
+  if (blur !== undefined) {
+    return (
+      <View
+        style={{
+          position: 'absolute',
+          left: 0,
+          top: 0,
+          width: STAGE_W,
+          height: STAGE_H,
+          backgroundColor: colors.paper,
+        }}
+      />
+    );
+  }
   return (
-    <View
-      style={{
-        position: 'absolute',
-        left: 0,
-        top: 0,
-        width: STAGE_W,
-        height: STAGE_H,
-        backgroundColor: colors.paper,
-      }}
-    />
+    <>
+      <Image
+        source={source}
+        accessibilityLabel={label}
+        accessible={!!label}
+        style={{ position: 'absolute', left: -46, top: 0, width: 482, height: STAGE_H }}
+      />
+      {children}
+    </>
   );
 }
 
