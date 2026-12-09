@@ -14,6 +14,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer
         "miri.dev-tools=true",
         "miri.admin-token=test-admin-token",
         "spring.config.import=",
+        "miri.free-talk-turns=10", // 로컬 .env의 시험용 값과 상관없이 기획서 기본값으로
     ],
 )
 @AutoConfigureMockMvc

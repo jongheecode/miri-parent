@@ -239,6 +239,37 @@ export type WeeklyReport = {
   hasEarlier?: boolean; // 지난주 결산으로 넘길 수 있는지
 };
 
+// 앱 캐시(콩): 커플 미션으로 모아 가족 지갑에 쌓고, 동네 편의점에서 쓴다 (PRD-v2 8-1)
+export type Mission = {
+  id: 'question' | 'selfie' | 'note';
+  title: string;
+  reward: number;
+  done: boolean;
+  mine: string | null;
+  partner: string | null; // 둘 다 쓴 뒤에만 보인다
+  partnerDone: boolean;
+};
+export type Missions = {
+  kong: number;
+  couple: boolean;
+  question: string;
+  photo: string | null;
+  photoMine: boolean;
+  missions: Mission[];
+};
+export type ShopItem = { id: string; name: string; price: number };
+export type Shop = {
+  kong: number;
+  open: boolean;
+  left: number;
+  wanted: ShopItem;
+  line: string;
+  items: ShopItem[];
+  budget: number;
+};
+export type ShopReply = 'BUY' | 'SUGGEST' | 'NO' | 'CHOOSE';
+export type ShopResult = { kong: number; bought: ShopItem | null; line: string };
+
 export const api = {
   hasToken: async () => !!(await store.get()),
   logout: () => store.clear(),
@@ -319,6 +350,15 @@ export const api = {
       'GET',
       `/children/${childId}/messages`,
     ),
+  missions: () => call<Missions>('GET', '/missions'),
+  answerQuestion: (text: string) => call<Missions>('POST', '/missions/question', { text }),
+  sendNote: (text: string) => call<Missions>('POST', '/missions/note', { text }),
+  uploadSelfie: (image: string) => call<Missions>('POST', '/missions/selfie', { image }),
+  confirmSelfie: () => call<Missions>('POST', '/missions/selfie/confirm'),
+  deleteSelfie: () => call<Missions>('DELETE', '/missions/selfie'),
+  shop: (childId: number) => call<Shop>('GET', `/children/${childId}/shop`),
+  buy: (childId: number, reply: ShopReply, itemId?: string) =>
+    call<ShopResult>('POST', `/children/${childId}/shop`, { reply, itemId }),
   registerDevice: (token: string) => call<void>('POST', '/devices', { token }),
   devNextDay: (childId: number) => call<void>('POST', `/dev/children/${childId}/next-day`),
   /** 시험용: 다음 생일로 건너뛴다 */

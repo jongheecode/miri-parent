@@ -311,6 +311,13 @@ export function ChildRoom({ real }: { real: RealChild }) {
         </Pressable>
         <View style={{ flex: 1 }} />
         <TopIcon
+          icon="bag"
+          label="미션"
+          color={ink}
+          bg={paperRaised}
+          onPress={() => router.push('/missions')}
+        />
+        <TopIcon
           icon="report"
           label="결산"
           color={ink}

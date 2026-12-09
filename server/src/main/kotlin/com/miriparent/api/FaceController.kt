@@ -22,6 +22,33 @@ data class FaceRequest(
     val consent: Boolean,
 )
 
+/** base64 사진을 풀고 진짜 사진인지, 너무 크지 않은지 본다. 아니면 400/413 */
+fun decodeImage(
+    image: String,
+    maxBytes: Int,
+    maxSide: Int,
+): ByteArray {
+    val bytes =
+        runCatching { Base64.getMimeDecoder().decode(image.substringAfter("base64,")) }
+            .getOrElse { throw ResponseStatusException(HttpStatus.BAD_REQUEST, "사진을 읽지 못했다") }
+    if (bytes.size > maxBytes) throw ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE, "사진이 너무 크다")
+    // 픽셀을 풀지 않고 머리말로 크기만 본다 (작은 파일이 거대한 크기를 주장해 메모리를 터뜨리지 못하게)
+    val size =
+        runCatching {
+            ImageIO.createImageInputStream(ByteArrayInputStream(bytes)).use { input ->
+                val reader = ImageIO.getImageReaders(input).next()
+                try {
+                    reader.input = input
+                    reader.getWidth(0) to reader.getHeight(0)
+                } finally {
+                    reader.dispose()
+                }
+            }
+        }.getOrNull() ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "사진 파일이 아니다")
+    if (size.first > maxSide || size.second > maxSide) throw ResponseStatusException(HttpStatus.BAD_REQUEST, "사진이 너무 크다")
+    return bytes
+}
+
 /** 아이 얼굴 사진: 가족 중 한 사람이라도 사진을 올렸으면 보인다. 없으면 null (앱은 이니셜 아바타를 쓴다) */
 @Component
 class Faces(
@@ -61,24 +88,7 @@ class FaceController(
         @RequestBody body: FaceRequest,
     ): Map<String, Boolean> {
         if (!body.consent) throw ResponseStatusException(HttpStatus.BAD_REQUEST, "사진 사용 동의가 필요하다")
-        val bytes =
-            runCatching { Base64.getMimeDecoder().decode(body.image.substringAfter("base64,")) }
-                .getOrElse { throw ResponseStatusException(HttpStatus.BAD_REQUEST, "사진을 읽지 못했다") }
-        if (bytes.size > MAX_BYTES) throw ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE, "사진은 5MB까지")
-        // 픽셀을 풀지 않고 머리말로 크기만 본다 (작은 파일이 거대한 크기를 주장해 메모리를 터뜨리지 못하게)
-        val size =
-            runCatching {
-                ImageIO.createImageInputStream(ByteArrayInputStream(bytes)).use { input ->
-                    val reader = ImageIO.getImageReaders(input).next()
-                    try {
-                        reader.input = input
-                        reader.getWidth(0) to reader.getHeight(0)
-                    } finally {
-                        reader.dispose()
-                    }
-                }
-            }.getOrNull() ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "사진 파일이 아니다")
-        if (size.first > MAX_SIDE || size.second > MAX_SIDE) throw ResponseStatusException(HttpStatus.BAD_REQUEST, "사진이 너무 크다")
+        val bytes = decodeImage(body.image, MAX_BYTES, MAX_SIDE)
         bytes.fill(0) // 원본은 남기지 않는다
         jdbc
             .sql("update users set face_at = now() where id = ?")

@@ -1,0 +1,408 @@
+package com.miriparent.api
+
+import com.miriparent.auth.userId
+import com.miriparent.child.ChildRepository
+import com.miriparent.engine.AgeClock
+import com.miriparent.engine.Economy
+import org.springframework.http.HttpStatus
+import org.springframework.jdbc.core.simple.JdbcClient
+import org.springframework.security.core.annotation.AuthenticationPrincipal
+import org.springframework.security.oauth2.jwt.Jwt
+import org.springframework.transaction.annotation.Transactional
+import org.springframework.web.bind.annotation.DeleteMapping
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.RestController
+import org.springframework.web.server.ResponseStatusException
+import java.time.Clock
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
+
+data class MissionView(
+    val id: String,
+    val title: String,
+    val reward: Int,
+    val done: Boolean,
+    val mine: String?, // 내가 쓴 답·한마디 (사진은 올렸으면 "photo", 확인했으면 "ok")
+    val partner: String?, // 짝꿍 답: 둘 다 쓴 뒤에만 보인다
+    val partnerDone: Boolean,
+)
+
+data class MissionsView(
+    val kong: Int,
+    val couple: Boolean, // 짝꿍이 연결됐는지 (혼자면 혼자 해도 미션이 끝난다)
+    val question: String,
+    val photo: String?, // 오늘 같이 찍은 사진 (가족에게만)
+    val photoMine: Boolean, // 내가 올린 사진인지 (지울 수 있다)
+    val missions: List<MissionView>,
+)
+
+data class TextRequest(
+    val text: String,
+)
+
+data class PhotoRequest(
+    val image: String,
+)
+
+data class ShopItemView(
+    val id: String,
+    val name: String,
+    val price: Int,
+)
+
+data class ShopView(
+    val kong: Int,
+    val open: Boolean, // 3살부터 같이 간다
+    val left: Int, // 오늘 더 사 줄 수 있는 횟수
+    val wanted: ShopItemView,
+    val line: String,
+    val items: List<ShopItemView>,
+    val budget: Int,
+)
+
+data class ShopRequest(
+    val reply: Economy.Reply,
+    val itemId: String? = null, // SUGGEST일 때 권한 간식
+)
+
+data class ShopResult(
+    val kong: Int,
+    val bought: ShopItemView?,
+    val line: String,
+)
+
+private fun Economy.Item.view() = ShopItemView(id, name, price)
+
+/**
+ * 앱 캐시(콩)와 동네 편의점 (PRD-v2 8-1 1단계). 미션은 커플이 함께 하는 일(오늘의 질문, 같이 찍은 사진, 한마디).
+ * 콩은 가족 지갑 하나에 모이고, 변동은 원장(ledger)에 남는다. 미션 보상은 원장의 유일 인덱스로 하루 한 번만.
+ * ponytail: 결산의 '조를 때 대부분 사 줬어요'와 '보상으로 달래기' 패턴은 purchase 표를 읽어 2단계에서 붙인다
+ */
+@RestController
+class EconomyController(
+    private val jdbc: JdbcClient,
+    private val repo: ChildRepository,
+    private val clock: Clock,
+) {
+    companion object {
+        const val MAX_TEXT = 300
+        const val PHOTO_BYTES = 3 * 1024 * 1024
+        const val PHOTO_SIDE = 6000
+    }
+
+    private fun today() = LocalDate.now(clock)
+
+    private fun familyOf(userId: Long): Long =
+        jdbc
+            .sql("select family_id from family_member where user_id = ?")
+            .param(userId)
+            .query(Long::class.java)
+            .optional()
+            .orElseThrow { ResponseStatusException(HttpStatus.CONFLICT, "가족이 먼저 필요하다") }
+
+    private fun members(familyId: Long): List<Long> =
+        jdbc
+            .sql("select user_id from family_member where family_id = ?")
+            .param(familyId)
+            .query { rs, _ -> rs.getLong(1) }
+            .list()
+
+    private fun kong(familyId: Long): Int =
+        jdbc
+            .sql("select kong from wallet where family_id = ?")
+            .param(familyId)
+            .query(Int::class.java)
+            .optional()
+            .orElse(0)
+
+    private fun entries(
+        familyId: Long,
+        missionId: String,
+    ): Map<Long, String> =
+        jdbc
+            .sql("select user_id, body from mission_entry where family_id = ? and mission_id = ? and day = ?")
+            .param(familyId)
+            .param(missionId)
+            .param(today())
+            .query { rs, _ -> rs.getLong("user_id") to rs.getString("body") }
+            .list()
+            .toMap()
+
+    private fun photoOwner(familyId: Long): Long? =
+        jdbc
+            .sql("select user_id from couple_photo where family_id = ? and day = ?")
+            .param(familyId)
+            .param(today())
+            .query(Long::class.java)
+            .optional()
+            .orElse(null)
+
+    /** 미션이 끝났는지: 가족 모두 썼거나, 사진은 한 사람이 올리고 나머지가 확인했을 때 */
+    private fun done(
+        familyId: Long,
+        missionId: String,
+        members: List<Long>,
+    ): Boolean {
+        val e = entries(familyId, missionId)
+        if (missionId != "selfie") return members.all { it in e }
+        val owner = photoOwner(familyId) ?: return false
+        return members.all { it == owner || it in e }
+    }
+
+    /** 끝났으면 보상을 준다. 같은 날 같은 미션은 원장 유일 인덱스로 한 번만 */
+    private fun reward(
+        familyId: Long,
+        userId: Long,
+        missionId: String,
+    ) {
+        val def = Economy.mission(missionId) ?: return
+        if (!done(familyId, missionId, members(familyId))) return
+        val inserted =
+            jdbc
+                .sql(
+                    "insert into ledger (family_id, user_id, delta, reason, ref) values (?, ?, ?, 'mission', ?) on conflict do nothing",
+                ).param(familyId)
+                .param(userId)
+                .param(def.reward)
+                .param("$missionId:${today()}")
+                .update()
+        if (inserted == 1) {
+            jdbc
+                .sql("insert into wallet (family_id, kong) values (?, ?) on conflict (family_id) do update set kong = wallet.kong + excluded.kong")
+                .param(familyId)
+                .param(def.reward)
+                .update()
+        }
+    }
+
+    @GetMapping("/missions")
+    fun missions(
+        @AuthenticationPrincipal jwt: Jwt,
+    ): MissionsView {
+        val me = jwt.userId
+        val family = familyOf(me)
+        val members = members(family)
+        val owner = photoOwner(family)
+        val photo =
+            owner?.let {
+                jdbc
+                    .sql("select image from couple_photo where family_id = ? and day = ?")
+                    .param(family)
+                    .param(today())
+                    .query(String::class.java)
+                    .single()
+            }
+        return MissionsView(
+            kong = kong(family),
+            couple = members.size > 1,
+            question = Economy.question(family, today()),
+            photo = photo,
+            photoMine = owner == me,
+            missions =
+                Economy.missions.map { m ->
+                    val e = entries(family, m.id)
+                    val done = done(family, m.id, members)
+                    val partnerEntry = e.entries.firstOrNull { it.key != me }?.value
+                    MissionView(
+                        id = m.id,
+                        title = m.title,
+                        reward = m.reward,
+                        done = done,
+                        mine = if (m.id == "selfie" && owner == me) "photo" else e[me],
+                        partner = if (done && m.id != "selfie") partnerEntry else null,
+                        partnerDone = if (m.id == "selfie") owner != null && owner != me else partnerEntry != null,
+                    )
+                },
+        )
+    }
+
+    private fun write(
+        jwt: Jwt,
+        missionId: String,
+        text: String,
+    ): MissionsView {
+        val body = text.trim()
+        if (body.isEmpty() || body.length > MAX_TEXT) throw ResponseStatusException(HttpStatus.BAD_REQUEST, "1~${MAX_TEXT}자")
+        val family = familyOf(jwt.userId)
+        // 둘 다 쓰기 전에는 고칠 수 있다. 끝난 뒤에는 그대로 둔다
+        if (done(family, missionId, members(family))) throw ResponseStatusException(HttpStatus.CONFLICT, "이미 끝난 미션")
+        jdbc
+            .sql(
+                """
+                insert into mission_entry (family_id, mission_id, day, user_id, body) values (?, ?, ?, ?, ?)
+                on conflict (family_id, mission_id, day, user_id) do update set body = excluded.body
+                """,
+            ).param(family)
+            .param(missionId)
+            .param(today())
+            .param(jwt.userId)
+            .param(body)
+            .update()
+        reward(family, jwt.userId, missionId)
+        return missions(jwt)
+    }
+
+    @PostMapping("/missions/question")
+    @Transactional
+    fun answerQuestion(
+        @AuthenticationPrincipal jwt: Jwt,
+        @RequestBody req: TextRequest,
+    ) = write(jwt, "question", req.text)
+
+    @PostMapping("/missions/note")
+    @Transactional
+    fun note(
+        @AuthenticationPrincipal jwt: Jwt,
+        @RequestBody req: TextRequest,
+    ) = write(jwt, "note", req.text)
+
+    /** 같이 찍은 사진 올리기: 하루 한 장. 짝꿍이 확인하면 미션이 끝난다 (혼자면 올리면 끝) */
+    @PostMapping("/missions/selfie")
+    @Transactional
+    fun selfie(
+        @AuthenticationPrincipal jwt: Jwt,
+        @RequestBody req: PhotoRequest,
+    ): MissionsView {
+        val family = familyOf(jwt.userId)
+        decodeImage(req.image, PHOTO_BYTES, PHOTO_SIDE)
+        val uri = if (req.image.startsWith("data:")) req.image else "data:image/jpeg;base64,${req.image}"
+        val saved =
+            jdbc
+                .sql("insert into couple_photo (family_id, day, user_id, image) values (?, ?, ?, ?) on conflict do nothing")
+                .param(family)
+                .param(today())
+                .param(jwt.userId)
+                .param(uri)
+                .update()
+        if (saved == 0) throw ResponseStatusException(HttpStatus.CONFLICT, "오늘 사진은 이미 있다")
+        reward(family, jwt.userId, "selfie")
+        return missions(jwt)
+    }
+
+    @PostMapping("/missions/selfie/confirm")
+    @Transactional
+    fun confirmSelfie(
+        @AuthenticationPrincipal jwt: Jwt,
+    ): MissionsView {
+        val family = familyOf(jwt.userId)
+        val owner = photoOwner(family) ?: throw ResponseStatusException(HttpStatus.CONFLICT, "아직 사진이 없다")
+        if (owner == jwt.userId) throw ResponseStatusException(HttpStatus.CONFLICT, "짝꿍이 확인한다")
+        jdbc
+            .sql("insert into mission_entry (family_id, mission_id, day, user_id, body) values (?, 'selfie', ?, ?, 'ok') on conflict do nothing")
+            .param(family)
+            .param(today())
+            .param(jwt.userId)
+            .update()
+        reward(family, jwt.userId, "selfie")
+        return missions(jwt)
+    }
+
+    /** 올린 사람이 오늘 사진을 지운다. 이미 받은 콩은 그대로 */
+    @DeleteMapping("/missions/selfie")
+    @Transactional
+    fun deleteSelfie(
+        @AuthenticationPrincipal jwt: Jwt,
+    ): MissionsView {
+        val family = familyOf(jwt.userId)
+        jdbc
+            .sql("delete from couple_photo where family_id = ? and day = ? and user_id = ?")
+            .param(family)
+            .param(today())
+            .param(jwt.userId)
+            .update()
+        return missions(jwt)
+    }
+
+    // 같이 장 보기
+
+    private fun child(
+        id: Long,
+        userId: Long,
+    ) = repo.find(id)?.takeIf { repo.isMember(it.familyId, userId) } ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+
+    private fun boughtSince(
+        childId: Long,
+        from: LocalDate,
+    ): Int =
+        jdbc
+            .sql("select count(*) from purchase where child_id = ? and day >= ? and item_id is not null")
+            .param(childId)
+            .param(from)
+            .query(Int::class.java)
+            .single()
+
+    @GetMapping("/children/{id}/shop")
+    fun shop(
+        @AuthenticationPrincipal jwt: Jwt,
+        @PathVariable id: Long,
+    ): ShopView {
+        val c = child(id, jwt.userId)
+        val age = AgeClock.ageAt(ChronoUnit.DAYS.between(c.bornOn, today()).toInt().coerceAtLeast(0)).years
+        val wanted = Economy.wants(c.seed, today())
+        return ShopView(
+            kong = kong(c.familyId),
+            open = age >= Economy.SHOP_MIN_AGE,
+            left = (Economy.DAILY_LIMIT - boughtSince(c.id, today())).coerceAtLeast(0),
+            wanted = wanted.view(),
+            line = Economy.begLine(wanted),
+            items = Economy.snacks.map { it.view() },
+            budget = Economy.CHOOSE_BUDGET,
+        )
+    }
+
+    @PostMapping("/children/{id}/shop")
+    @Transactional
+    fun buy(
+        @AuthenticationPrincipal jwt: Jwt,
+        @PathVariable id: Long,
+        @RequestBody req: ShopRequest,
+    ): ShopResult {
+        val view = shop(jwt, id)
+        if (!view.open) throw ResponseStatusException(HttpStatus.CONFLICT, "${Economy.SHOP_MIN_AGE}살부터")
+        if (view.left == 0) throw ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "오늘은 여기까지")
+        val c = child(id, jwt.userId)
+        val wanted = Economy.wants(c.seed, today())
+        val other = req.itemId?.let { Economy.snack(it) ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "없는 간식") }
+        val out = Economy.respond(req.reply, wanted, other, c.temperament.current)
+        val item = out.bought
+        if (item != null) {
+            val paid =
+                jdbc
+                    .sql("update wallet set kong = kong - ? where family_id = ? and kong >= ?")
+                    .param(item.price)
+                    .param(c.familyId)
+                    .param(item.price)
+                    .update()
+            if (paid == 0) throw ResponseStatusException(HttpStatus.CONFLICT, "콩이 모자라다")
+            jdbc
+                .sql("insert into ledger (family_id, user_id, delta, reason, ref) values (?, ?, ?, 'purchase', ?)")
+                .param(c.familyId)
+                .param(jwt.userId)
+                .param(-item.price)
+                .param("snack:${item.id}")
+                .update()
+        }
+        jdbc
+            .sql("insert into purchase (child_id, user_id, day, wanted, reply, item_id, price) values (?, ?, ?, ?, ?, ?, ?)")
+            .param(c.id)
+            .param(jwt.userId)
+            .param(today())
+            .param(wanted.id)
+            .param(req.reply.name)
+            .param(item?.id)
+            .param(item?.price ?: 0)
+            .update()
+        if (item != null) {
+            // 작은 효과는 가장 최근 상태 기록에 더한다 (하루 상태는 일과가 만든다)
+            val effect = Economy.snackEffect(boughtSince(c.id, today()), boughtSince(c.id, today().minusDays(6)))
+            repo.latestState(c.id)?.let { (date, stats) ->
+                val care = repo.state(c.id, date)?.second ?: false
+                repo.saveState(c.id, date, stats.plus(effect), care)
+            }
+        }
+        return ShopResult(kong(c.familyId), item?.view(), out.line)
+    }
+}
