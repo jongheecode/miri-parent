@@ -51,15 +51,21 @@ export default function Home() {
   const grow = testMode ? () => api.devGrow(child.id).then(load) : undefined;
   const real = toRealChild(child, nextDay, friendAlert, now);
   // 보내서 갔으면 일정 동안 아이는 그곳에 있다 (아이 방 = 아이가 지금 있는 곳)
-  const out = plan?.run?.outcome;
-  const there = plan?.started && (out === 'WENT' || out === 'GRUDGING' || out === 'LATE');
+  // 가는 중이면 방이 비고, 도착하면 그곳, 몰래 PC방이 드러나면 PC방
+  const phase = plan?.phase;
   const room = { ACADEMY: 'academy', PARK: 'park', HOME: 'home' } as const;
   return (
     <ChildRoom
       real={{
         ...real,
-        ...(there && plan
+        ...(plan && phase === 'GOING'
+          ? { doing: plan.doing, text: '', away: true, awayText: plan.doing, asleep: false }
+          : {}),
+        ...(plan && phase === 'THERE'
           ? { doing: plan.doing, text: '', room: room[plan.block.activity.place], asleep: false }
+          : {}),
+        ...(plan && phase === 'PC'
+          ? { doing: plan.doing, text: '', room: 'pc' as const, asleep: false }
           : {}),
         id: child.id,
         plan,

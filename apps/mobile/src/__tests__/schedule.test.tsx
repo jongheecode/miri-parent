@@ -28,7 +28,12 @@ jest.mock('@/api', () => ({
 }));
 const mocked = api as unknown as Record<string, jest.Mock<(...a: unknown[]) => Promise<unknown>>>;
 
-const english = { id: 'english', name: '영어 학원', place: 'ACADEMY' as const, cue: '영어 학원 갈 시간' };
+const english = {
+  id: 'english',
+  name: '영어 학원',
+  place: 'ACADEMY' as const,
+  cue: '영어 학원 갈 시간',
+};
 const block = { id: 7, weekdays: 21, start: 1020, minutes: 90, activity: english };
 const plan: PlanNow = {
   block,
@@ -133,9 +138,7 @@ describe('일과표 편집', () => {
       });
     }
     await act(async () => {
-      await fireEvent.press(
-        screen.getByText('일정 넣기'),
-      );
+      await fireEvent.press(screen.getByText('일정 넣기'));
     });
     expect(mocked.addBlock).toHaveBeenCalledWith(1, {
       weekdays: 21,
@@ -158,5 +161,29 @@ describe('일과표 편집', () => {
     expect(
       screen.getByText('같은 시간에 다른 일정이 있어요. 시각이나 요일을 바꿔 주세요.'),
     ).toBeTruthy();
+  });
+});
+
+describe('가는 중과 몰래 PC방', () => {
+  test('학원 연락이 오면 카드에 보이고, 닫았어도 새 연락이면 다시 보인다', async () => {
+    const onChange = jest.fn();
+    const sent = { ...plan, started: true, run: run({}), phase: 'THERE' as const };
+    const view = await render(
+      <PlanCard childId={1} called="하린이" plan={sent} onChange={onChange} />,
+    );
+    await act(async () => {
+      await fireEvent.press(screen.getByText('닫기'));
+    });
+    expect(screen.queryByText('다녀올게.')).toBeNull();
+    const notice = '학원에서 연락이 왔어요. 오늘 하린이가 수업에 안 왔대요.';
+    await view.rerender(
+      <PlanCard
+        childId={1}
+        called="하린이"
+        plan={{ ...sent, phase: 'PC', notice }}
+        onChange={onChange}
+      />,
+    );
+    expect(screen.getByText(notice)).toBeTruthy();
   });
 });

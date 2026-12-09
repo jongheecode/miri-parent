@@ -21,9 +21,10 @@ export function PlanCard({
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [closed, setClosed] = useState(false);
+  const [closed, setClosed] = useState<string | null>(null); // 닫은 상태 (학원 연락이 새로 오면 다시 보인다)
   const run = plan.run;
-  if (closed && !run?.needsReply) return null;
+  const key = plan.notice ? 'notice' : 'run';
+  if (closed === key && !run?.needsReply) return null;
 
   const act = async (f: () => Promise<PlanNow>) => {
     if (busy) return;
@@ -118,7 +119,7 @@ export function PlanCard({
             accessibilityRole="button"
             accessibilityLabel="일과표 알림 닫기"
             hitSlop={8}
-            onPress={() => (run ? setClosed(true) : router.push('/schedule'))}
+            onPress={() => (run ? setClosed(key) : router.push('/schedule'))}
           >
             <Text style={{ fontFamily: fonts.title, fontSize: 13, color: colors.ink3 }}>
               {run ? '닫기' : '일과표'}
@@ -133,6 +134,13 @@ export function PlanCard({
           style={{ fontFamily: fonts.hand, fontSize: 20, lineHeight: 26, color: colors.ink }}
         >
           {run.line}
+        </Text>
+      )}
+      {plan.notice && (
+        <Text
+          style={{ fontFamily: fonts.title, fontSize: 15, lineHeight: 21, color: colors.pinkInk }}
+        >
+          {plan.notice}
         </Text>
       )}
       {run && run.by && !run.mine && (

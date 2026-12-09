@@ -363,7 +363,7 @@ export function ChildRoom({ real }: { real: RealChild }) {
               paddingHorizontal: 16,
             }}
           >
-            {`${called}는 할머니 댁에 가 있어요`}
+            {real.awayText ?? `${called}는 할머니 댁에 가 있어요`}
           </Text>
         </View>
       )}

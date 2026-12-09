@@ -195,6 +195,7 @@ export type RealChild = {
   look?: Look; // 홈 캐릭터 생김새
   asleep?: boolean; // 지금 자는 중 (홈 캐릭터가 잠든다)
   away?: boolean; // 할머니 댁에 가 있어 방에 없다 (조부모 돌봄)
+  awayText?: string; // 방이 비었을 때 문구 (기본: 할머니 댁)
   resting?: boolean; // 휴가 중이거나 성장이 멈춰 돌아다니지 않는다
   offMap?: boolean; // 지도에 없는 곳(어린이집·유치원·할머니 댁)에 있어 지도에 핀이 없다
   room?: PlaceId; // 아이 방(홈)에 깔 실내 사진: 아이가 지금 있는 곳. 어린이집·유치원은 교실(school)

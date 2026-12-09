@@ -300,7 +300,7 @@ export type Block = {
   activity: Activity;
 };
 export type ScheduleView = { blocks: Block[]; activities: Activity[]; freeHours: number };
-export type Outcome = 'WENT' | 'GRUDGING' | 'REFUSED' | 'LATE' | 'STAYED' | 'SKIPPED';
+export type Outcome = 'WENT' | 'GRUDGING' | 'REFUSED' | 'LATE' | 'STAYED' | 'SKIPPED' | 'SNEAKED';
 export type PlanNow = {
   block: Block;
   at: string;
@@ -316,6 +316,8 @@ export type PlanNow = {
   } | null;
   replies: { id: string; label: string }[];
   doing: string;
+  phase?: 'HOME' | 'GOING' | 'THERE' | 'PC'; // 아이가 지금 어디쯤인지
+  notice?: string | null; // 학원 연락처럼 나중에 드러난 일
 };
 export type ShopResult = { kong: number; bought: ShopItem | null; line: string };
 

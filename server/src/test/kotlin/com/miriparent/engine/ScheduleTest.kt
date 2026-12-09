@@ -50,4 +50,31 @@ class ScheduleTest {
             Schedule.weekLine(4, 2, 1, listOf(Schedule.Reply.ASK, Schedule.Reply.ASK, Schedule.Reply.FIRM)),
         )
     }
+
+    @Test
+    fun `보내면 집에서 나서 가는 중이었다가 도착하고, 늦게 가면 30분 뒤에 나선다`() {
+        val a = Schedule.Place.ACADEMY
+        assertEquals(Schedule.Phase.HOME, Schedule.phase(Schedule.Outcome.WENT, a, 1020, 1010))
+        assertEquals(Schedule.Phase.GOING, Schedule.phase(Schedule.Outcome.WENT, a, 1020, 1025))
+        assertEquals(Schedule.Phase.THERE, Schedule.phase(Schedule.Outcome.WENT, a, 1020, 1035))
+        assertEquals(Schedule.Phase.HOME, Schedule.phase(Schedule.Outcome.LATE, a, 1020, 1035))
+        assertEquals(Schedule.Phase.GOING, Schedule.phase(Schedule.Outcome.LATE, a, 1020, 1055))
+        assertEquals(Schedule.Phase.THERE, Schedule.phase(Schedule.Outcome.WENT, Schedule.Place.HOME, 1020, 1021)) // 집에서 하는 일은 가는 길이 없다
+        assertEquals(Schedule.Phase.HOME, Schedule.phase(Schedule.Outcome.STAYED, a, 1020, 1035))
+    }
+
+    @Test
+    fun `몰래 PC방은 학원·13살 이상·반항 같은 경로에서만, 30분 뒤에 드러난다`() {
+        val d = LocalDate.of(2026, 12, 10)
+        val rebel = Personality.Path.REBEL
+        val days = (0L until 300L).map { d.plusDays(it) }
+        val n = days.count { Schedule.sneaks(5, 1, it, 14, Schedule.Place.ACADEMY, rebel) }
+        assertTrue(n in 70..140, "n=$n")
+        assertTrue(days.none { Schedule.sneaks(5, 1, it, 12, Schedule.Place.ACADEMY, rebel) })
+        assertTrue(days.none { Schedule.sneaks(5, 1, it, 14, Schedule.Place.PARK, rebel) })
+        assertTrue(days.none { Schedule.sneaks(5, 1, it, 14, Schedule.Place.ACADEMY, Personality.Path.STEADY) })
+        assertEquals(Schedule.Phase.GOING, Schedule.phase(Schedule.Outcome.SNEAKED, Schedule.Place.ACADEMY, 1020, 1025))
+        assertEquals(Schedule.Phase.PC, Schedule.phase(Schedule.Outcome.SNEAKED, Schedule.Place.ACADEMY, 1020, 1050))
+        assertTrue("다른 데 간 날 1번" in Schedule.weekLine(2, 0, 0, emptyList(), sneaked = 1)!!)
+    }
 }

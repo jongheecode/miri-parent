@@ -434,17 +434,20 @@ class ReportController(
     ): String? {
         val runs =
             jdbc
-                .sql("select r.first, r.reply from schedule_run r join schedule_block b on b.id = r.block_id where b.child_id = ? and r.day between ? and ?")
+                .sql(
+                    "select r.first, r.reply, (r.outcome = 'SNEAKED' and r.day < ?) as sneaked from schedule_run r join schedule_block b on b.id = r.block_id where b.child_id = ? and r.day between ? and ?",
+                ).param(LocalDate.now(clock)) // 오늘 몰래 빠진 건 학원 연락이 오기 전이라 결산에도 아직 없다
                 .param(childId)
                 .param(from)
                 .param(to)
-                .query { rs, _ -> rs.getString("first") to rs.getString("reply") }
+                .query { rs, _ -> Triple(rs.getString("first"), rs.getString("reply"), rs.getBoolean("sneaked")) }
                 .list()
         return Schedule.weekLine(
             runs.size,
             runs.count { it.first == "REFUSED" },
             runs.count { it.first == "SKIPPED" },
             runs.mapNotNull { it.second?.let { r -> Schedule.Reply.valueOf(r) } },
+            runs.count { it.third },
         )
     }
 

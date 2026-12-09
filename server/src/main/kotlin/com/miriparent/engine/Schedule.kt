@@ -28,6 +28,9 @@ object Schedule {
                     else -> "$name 갈 시간"
                 }
 
+        /** 가는 중 문장: "영어 학원 가는 중이에요", "놀이터 가는 중이에요" */
+        val going: String get() = "${name.removeSuffix(" 가기")} 가는 중이에요"
+
         /** 보냈을 때 순순히 하는 말의 앞부분 */
         val off: String get() = if (place == Place.HOME) "지금 할게" else "$name 갔다 올게"
     }
@@ -53,9 +56,49 @@ object Schedule {
     const val NOTICE_MINUTES = 10 // 10분 전 알림
     val LENGTHS = setOf(30, 60, 90, 120, 180)
 
-    enum class Outcome { WENT, GRUDGING, REFUSED, LATE, STAYED, SKIPPED }
+    enum class Outcome { WENT, GRUDGING, REFUSED, LATE, STAYED, SKIPPED, SNEAKED }
 
     val went = setOf(Outcome.WENT, Outcome.GRUDGING, Outcome.LATE)
+
+    const val GOING_MINUTES = 10 // 집을 나서서 도착하기까지
+    const val REVEAL_AFTER = 30 // 몰래 빠진 게 학원 연락으로 드러나는 때 (시작 뒤 분)
+    const val SNEAK_CHANCE = 0.35
+
+    /**
+     * 청소년이 간다고 해 놓고 몰래 PC방으로 새는지 (PRD-v2 4-2). 학원 일정, 13살 이상, 반항·관심 끌기·방치형 경로일 때만.
+     * 같은 날 같은 일정이면 결과가 같다
+     */
+    fun sneaks(
+        seed: Long,
+        blockId: Long,
+        day: LocalDate,
+        age: Int,
+        place: Place,
+        path: Personality.Path?,
+    ): Boolean =
+        age >= 13 &&
+            place == Place.ACADEMY &&
+            path in setOf(Personality.Path.REBEL, Personality.Path.ATTENTION, Personality.Path.NEGLECTED) &&
+            SplittableRandom(seed * 17 + blockId * 7919 + day.toEpochDay()).nextDouble() < SNEAK_CHANCE
+
+    /** 아이가 지금 어디쯤인지: 아직 집, 가는 중, 도착, 몰래 PC방(드러난 뒤) */
+    enum class Phase { HOME, GOING, THERE, PC }
+
+    fun phase(
+        outcome: Outcome,
+        place: Place,
+        start: Int,
+        now: Int,
+    ): Phase {
+        if (outcome !in went && outcome != Outcome.SNEAKED) return Phase.HOME
+        val leave = start + if (outcome == Outcome.LATE) 30 else 0
+        return when {
+            now < leave -> Phase.HOME
+            outcome == Outcome.SNEAKED && now >= start + REVEAL_AFTER -> Phase.PC
+            place != Place.HOME && now < leave + GOING_MINUTES -> Phase.GOING
+            else -> Phase.THERE
+        }
+    }
 
     /**
      * 거부 확률 (PRD-v2 4-2): 0.15 + 스트레스 + 오늘 일정 수 × 0.05 − 신뢰 − 좋아하는 활동이면 0.2. 0.02~0.9로 자른다.
@@ -108,7 +151,7 @@ object Schedule {
                 Outcome.GRUDGING -> "힝… 알았어."
                 Outcome.REFUSED -> if (age <= 1) "싫어!" else "싫어! 안 해!"
                 Outcome.SKIPPED -> "와! 놀자!"
-                Outcome.LATE, Outcome.STAYED -> ""
+                Outcome.LATE, Outcome.STAYED, Outcome.SNEAKED -> ""
             }
         } else {
             lineOlder(outcome, a, age)
@@ -124,7 +167,7 @@ object Schedule {
             Outcome.GRUDGING -> listOf("힝... 알았어, ${a.off}.", "아 진짜... 알았어, ${a.off}.", "...알았어. 하면 되잖아.")[band(age)]
             Outcome.REFUSED -> listOf("싫어! 안 할래! 놀 거야!", "오늘 진짜 하기 싫어. 안 하면 안 돼?", "오늘은 안 해. 그냥 좀 내버려 둬.")[band(age)]
             Outcome.SKIPPED -> listOf("오늘은 쉬는 날이다!", "진짜? 오늘 안 해도 돼? 앗싸!", "오, 웬일이야. 고마워.")[band(age)]
-            Outcome.LATE, Outcome.STAYED -> ""
+            Outcome.LATE, Outcome.STAYED, Outcome.SNEAKED -> ""
         }
 
     /** 거부했을 때 부모 대응 (PRD-v2 4-2 표). warmth·structure는 다른 응답과 같은 엔진으로 지표에 쌓인다 */
@@ -197,6 +240,7 @@ object Schedule {
         refused: Int,
         skipped: Int,
         replies: List<Reply>,
+        sneaked: Int = 0,
     ): String? {
         if (total == 0) return null
         val top = replies.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key
@@ -205,6 +249,7 @@ object Schedule {
                 "이번 주 일과 ${total}번",
                 if (refused > 0) "가기 싫다고 한 날 ${refused}번" else "거부한 날 없음",
                 if (skipped > 0) "쉬게 해 준 날 ${skipped}번" else null,
+                if (sneaked > 0) "학원에 안 가고 다른 데 간 날 ${sneaked}번" else null,
             )
         val how = top?.let { " 거부할 때는 주로 '${it.label}'를 골랐어요." } ?: ""
         return parts.joinToString(", ") + "." + how

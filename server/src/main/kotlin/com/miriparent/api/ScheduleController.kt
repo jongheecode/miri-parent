@@ -70,7 +70,9 @@ data class NowView(
     val started: Boolean, // 시작 시각이 지났는지
     val run: RunView?,
     val replies: List<Map<String, String>>, // 거부 대응 선택지 [{id, label}]
-    val doing: String, // 가 있으면 홈 상태 문장
+    val doing: String, // 홈 상태 문장 (가는 중, 도착, 몰래 PC방)
+    val phase: Schedule.Phase = Schedule.Phase.HOME, // 아이가 지금 어디쯤인지
+    val notice: String? = null, // 학원 연락처럼 나중에 드러난 일
 )
 
 data class SendRequest(
@@ -232,13 +234,23 @@ class ScheduleController(
         val t = now().toLocalTime().toSecondOfDay() / 60
         val r = run(b.id, today(), me)
         val a = Schedule.activity(b.activity.id)!!
+        val phase = r?.let { Schedule.phase(it.outcome, a.place, b.start, t) } ?: Schedule.Phase.HOME
+        // 몰래 빠진 건 학원 연락이 오기 전까지 부모도 모른다
+        val shown = r?.let { if (it.outcome == Schedule.Outcome.SNEAKED && phase != Schedule.Phase.PC) it.copy(outcome = it.first) else it }
         return NowView(
             block = b,
             at = "%02d:%02d".format(b.start / 60, b.start % 60),
             started = t >= b.start,
-            run = r,
+            run = shown,
             replies = Schedule.Reply.entries.map { mapOf("id" to it.name, "label" to it.label) },
-            doing = a.doing,
+            doing =
+                when (phase) {
+                    Schedule.Phase.GOING -> a.going
+                    Schedule.Phase.PC -> "학원 대신 PC방에 있어요"
+                    else -> a.doing
+                },
+            phase = phase,
+            notice = if (phase == Schedule.Phase.PC) "학원에서 연락이 왔어요. 오늘 ${called(c.name)}가 수업에 안 왔대요." else null,
         )
     }
 
@@ -281,7 +293,8 @@ class ScheduleController(
         val b = blockOf(c, blockId)
         val a = Schedule.activity(b.activity.id)!!
         val age = ageOf(c)
-        val outcome =
+        val path = personalities.of(c)
+        val first =
             if (req.rest) {
                 Schedule.Outcome.SKIPPED
             } else {
@@ -291,8 +304,16 @@ class ScheduleController(
                     c.seed,
                     b.id,
                     today(),
-                    Schedule.refusal(stats, today, a.likes(c.temperament.current), personalities.of(c) == Personality.Path.REBEL),
+                    Schedule.refusal(stats, today, a.likes(c.temperament.current), path == Personality.Path.REBEL),
                 )
+            }
+        val outcome =
+            if ((first == Schedule.Outcome.WENT || first == Schedule.Outcome.GRUDGING) &&
+                Schedule.sneaks(c.seed, b.id, today(), age, a.place, path)
+            ) {
+                Schedule.Outcome.SNEAKED
+            } else {
+                first
             }
         val saved =
             jdbc
@@ -301,15 +322,15 @@ class ScheduleController(
                 ).param(b.id)
                 .param(today())
                 .param(jwt.userId)
+                .param(first.name)
                 .param(outcome.name)
-                .param(outcome.name)
-                .param(Schedule.line(outcome, a, age))
+                .param(Schedule.line(first, a, age))
                 .update()
         if (saved == 0) conflict(b.id)
         val who = roleLabel(jwt.userId) ?: "가족"
         val name = called(c.name)
         val text =
-            when (outcome) {
+            when (first) {
                 Schedule.Outcome.SKIPPED -> "${who}가 오늘 ${josa(a.name, "은", "는")} 쉬게 했어요."
                 Schedule.Outcome.REFUSED -> "${name}가 ${josa(a.name, "을", "를")} 안 하겠대요. 어떻게 할까요?"
                 else -> "${who}가 ${name}에게 ${josa(a.name, "을", "를")} 시켰어요."
