@@ -1,114 +1,95 @@
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
-import { useRetry } from '@/lib/use-retry';
 import { api, ApiError, type ChildView, type TalkResult } from '@/api';
-import { Backdrop, LoadState, Stage, STAGE_H } from '@/components/screen';
-import {
-  ChildAvatar,
-  Chip,
-  Choice,
-  Gauge,
-  Gradient,
-  IconButton,
-  Panel,
-  Plate,
-  Pop,
-  PrimaryButton,
-  SecondaryButton,
-} from '@/components/ui';
 import { toRealChild } from '@/components/home-screen';
-import { interiorImages, placeById, type PlaceId } from '@/data';
+import { Icon } from '@/components/icons';
+import { LoadState, Stage } from '@/components/screen';
+import { ChildAvatar, feelTap, Pop } from '@/components/ui';
 import { callName } from '@/lib/korean';
-import { colors, fonts } from '@/theme';
+import { useRetry } from '@/lib/use-retry';
+import { colors, fonts, shadow } from '@/theme';
 
-// 대화 (Chat.dc.html): 오늘 아이가 먼저 보낸 이벤트에 선택지나 직접 말하기로 답하고, 이어서 자유 대화(하루 10턴)를 한다.
-// 답의 효과는 서버 규칙 엔진이 정한다. 아이 대답은 서버가 만든 문장을 그대로 보여 준다
-type Step = 'choose' | 'said' | 'write' | 'reply';
+// 대화: 메신저처럼 오늘 주고받은 말이 위에서 아래로 쌓인다. 아이 말은 왼쪽 손글씨, 내 말은 오른쪽.
+// 아이가 먼저 건넨 말에는 선택지 카드를 누르거나 직접 써서 답하고, 그 뒤로는 자유 대화(하루 횟수 제한)를 한다.
+// 답의 효과는 서버 규칙 엔진이 정하고, 화면은 그 결과(아이 대답, 지표 변화)를 말로 보여 줄 뿐이다
+type Msg =
+  | { kind: 'child' | 'parent'; text: string }
+  | { kind: 'note'; text: string }
+  | { kind: 'changes'; changes: TalkResult['changes'] }
+  | { kind: 'stats'; stats: NonNullable<TalkResult['stats']> }
+  | { kind: 'notice'; text: string };
+
+/** 지표 변화는 숫자 대신 말로 (판정하지 않는다) */
+const changeWord = (d: number) =>
+  d > 0
+    ? d >= 4
+      ? '많이 늘었어요'
+      : '조금 늘었어요'
+    : d <= -4
+      ? '많이 줄었어요'
+      : '조금 줄었어요';
 
 export default function Chat() {
   const [child, setChild] = useState<ChildView | null>(null);
   const [error, setError] = useState('');
-  const [step, setStep] = useState<Step>('choose');
-  const [picked, setPicked] = useState<{ id: string; label: string } | null>(null);
-  const [result, setResult] = useState<TalkResult | null>(null);
+  const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
-  const [focused, setFocused] = useState(false);
-  const [logOpen, setLogOpen] = useState(false);
-  // 오늘 나눈 이야기: null은 불러오는 중, 'error'는 실패
-  const [log, setLog] = useState<{ role: 'child' | 'parent'; text: string }[] | null | 'error'>(
-    null,
-  );
-  const logRequest = useRef(0);
-  const [place, setPlace] = useState<PlaceId>('home'); // 홈과 같은 곳 (먼저 말을 건 곳, 아니면 하루 일과)
+  const [answered, setAnswered] = useState(false); // 이번 화면에서 오늘 이벤트에 답했다
   const [turnsLeft, setTurnsLeft] = useState<number | null>(null);
-
+  const [focused, setFocused] = useState(false);
+  const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const [attempt, retry] = useRetry(() => setError(''));
 
   useEffect(() => {
     api
       .me()
-      .then((me) =>
-        me.childId
-          ? api.child(me.childId).then((c) => {
-              setChild(c);
-              setPlace(toRealChild(c).place); // 들어올 때 한 번: 대화 중에 배경이 바뀌지 않게
-            })
-          : router.replace('/'),
-      )
+      .then(async (me) => {
+        if (!me.childId) return router.replace('/');
+        const c = await api.child(me.childId);
+        // 오늘 나눈 이야기를 이어서 보여 준다 (못 불러와도 대화는 된다)
+        const log = await api.messages(c.id).catch(() => []);
+        const list: Msg[] = log.map((m) => ({ kind: m.role, text: m.text }));
+        const open = !!c.today && !c.today.answered && c.status !== 'stopped';
+        if (c.today?.partnerAnswered) {
+          list.push({
+            kind: 'note',
+            text: `${c.today.partnerAnswered}는 먼저 답했어요. 이제 내 차례예요.`,
+          });
+        }
+        const last = list.at(-1);
+        const alreadyShown = last?.kind === 'child' && last.text === c.today?.childLine;
+        if (open && c.today && !alreadyShown) {
+          list.push({ kind: 'child', text: c.today.childLine });
+        }
+        if (!open) {
+          list.push({
+            kind: 'note',
+            text: c.today?.waitingFor
+              ? `${c.today.waitingFor} 답을 기다리고 있어요. 12시간 안에 답이 없으면 내 답으로 진행해요.`
+              : `오늘 ${callName(c.name)}와 나눈 이야기는 끝났어요. 더 하고 싶은 말이 있으면 아래에 써 보세요.`,
+          });
+        }
+        setChild(c);
+        setMsgs(list);
+      })
       .catch(() => setError('불러오지 못했어요.'));
   }, [attempt]);
 
-  const eventOpen = !!child?.today && !child.today.answered;
-
-  // 선택지면 choiceId, 직접 말하기면 text. 이벤트가 끝났으면 자유 대화로 보낸다
-  const send = async () => {
-    if (!child || busy) return;
-    const said = text.trim();
-    if (step === 'write' && !said) return;
-    setBusy(true);
-    setError('');
-    try {
-      const r =
-        eventOpen && child.today
-          ? await api.answer(
-              child.today.childEventId,
-              step === 'said' && picked ? { choiceId: picked.id } : { text: said },
-            )
-          : await api.talk(child.id, said);
-      if (child.today) setChild({ ...child, today: { ...child.today, answered: true } });
-      setResult(r);
-      setTurnsLeft(r.turnsLeft);
-      setText('');
-      setStep('reply');
-    } catch (e) {
-      if (e instanceof ApiError && e.status === 409) {
-        setError(
-          child.pausedUntil
-            ? '휴가 중이라 지금은 이야기할 수 없어요.'
-            : child.status === 'stopped'
-              ? '성장이 멈춰서 더 이야기할 수 없어요.'
-              : '이미 답했어요.',
-        );
-      } else if (e instanceof ApiError && e.status === 429) {
-        setTurnsLeft(0);
-        setError('오늘 대화는 여기까지예요. 내일 또 이야기해요.');
-      } else {
-        setError('답을 보내지 못했어요. 다시 눌러 주세요.');
-      }
-    } finally {
-      setBusy(false);
-    }
-  };
+  // 새 말이 오면 아래로
+  useEffect(() => {
+    const t = setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 60);
+    return () => clearTimeout(t);
+  }, [msgs.length, busy]);
 
   if (!child) {
     return (
       <View
         style={{
           flex: 1,
-          backgroundColor: colors.blush,
+          backgroundColor: colors.paper,
           alignItems: 'center',
           justifyContent: 'center',
         }}
@@ -119,480 +100,482 @@ export default function Chat() {
   }
 
   const called = callName(child.name);
-  const today = child.today;
-  const done = !eventOpen && step === 'choose';
-  const said = step === 'said';
-  const writing = step === 'write';
-  const changes = result?.changes ?? [];
-  // 커플: 내가 먼저 답했으면 상대를 기다린다 (12시간 안에 답이 없으면 내 답으로 진행)
-  const waiting = step === 'reply' ? result?.waitingFor : done ? today?.waitingFor : null;
-  const line = waiting
-    ? `${waiting} 답을 기다리고 있어요. 12시간 안에 답이 없으면 내 답으로 진행해요.`
-    : done
-      ? `오늘 ${called}와 나눈 이야기는 끝났어요. 내일 아침에 또 말을 걸 거예요.`
-      : step === 'choose'
-        ? today!.childLine
-        : said
-          ? picked!.label
-          : step === 'reply'
-            ? result?.sent
-              ? (result.reply ?? '…')
-              : `이 말은 ${called}에게 전하지 않았어요.`
-            : '';
-  const now = new Date();
-  const time = `${now.getHours() < 12 ? '오전' : '오후'} ${now.getHours() % 12 || 12}:${String(now.getMinutes()).padStart(2, '0')}`;
+  const eventOpen =
+    !!child.today && !child.today.answered && !answered && child.status !== 'stopped';
+  const real = toRealChild(child);
+  const where = real.title.split(' · ')[0];
+
+  // 선택지면 choiceId, 직접 쓴 말이면 text. 이벤트가 끝났으면 자유 대화로 보낸다
+  const send = async (said: string, choiceId?: string) => {
+    if (busy || !said.trim()) return;
+    feelTap();
+    setBusy(true);
+    setError('');
+    setText('');
+    setMsgs((m) => [...m, { kind: 'parent', text: said.trim() }]);
+    try {
+      const r =
+        eventOpen && child.today
+          ? await api.answer(
+              child.today.childEventId,
+              choiceId ? { choiceId } : { text: said.trim() },
+            )
+          : await api.talk(child.id, said.trim());
+      if (eventOpen) setAnswered(true);
+      setTurnsLeft(r.turnsLeft);
+      const next: Msg[] = [];
+      if (r.waitingFor) {
+        next.push({
+          kind: 'note',
+          text: `${r.waitingFor} 답을 기다리고 있어요. 12시간 안에 답이 없으면 내 답으로 진행해요.`,
+        });
+      } else if (!r.sent) {
+        next.push({ kind: 'note', text: `이 말은 ${called}에게 전하지 않았어요.` });
+      } else {
+        next.push({ kind: 'child', text: r.reply ?? '…' });
+        if (r.changes.length > 0) next.push({ kind: 'changes', changes: r.changes });
+      }
+      if (r.notice) next.push({ kind: 'notice', text: r.notice });
+      else if (r.stats) next.push({ kind: 'stats', stats: r.stats });
+      setMsgs((m) => [...m, ...next]);
+    } catch (e) {
+      const why =
+        e instanceof ApiError && e.status === 409
+          ? child.pausedUntil
+            ? '휴가 중이라 지금은 이야기할 수 없어요.'
+            : child.status === 'stopped'
+              ? '성장이 멈춰서 더 이야기할 수 없어요.'
+              : '이미 답했어요.'
+          : e instanceof ApiError && e.status === 429
+            ? '오늘 대화는 여기까지예요. 내일 또 이야기해요.'
+            : '답을 보내지 못했어요. 다시 보내 주세요.';
+      if (e instanceof ApiError && e.status === 429) setTurnsLeft(0);
+      setMsgs((m) => [...m, { kind: 'note', text: why }]);
+      setError(why);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const closed = turnsLeft === 0;
 
   return (
-    <Stage>
-      <Backdrop source={interiorImages[place]} label={`${placeById[place].name} 실내`}>
-        <Gradient
-          colors={[
-            'rgba(251,246,236,0.35)',
-            'rgba(251,246,236,0)',
-            'rgba(251,246,236,0)',
-            'rgba(255,228,238,0.65)',
-          ]}
-          positions={[0, 0.2, 0.5, 1]}
-        />
-      </Backdrop>
-
+    <Stage edge={colors.paper} bg={colors.paper}>
+      {/* 위: 돌아가기, 아이, 있는 곳 */}
       <View
         style={{
           position: 'absolute',
-          left: 14,
-          right: 14,
-          top: 14,
+          left: 0,
+          right: 0,
+          top: 0,
+          height: 68,
           flexDirection: 'row',
           alignItems: 'center',
+          gap: 10,
+          paddingHorizontal: 8,
+          backgroundColor: colors.panel,
+          borderBottomWidth: 1,
+          borderBottomColor: colors.line,
+        }}
+      >
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="홈으로 돌아가기"
+          onPress={() => router.dismissTo('/home')}
+          style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
+        >
+          <Icon name="back" size={24} color={colors.ink} />
+        </Pressable>
+        <ChildAvatar
+          initial={child.name[0]}
+          uri={child.face}
+          size={38}
+          shape="circle"
+          border={false}
+        />
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontFamily: fonts.title, fontSize: 18, color: colors.ink }}>
+            {child.name}{' '}
+            <Text style={{ fontSize: 14, color: colors.ink2 }}>{child.ageYears}살</Text>
+          </Text>
+          <Text style={{ fontFamily: fonts.body, fontSize: 12, color: colors.ink2 }}>
+            {where}에 있어요
+          </Text>
+        </View>
+      </View>
+
+      {/* 가운데: 주고받은 말 */}
+      <ScrollView
+        ref={scroll}
+        style={{ position: 'absolute', left: 0, right: 0, top: 68, bottom: eventOpen ? 300 : 84 }}
+        contentContainerStyle={{ paddingVertical: 16, paddingHorizontal: 14, gap: 10 }}
+        showsVerticalScrollIndicator={false}
+      >
+        {msgs.map((m, i) => (
+          <Bubble key={i} m={m} called={called} child={child} />
+        ))}
+        {busy && (
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
+            <ChildAvatar
+              initial={child.name[0]}
+              uri={child.face}
+              size={30}
+              shape="circle"
+              border={false}
+            />
+            <Text
+              accessibilityLabel={`${called}가 답을 생각하는 중`}
+              style={{
+                fontFamily: fonts.hand,
+                fontSize: 24,
+                letterSpacing: 4,
+                color: colors.ink2,
+                backgroundColor: colors.panel,
+                borderWidth: 1,
+                borderColor: colors.line,
+                borderRadius: 18,
+                borderBottomLeftRadius: 6,
+                overflow: 'hidden',
+                paddingHorizontal: 14,
+                paddingBottom: 4,
+              }}
+            >
+              …
+            </Text>
+          </View>
+        )}
+      </ScrollView>
+
+      {/* 아래: 선택지와 입력 */}
+      <View
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          bottom: 0,
+          backgroundColor: colors.paper,
+          borderTopWidth: eventOpen ? 1 : 0,
+          borderTopColor: colors.line,
+          paddingTop: eventOpen ? 12 : 0,
+          paddingHorizontal: 14,
+          paddingBottom: 16,
           gap: 8,
         }}
       >
-        <IconButton
-          icon="back"
-          label="동네 지도로 돌아가기"
-          onPress={() => router.dismissTo('/home')}
-        />
-        <Chip>{placeById[place].short}</Chip>
-        <Chip>{time}</Chip>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="오늘 나눈 이야기 보기"
-          onPress={() => {
-            const id = ++logRequest.current;
-            setLog(null);
-            setLogOpen(true);
-            api
-              .messages(child.id)
-              .then((m) => id === logRequest.current && setLog(m))
-              .catch(() => id === logRequest.current && setLog('error'));
-          }}
-          style={{ marginLeft: 'auto' }}
-        >
-          <Chip>오늘 이야기</Chip>
-        </Pressable>
-      </View>
-
-      {logOpen && (
-        // 오늘 나눈 이야기: 아이 말은 왼쪽 손글씨, 부모 말은 오른쪽
-        <Pop style={{ position: 'absolute', left: 14, right: 14, top: 70, bottom: 40, zIndex: 10 }}>
-          <Panel style={{ flex: 1, paddingTop: 16, paddingHorizontal: 16, paddingBottom: 12 }}>
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-              }}
-            >
-              <Text
-                accessibilityRole="header"
-                style={{ fontFamily: fonts.title, fontSize: 19, color: colors.pinkInk }}
-              >
-                오늘 나눈 이야기
-              </Text>
-              <IconButton
-                icon="close"
-                label="닫기"
-                onPress={() => {
-                  logRequest.current++; // 늦게 온 응답은 버린다
-                  setLogOpen(false);
-                }}
-              />
-            </View>
-            <ScrollView
-              style={{ marginTop: 8 }}
-              contentContainerStyle={{ gap: 10, paddingBottom: 8 }}
-            >
-              {log === null && <ActivityIndicator color={colors.pink} />}
-              {log === 'error' && (
-                <Text style={{ fontFamily: fonts.body, fontSize: 14, color: colors.ink2 }}>
-                  이야기를 불러오지 못했어요. 닫았다가 다시 열어 주세요.
-                </Text>
-              )}
-              {Array.isArray(log) && log.length === 0 && (
-                <Text style={{ fontFamily: fonts.body, fontSize: 14, color: colors.ink2 }}>
-                  아직 오늘 나눈 이야기가 없어요.
-                </Text>
-              )}
-              {(Array.isArray(log) ? log : []).map((m, i) => (
-                <View
-                  key={i}
-                  style={{
-                    alignSelf: m.role === 'child' ? 'flex-start' : 'flex-end',
-                    maxWidth: '82%',
-                    backgroundColor: m.role === 'child' ? '#FFF1F5' : '#FFF6EE',
-                    borderRadius: 16,
-                    paddingVertical: 8,
-                    paddingHorizontal: 12,
-                  }}
-                >
-                  <Text
-                    style={
-                      m.role === 'child'
-                        ? {
-                            fontFamily: fonts.hand,
-                            fontSize: 18,
-                            lineHeight: 23,
-                            color: colors.pinkInk,
-                          }
-                        : {
-                            fontFamily: fonts.body,
-                            fontSize: 14,
-                            lineHeight: 20,
-                            color: colors.ink,
-                          }
-                    }
-                  >
-                    {m.text}
-                  </Text>
-                </View>
-              ))}
-            </ScrollView>
-          </Panel>
-        </Pop>
-      )}
-
-      {!done && step === 'choose' && (
-        // 아래(아이 사진 위)에 붙여서, 선택지·안내 문구가 늘면 위로 자란다
-        <Pop style={{ position: 'absolute', left: 16, right: 16, bottom: STAGE_H - 506 }}>
-          <Panel style={{ padding: 16, paddingHorizontal: 14 }}>
-            <Text
-              accessibilityRole="header"
-              style={{
-                marginLeft: 4,
-                marginBottom: 10,
-                fontFamily: fonts.title,
-                fontSize: 19,
-                color: colors.pinkInk,
-              }}
-            >
+        {eventOpen && child.today && (
+          <>
+            <Text style={{ fontFamily: fonts.title, fontSize: 15, color: colors.ink2 }}>
               어떻게 답할까요?
             </Text>
-            {today?.partnerAnswered && (
-              <Text
-                style={{
-                  marginLeft: 4,
-                  marginTop: -4,
-                  marginBottom: 10,
-                  fontFamily: fonts.body,
-                  fontSize: 14,
-                  color: colors.ink2,
-                }}
-              >
-                {today.partnerAnswered}는 먼저 답했어요. 이제 내 차례예요.
-              </Text>
-            )}
-            <View style={{ gap: 8 }}>
-              {today!.choices.map((c) => (
-                <Choice
-                  key={c.id}
-                  label={c.label}
-                  onPress={() => {
-                    setPicked(c);
-                    setStep('said');
-                  }}
-                />
-              ))}
-              <Choice label="직접 말하기" onPress={() => setStep('write')} />
-            </View>
-          </Panel>
-        </Pop>
-      )}
-
-      {step === 'reply' && (
-        <View
-          style={{
-            position: 'absolute',
-            left: 0,
-            right: 0,
-            top: 160,
-            alignItems: 'center',
-            gap: 8,
-          }}
-        >
-          {changes.map((r, i) => (
-            <Pop key={r.stat} delay={i * 180}>
-              <View
-                style={{
-                  flexDirection: 'row',
-                  gap: 6,
-                  backgroundColor: '#FFFFFF',
-                  borderRadius: 999,
-                  boxShadow: '0 4px 0 #D9CCB7, 0 8px 16px rgba(80,56,30,0.18)',
-                  paddingVertical: 5,
-                  paddingHorizontal: 16,
-                }}
+            {child.today.choices.map((c) => (
+              <Pressable
+                key={c.id}
+                accessibilityRole="button"
+                disabled={busy}
+                onPress={() => send(c.label, c.id)}
+                style={({ pressed }) => ({
+                  backgroundColor: pressed ? colors.persimmonSoft : colors.panel,
+                  borderWidth: 1.5,
+                  borderColor: pressed ? colors.pink : colors.line,
+                  borderRadius: 14,
+                  paddingVertical: 11,
+                  paddingHorizontal: 14,
+                  boxShadow: pressed ? 'none' : shadow.pressNeutral,
+                  transform: [{ translateY: pressed ? 2 : 0 }],
+                })}
               >
                 <Text
                   style={{
-                    fontFamily: fonts.title,
-                    fontSize: 18,
-                    color: r.delta > 0 ? colors.up : colors.down,
+                    fontFamily: fonts.body,
+                    fontSize: 15,
+                    lineHeight: 21,
+                    color: colors.ink,
                   }}
                 >
-                  {r.delta > 0 ? `+${r.delta}` : r.delta}
+                  {c.label}
                 </Text>
-                <Text style={{ fontFamily: fonts.title, fontSize: 18, color: colors.ink }}>
-                  {r.stat}
-                </Text>
-              </View>
-            </Pop>
-          ))}
-        </View>
-      )}
-
-      {step === 'reply' && !result?.notice && result?.stats && (
-        // 기획서 '선택 통계': 같은 순간에 다른 부모들은 어떻게 답했는지
-        <Pop delay={400} style={{ position: 'absolute', left: 16, right: 16, top: 270 }}>
-          <Panel style={{ padding: 14, paddingHorizontal: 16, gap: 6 }}>
-            <Text style={{ fontFamily: fonts.title, fontSize: 15, color: colors.ink2 }}>
-              다른 부모들은 이렇게 답했어요
-            </Text>
-            {result.stats.map((st) => (
-              <View key={st.label} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <Text
-                  numberOfLines={1}
-                  style={{ flex: 1, fontFamily: fonts.body, fontSize: 13, color: colors.ink }}
-                >
-                  {st.label}
-                </Text>
-                <Gauge value={st.percent} color={colors.mint} height={8} style={{ width: 70 }} />
-                <Text
-                  style={{
-                    width: 36,
-                    textAlign: 'right',
-                    fontFamily: fonts.title,
-                    fontSize: 13,
-                    color: colors.ink2,
-                  }}
-                >
-                  {st.percent}%
-                </Text>
-              </View>
+              </Pressable>
             ))}
-          </Panel>
-        </Pop>
-      )}
-
-      {step === 'reply' && result?.notice && (
-        <Pop style={{ position: 'absolute', left: 16, right: 16, top: 248 }}>
-          <Panel style={{ padding: 16, paddingHorizontal: 18 }}>
-            <Text
-              accessibilityRole="header"
-              style={{
-                marginBottom: 6,
-                fontFamily: fonts.title,
-                fontSize: 18,
-                color: colors.pinkInk,
-              }}
-            >
-              잠깐만요
-            </Text>
-            <Text
-              style={{
-                fontFamily: fonts.body,
-                fontSize: 15,
-                lineHeight: 15 * 1.6,
-                color: colors.ink,
-              }}
-            >
-              {result.notice}
-            </Text>
-          </Panel>
-        </Pop>
-      )}
-
-      <Panel
-        style={{
-          position: 'absolute',
-          left: 14,
-          right: 14,
-          top: 612,
-          height: 200,
-          paddingTop: 30,
-          paddingHorizontal: 18,
-          paddingBottom: 16,
-        }}
-      >
-        {/* 안내 문장(기다리는 중, 오늘은 끝, 전하지 않음)은 아이가 한 말이 아니라 이름표를 달지 않는다 */}
-        {!(waiting || done || (step === 'reply' && result && !result.sent)) && (
-          <Plate
-            label={said || writing ? '나' : child.name}
-            tone={said || writing ? 'mom' : 'pink'}
-            style={{ left: 116, paddingHorizontal: 16 }}
-            textStyle={{ fontSize: 17 }}
-          />
+          </>
         )}
-        {!done && step === 'choose' && (
+        {turnsLeft !== null && turnsLeft > 0 && turnsLeft < 100 && (
           <Text
             style={{
-              position: 'absolute',
-              right: 16,
-              top: 10,
-              fontFamily: fonts.title,
-              fontSize: 13,
-              color: colors.pinkInk,
-            }}
-          >
-            먼저 말을 걸었어요
-          </Text>
-        )}
-        {step === 'reply' && turnsLeft !== null && turnsLeft < 100 && (
-          <Text
-            style={{
-              position: 'absolute',
-              right: 16,
-              top: 10,
-              fontFamily: fonts.title,
-              fontSize: 13,
-              color: colors.pinkInk,
+              fontFamily: fonts.body,
+              fontSize: 12,
+              color: colors.ink2,
+              textAlign: 'center',
             }}
           >
             오늘 {turnsLeft}번 더 이야기할 수 있어요
           </Text>
         )}
-        {writing ? (
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 8,
+            backgroundColor: colors.panel,
+            borderWidth: 1.5,
+            borderColor: focused ? colors.pink : colors.line,
+            borderRadius: 26,
+            paddingLeft: 16,
+            paddingRight: 6,
+            minHeight: 52,
+          }}
+        >
           <TextInput
             accessibilityLabel={`${called}에게 할 말`}
-            placeholder={`${called}에게 하고 싶은 말을 적어 주세요`}
-            placeholderTextColor="#C9A9B8"
             value={text}
             onChangeText={setText}
-            maxLength={300}
-            multiline
-            autoFocus
+            editable={!busy && !closed}
+            placeholder={
+              closed
+                ? '오늘 대화는 여기까지예요'
+                : eventOpen
+                  ? '직접 말하기…'
+                  : `${called}에게 말 걸기…`
+            }
+            placeholderTextColor={colors.ink3}
             onFocus={() => setFocused(true)}
             onBlur={() => setFocused(false)}
+            onSubmitEditing={() => send(text)}
+            returnKeyType="send"
+            maxLength={200}
             style={{
-              height: 84,
+              flex: 1,
               fontFamily: fonts.body,
-              fontSize: 17,
-              lineHeight: 17 * 1.5,
+              fontSize: 16,
               color: colors.ink,
-              textAlignVertical: 'top',
-              // 웹: 브라우저 기본 검은 포커스 테두리 대신 분홍 테두리 (포커스는 계속 보이게)
-              outlineStyle: 'solid',
-              outlineWidth: focused ? 2 : 0,
-              outlineColor: colors.pink,
-              borderWidth: 2,
-              borderColor: focused ? colors.pink : '#E5DAC8',
-              borderRadius: 14,
-              paddingHorizontal: 10,
-              paddingVertical: 6,
+              paddingVertical: 10,
+              outlineWidth: 0,
             }}
           />
-        ) : (
-          <Text
-            accessibilityLiveRegion="polite"
-            style={{
-              fontFamily: step === 'reply' && result?.reply ? fonts.hand : fonts.body,
-              fontSize: step === 'reply' && result?.reply ? 21 : 17,
-              lineHeight: 17 * 1.6,
-              color: colors.ink,
-            }}
-          >
-            {line}
-          </Text>
-        )}
-        {writing && (
-          <View style={{ position: 'absolute', left: 18, right: 18, bottom: 18 }}>
-            <PrimaryButton
-              label="보내기"
-              height={46}
-              disabled={busy || !text.trim()}
-              onPress={send}
-            />
-          </View>
-        )}
-        {said && (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="답 보내기"
-            onPress={send}
-            style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, borderRadius: 26 }}
+            accessibilityState={{ disabled: busy || !text.trim() }}
+            disabled={busy || !text.trim()}
+            onPress={() => send(text)}
+            style={{
+              height: 40,
+              paddingHorizontal: 16,
+              borderRadius: 20,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: text.trim() && !busy ? colors.pink : colors.paperSunken,
+            }}
           >
             <Text
               style={{
-                position: 'absolute',
-                right: 18,
-                bottom: 14,
                 fontFamily: fonts.title,
-                fontSize: 14,
-                color: colors.pinkInk,
+                fontSize: 15,
+                color: text.trim() && !busy ? '#FFF8F1' : colors.ink3,
               }}
             >
-              눌러서 보내기
+              보내기
             </Text>
           </Pressable>
-        )}
-        {(step === 'reply' || done) && (
-          <View
+        </View>
+      </View>
+    </Stage>
+  );
+}
+
+function Bubble({ m, called, child }: { m: Msg; called: string; child: ChildView }) {
+  if (m.kind === 'child') {
+    return (
+      <Pop style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, maxWidth: '86%' }}>
+        <ChildAvatar
+          initial={child.name[0]}
+          uri={child.face}
+          size={30}
+          shape="circle"
+          border={false}
+        />
+        <View
+          style={{
+            flexShrink: 1,
+            backgroundColor: colors.panel,
+            borderWidth: 1,
+            borderColor: colors.line,
+            borderRadius: 18,
+            borderBottomLeftRadius: 6,
+            paddingVertical: 8,
+            paddingHorizontal: 14,
+            boxShadow: shadow.paper,
+          }}
+        >
+          <Text
             style={{
-              position: 'absolute',
-              left: 18,
-              right: 18,
-              bottom: 18,
-              flexDirection: 'row',
-              gap: 8,
+              fontFamily: fonts.hand,
+              fontSize: child.ageYears <= 7 ? 22 : 20,
+              lineHeight: 28,
+              color: colors.ink,
             }}
           >
-            <SecondaryButton
-              label="더 이야기하기"
-              height={46}
-              disabled={turnsLeft === 0}
-              onPress={() => {
-                setError('');
-                setStep('write');
-              }}
-              style={{ flex: 1 }}
-            />
-            <PrimaryButton
-              label="동네로"
-              height={46}
-              onPress={() => router.dismissTo('/home')}
-              style={{ flex: 1 }}
-            />
-          </View>
-        )}
-        {error !== '' && (
-          <Text style={{ marginTop: 6, fontFamily: fonts.body, fontSize: 13, color: colors.down }}>
-            {error}
+            {m.text}
           </Text>
-        )}
-      </Panel>
-
-      <ChildAvatar
-        initial={child.name[0]}
-        uri={child.face}
-        size={92}
+        </View>
+      </Pop>
+    );
+  }
+  if (m.kind === 'parent') {
+    return (
+      <View
         style={{
-          position: 'absolute',
-          left: 22,
-          top: 518,
-          borderRadius: 30,
-          opacity: said ? 0.55 : 1,
-          boxShadow: '0 5px 0 #E5DAC8, 0 10px 20px rgba(80,56,30,0.25)',
+          alignSelf: 'flex-end',
+          maxWidth: '80%',
+          backgroundColor: colors.persimmonSoft,
+          borderRadius: 18,
+          borderBottomRightRadius: 6,
+          paddingVertical: 9,
+          paddingHorizontal: 14,
         }}
-      />
-    </Stage>
+      >
+        <Text style={{ fontFamily: fonts.body, fontSize: 16, lineHeight: 23, color: colors.ink }}>
+          {m.text}
+        </Text>
+      </View>
+    );
+  }
+  if (m.kind === 'note') {
+    return (
+      <Text
+        style={{
+          alignSelf: 'center',
+          textAlign: 'center',
+          maxWidth: '90%',
+          fontFamily: fonts.body,
+          fontSize: 13,
+          lineHeight: 19,
+          color: colors.ink2,
+          backgroundColor: colors.paperSunken,
+          borderRadius: 12,
+          overflow: 'hidden',
+          paddingVertical: 6,
+          paddingHorizontal: 12,
+        }}
+      >
+        {m.text}
+      </Text>
+    );
+  }
+  if (m.kind === 'changes') {
+    return (
+      <Pop delay={150} style={{ alignSelf: 'center', width: '92%' }}>
+        <View
+          style={{
+            backgroundColor: colors.panel,
+            borderWidth: 1,
+            borderColor: colors.line,
+            borderRadius: 16,
+            padding: 12,
+            gap: 6,
+            boxShadow: shadow.paper,
+          }}
+        >
+          <Text style={{ fontFamily: fonts.title, fontSize: 14, color: colors.ink2 }}>
+            {called}에게 생긴 변화
+          </Text>
+          {m.changes.map((c) => (
+            <View key={c.stat} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Text style={{ width: 70, fontFamily: fonts.title, fontSize: 15, color: colors.ink }}>
+                {c.stat}
+              </Text>
+              <Text style={{ flex: 1, fontFamily: fonts.body, fontSize: 15, color: colors.ink }}>
+                {changeWord(c.delta)}
+              </Text>
+              <Text
+                style={{
+                  fontFamily: fonts.title,
+                  fontSize: 16,
+                  color: c.delta > 0 ? colors.leaf : colors.ink2,
+                }}
+              >
+                {c.delta > 0 ? '↑' : '↓'}
+              </Text>
+            </View>
+          ))}
+        </View>
+      </Pop>
+    );
+  }
+  if (m.kind === 'stats') {
+    return (
+      // 기획서 '선택 통계': 같은 순간에 다른 부모들은 어떻게 답했는지
+      <Pop delay={300} style={{ alignSelf: 'center', width: '92%' }}>
+        <View
+          style={{
+            backgroundColor: colors.panel,
+            borderWidth: 1,
+            borderColor: colors.line,
+            borderRadius: 16,
+            padding: 12,
+            gap: 6,
+          }}
+        >
+          <Text style={{ fontFamily: fonts.title, fontSize: 14, color: colors.ink2 }}>
+            다른 부모들은 이렇게 답했어요
+          </Text>
+          {m.stats.map((st) => (
+            <View key={st.label} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Text
+                numberOfLines={1}
+                style={{ flex: 1, fontFamily: fonts.body, fontSize: 13, color: colors.ink }}
+              >
+                {st.label}
+              </Text>
+              <View
+                style={{
+                  width: 70,
+                  height: 8,
+                  borderRadius: 4,
+                  backgroundColor: colors.paperSunken,
+                  overflow: 'hidden',
+                }}
+              >
+                <View
+                  style={{ width: `${st.percent}%`, height: '100%', backgroundColor: colors.leaf }}
+                />
+              </View>
+              <Text
+                style={{
+                  width: 36,
+                  textAlign: 'right',
+                  fontFamily: fonts.title,
+                  fontSize: 13,
+                  color: colors.ink2,
+                }}
+              >
+                {st.percent}%
+              </Text>
+            </View>
+          ))}
+        </View>
+      </Pop>
+    );
+  }
+  // 안전 안내: 게임의 옷을 벗고 차분하게
+  return (
+    <View
+      style={{
+        alignSelf: 'center',
+        width: '92%',
+        backgroundColor: '#E7EEF4',
+        borderRadius: 16,
+        padding: 14,
+        gap: 6,
+      }}
+    >
+      <Text
+        accessibilityRole="header"
+        style={{ fontFamily: fonts.title, fontSize: 17, color: '#2B4A63' }}
+      >
+        잠깐만요
+      </Text>
+      <Text style={{ fontFamily: fonts.body, fontSize: 15, lineHeight: 23, color: '#2B4A63' }}>
+        {m.text}
+      </Text>
+    </View>
   );
 }

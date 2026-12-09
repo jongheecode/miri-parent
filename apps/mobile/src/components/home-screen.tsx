@@ -148,6 +148,8 @@ export function toRealChild(
   return {
     name: c.name,
     look: c.look,
+    temperament: c.temperament,
+    daysOld: c.daysOld,
     asleep: !unanswered && !c.grandparentCare && !!day.asleep,
     away: c.grandparentCare,
     resting,
@@ -196,6 +198,8 @@ export type RealChild = {
   room?: PlaceId; // 아이 방(홈)에 깔 실내 사진: 아이가 지금 있는 곳. 어린이집·유치원은 교실(school)
   next?: { where: string; doing: string; at: Date; inMin: number } | null; // 다음 일정 (일과 기준)
   doing?: string; // 지금 하는 일 (일과 기준, 홈의 '지금' 칸)
+  temperament?: Record<string, number>; // 프로필: 기질 5축
+  daysOld?: number;
   onBack?: () => void; // 동네 지도를 아이 방에서 열었으면 돌아가기
   face?: string | null; // 지금 나이 얼굴 사진 (없으면 이니셜)
   ageYears: number;

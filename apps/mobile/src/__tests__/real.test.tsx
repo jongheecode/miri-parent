@@ -103,6 +103,7 @@ beforeEach(() => {
   mocked.me.mockResolvedValue({ userId: 1, hasTraits: true, familyId: 1, childId: 1 });
   mocked.child.mockResolvedValue(child);
   mocked.efficacy.mockResolvedValue({ pre: null, post: null });
+  mocked.messages.mockResolvedValue([]);
 });
 
 const parentingItems = Array.from({ length: 12 }, (_, k) => ({
@@ -326,17 +327,16 @@ const talked = (over: Partial<TalkResult> = {}): TalkResult => ({
 });
 
 describe('대화 (실제 아이)', () => {
-  test('아이가 먼저 한 말 → 선택 → 보내기 → 지표 변화와 아이 대답', async () => {
+  test('아이가 먼저 한 말 → 선택지 누르기 → 지표 변화(말로)와 아이 대답', async () => {
     mocked.answer.mockResolvedValue(talked());
     await render(<Chat />);
     expect(await screen.findByText('으앙… 으앙…')).toBeTruthy();
-    await fireEvent.press(screen.getByText('안아서 토닥이며 달래기'));
     await act(async () => {
-      await fireEvent.press(screen.getByLabelText('답 보내기'));
+      await fireEvent.press(screen.getByText('안아서 토닥이며 달래기')); // 선택지를 누르면 바로 보낸다
     });
     expect(mocked.answer).toHaveBeenCalledWith(9, { choiceId: 'hold' });
-    expect(screen.getByText('+5')).toBeTruthy();
     expect(screen.getByText('애착')).toBeTruthy();
+    expect(screen.getByText('많이 늘었어요')).toBeTruthy();
     expect(screen.getByText('까르르!')).toBeTruthy();
     expect(screen.getByText('오늘 9번 더 이야기할 수 있어요')).toBeTruthy();
   });
@@ -345,14 +345,15 @@ describe('대화 (실제 아이)', () => {
     mocked.answer.mockResolvedValue(talked());
     mocked.talk.mockResolvedValue(talked({ reply: '음마, 음마', turnsLeft: 8 }));
     await render(<Chat />);
-    await fireEvent.press(await screen.findByText('직접 말하기'));
-    await fireEvent.changeText(screen.getByLabelText('하린이에게 할 말'), '괜찮아, 엄마 여기 있어');
+    await fireEvent.changeText(
+      await screen.findByLabelText('하린이에게 할 말'),
+      '괜찮아, 엄마 여기 있어',
+    );
     await act(async () => {
       await fireEvent.press(screen.getByText('보내기'));
     });
     expect(mocked.answer).toHaveBeenCalledWith(9, { text: '괜찮아, 엄마 여기 있어' });
 
-    await fireEvent.press(screen.getByText('더 이야기하기'));
     await fireEvent.changeText(screen.getByLabelText('하린이에게 할 말'), '잘 자');
     await act(async () => {
       await fireEvent.press(screen.getByText('보내기'));
@@ -371,9 +372,8 @@ describe('대화 (실제 아이)', () => {
       }),
     );
     await render(<Chat />);
-    await fireEvent.press(await screen.findByText('안아서 토닥이며 달래기'));
     await act(async () => {
-      await fireEvent.press(screen.getByLabelText('답 보내기'));
+      await fireEvent.press(await screen.findByText('안아서 토닥이며 달래기'));
     });
     expect(screen.getByText('다른 부모들은 이렇게 답했어요')).toBeTruthy();
     expect(screen.getByText('64%')).toBeTruthy();
@@ -384,8 +384,7 @@ describe('대화 (실제 아이)', () => {
       talked({ reply: null, changes: [], sent: false, notice: '혼자 견디지 않으셔도 돼요.' }),
     );
     await render(<Chat />);
-    await fireEvent.press(await screen.findByText('직접 말하기'));
-    await fireEvent.changeText(screen.getByLabelText('하린이에게 할 말'), '힘들다');
+    await fireEvent.changeText(await screen.findByLabelText('하린이에게 할 말'), '힘들다');
     await act(async () => {
       await fireEvent.press(screen.getByText('보내기'));
     });
@@ -398,8 +397,7 @@ describe('대화 (실제 아이)', () => {
     mocked.child.mockResolvedValue({ ...child, today: { ...child.today!, answered: true } });
     mocked.talk.mockRejectedValue(new ApiError(429, ''));
     await render(<Chat />);
-    await fireEvent.press(await screen.findByText('더 이야기하기'));
-    await fireEvent.changeText(screen.getByLabelText('하린이에게 할 말'), '안녕');
+    await fireEvent.changeText(await screen.findByLabelText('하린이에게 할 말'), '안녕');
     await act(async () => {
       await fireEvent.press(screen.getByText('보내기'));
     });
@@ -476,13 +474,9 @@ describe('오늘 나눈 이야기', () => {
       { role: 'parent', text: '괜찮아, 엄마 여기 있어', at: '' },
     ]);
     await render(<Chat />);
-    await act(async () => {
-      await fireEvent.press(await screen.findByLabelText('오늘 나눈 이야기 보기'));
-    });
-    expect(screen.getByText('오늘 나눈 이야기')).toBeTruthy();
-    expect(screen.getByText('괜찮아, 엄마 여기 있어')).toBeTruthy();
-    await fireEvent.press(screen.getByLabelText('닫기'));
-    expect(screen.queryByText('오늘 나눈 이야기')).toBeNull();
+    // 메신저처럼 오늘 주고받은 말이 대화창에 이어서 보인다 (같은 말은 두 번 띄우지 않는다)
+    expect(await screen.findByText('괜찮아, 엄마 여기 있어')).toBeTruthy();
+    expect(screen.getAllByText('으앙… 으앙…').length).toBeGreaterThan(0);
   });
 });
 
@@ -490,9 +484,8 @@ describe('커플 동시 응답', () => {
   test('먼저 답하면 상대를 기다린다고 알린다', async () => {
     mocked.answer.mockResolvedValue(talked({ reply: null, changes: [], waitingFor: '아빠' }));
     await render(<Chat />);
-    await fireEvent.press(await screen.findByText('안아서 토닥이며 달래기'));
     await act(async () => {
-      await fireEvent.press(screen.getByLabelText('답 보내기'));
+      await fireEvent.press(await screen.findByText('안아서 토닥이며 달래기'));
     });
     expect(screen.getByText(/아빠 답을 기다리고 있어요/)).toBeTruthy();
   });

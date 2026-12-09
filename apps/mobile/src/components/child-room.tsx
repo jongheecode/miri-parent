@@ -214,6 +214,7 @@ export function ChildRoom({ real }: { real: RealChild }) {
           ? 'stepA'
           : 'stepB'
         : 'stand';
+  const [profile, setProfile] = useState(false); // 이름을 누르면 아이 프로필
   const [later, setLater] = useState(false); // '조금 있다가'를 누르면 말풍선만 접는다 (대화 화면에는 남는다)
   const asking = real.say !== '' && !later; // 아이가 먼저 말을 건 상태
   const where = real.title.split(' · ')[0];
@@ -288,7 +289,10 @@ export function ChildRoom({ real }: { real: RealChild }) {
           alignItems: 'center',
         }}
       >
-        <View
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${called} 프로필 보기`}
+          onPress={withTap(() => setProfile(true))}
           style={{
             flexDirection: 'row',
             alignItems: 'baseline',
@@ -304,11 +308,11 @@ export function ChildRoom({ real }: { real: RealChild }) {
           <Text style={{ marginLeft: 6, fontFamily: fonts.title, fontSize: 15, color: ink2 }}>
             {age}살
           </Text>
-        </View>
+        </Pressable>
         <View style={{ flex: 1 }} />
         <TopIcon
           icon="report"
-          label="이번 주 이야기"
+          label="결산"
           color={ink}
           bg={paperRaised}
           onPress={() => router.push('/report')}
@@ -485,34 +489,42 @@ export function ChildRoom({ real }: { real: RealChild }) {
           </View>
         ) : null}
 
-        <View style={{ ...card, flexDirection: 'row', overflow: 'hidden' }}>
-          <Cell k="지금" ink={ink} ink2={ink2}>
+        <View style={{ ...card, paddingVertical: 12, paddingHorizontal: 14, gap: 10 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
             <Text
-              numberOfLines={2}
-              style={{ fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: ink }}
+              style={{
+                fontFamily: fonts.title,
+                fontSize: 14,
+                color: dark ? night.onPink : '#FFF8F1',
+                backgroundColor: dark ? night.pink : colors.pink,
+                borderRadius: 8,
+                overflow: 'hidden',
+                paddingVertical: 2,
+                paddingHorizontal: 8,
+                marginTop: 2,
+              }}
+            >
+              지금
+            </Text>
+            <Text
+              style={{ flex: 1, fontFamily: fonts.title, fontSize: 17, lineHeight: 24, color: ink }}
             >
               {real.doing ?? real.text}
             </Text>
-          </Cell>
-          <Cell k="기분" ink={ink} ink2={ink2} border={lineC}>
-            <Text style={{ fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: ink }}>
-              {moodWord}
-            </Text>
-          </Cell>
-          <Cell k="다음" ink={ink} ink2={ink2} border={lineC}>
-            {real.next && !real.away ? (
-              <>
-                <Text style={{ fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: ink }}>
-                  {clock(real.next.at)} {real.next.where}
-                </Text>
-                <Text style={{ fontFamily: fonts.body, fontSize: 12, color: ink2 }}>
-                  {inText(real.next.inMin)}
-                </Text>
-              </>
-            ) : (
-              <Text style={{ fontFamily: fonts.body, fontSize: 14, color: ink2 }}>-</Text>
-            )}
-          </Cell>
+          </View>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Info label="기분" value={moodWord} dark={dark} />
+            <Info
+              label="다음"
+              value={
+                real.next && !real.away
+                  ? `${clock(real.next.at)} ${real.next.where}`
+                  : '정해진 일정 없음'
+              }
+              sub={real.next && !real.away ? inText(real.next.inMin) : undefined}
+              dark={dark}
+            />
+          </View>
         </View>
 
         {!asking && !!real.doing && real.text !== '' && !real.text.includes(real.doing) && (
@@ -612,10 +624,12 @@ export function ChildRoom({ real }: { real: RealChild }) {
           onPress={() => router.push('/timeline')}
         />
       </View>
+      {profile && <Profile real={real} onClose={() => setProfile(false)} />}
     </Stage>
   );
 }
 
+/** 위쪽 버튼: 아이콘만으로는 뜻이 안 보여서 글자를 같이 단다 */
 function TopIcon({
   icon,
   label,
@@ -632,52 +646,263 @@ function TopIcon({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
       onPress={withTap(onPress)}
       style={{
-        width: 46,
-        height: 46,
+        height: 44,
+        flexDirection: 'row',
         alignItems: 'center',
-        justifyContent: 'center',
-        borderRadius: 23,
+        gap: 5,
+        paddingHorizontal: 12,
+        borderRadius: 22,
         backgroundColor: bg,
         boxShadow: shadow.paper,
       }}
     >
-      <Icon name={icon} size={22} color={color} strokeWidth={2} />
+      <Icon name={icon} size={18} color={color} strokeWidth={2.2} />
+      <Text style={{ fontFamily: fonts.title, fontSize: 14, color }}>{label}</Text>
     </Pressable>
   );
 }
 
-function Cell({
-  k,
-  ink2,
-  border,
-  children,
+/** 상태 카드의 작은 칸 (기분, 다음) */
+function Info({
+  label,
+  value,
+  sub,
+  dark,
 }: {
-  k: string;
-  ink: string;
-  ink2: string;
-  border?: string;
-  children: React.ReactNode;
+  label: string;
+  value: string;
+  sub?: string;
+  dark: boolean;
 }) {
   return (
     <View
       style={{
         flex: 1,
-        minWidth: 0,
-        paddingTop: 10,
-        paddingBottom: 12,
-        paddingHorizontal: 12,
-        gap: 2,
-        borderLeftWidth: border ? 1 : 0,
-        borderLeftColor: border,
+        backgroundColor: dark ? night.paperSunken : colors.paperSunken,
+        borderRadius: 12,
+        paddingVertical: 8,
+        paddingHorizontal: 10,
+        gap: 1,
       }}
     >
-      <Text style={{ fontFamily: fonts.title, fontSize: 13, lineHeight: 18, color: ink2 }}>
-        {k}
+      <Text
+        style={{ fontFamily: fonts.title, fontSize: 13, color: dark ? night.ink2 : colors.ink2 }}
+      >
+        {label}
       </Text>
-      {children}
+      <Text
+        style={{
+          fontFamily: fonts.body,
+          fontSize: 15,
+          lineHeight: 21,
+          color: dark ? night.ink : colors.ink,
+        }}
+      >
+        {value}
+      </Text>
+      {sub && (
+        <Text
+          style={{ fontFamily: fonts.body, fontSize: 13, color: dark ? night.ink2 : colors.ink2 }}
+        >
+          {sub}
+        </Text>
+      )}
+    </View>
+  );
+}
+
+const axes = [
+  ['ACTIVITY', '활발함'],
+  ['SENSITIVITY', '예민함'],
+  ['CURIOSITY', '호기심'],
+  ['PERSISTENCE', '끈기'],
+  ['KINDNESS', '다정함'],
+] as const;
+
+/** 아이 프로필: 이름을 누르면 아래에서 올라온다 */
+function Profile({ real, onClose }: { real: RealChild; onClose: () => void }) {
+  const called = callName(real.name);
+  return (
+    <View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}>
+      <Pressable
+        accessibilityLabel="프로필 닫기"
+        onPress={onClose}
+        style={{
+          position: 'absolute',
+          left: 0,
+          top: 0,
+          right: 0,
+          bottom: 0,
+          backgroundColor: 'rgba(46,38,32,0.48)',
+        }}
+      />
+      <Animated.View
+        entering={FadeIn.duration(200)}
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          bottom: 0,
+          backgroundColor: colors.panel,
+          borderTopLeftRadius: 28,
+          borderTopRightRadius: 28,
+          paddingTop: 10,
+          paddingHorizontal: 20,
+          paddingBottom: 26,
+          gap: 14,
+        }}
+      >
+        <View
+          style={{
+            alignSelf: 'center',
+            width: 40,
+            height: 5,
+            borderRadius: 3,
+            backgroundColor: colors.line,
+          }}
+        />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+          <View
+            style={{
+              width: 96,
+              height: 120,
+              alignItems: 'center',
+              justifyContent: 'flex-end',
+              backgroundColor: colors.paperSunken,
+              borderRadius: 18,
+            }}
+          >
+            <Kid age={real.ageYears} look={real.look} mood={moodOf(real.mood)} height={104} />
+          </View>
+          <View style={{ flex: 1, gap: 4 }}>
+            <Text
+              accessibilityRole="header"
+              style={{ fontFamily: fonts.title, fontSize: 26, color: colors.ink }}
+            >
+              {real.name}
+            </Text>
+            <Text style={{ fontFamily: fonts.body, fontSize: 15, color: colors.ink2 }}>
+              {real.ageYears}살
+              {real.daysOld !== undefined ? ` · 태어난 지 ${real.daysOld + 1}일째` : ''}
+            </Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
+              {real.mood.map((m) => (
+                <Text
+                  key={m}
+                  style={{
+                    fontFamily: fonts.title,
+                    fontSize: 13,
+                    color: colors.ink,
+                    backgroundColor: colors.paperSunken,
+                    borderRadius: 999,
+                    overflow: 'hidden',
+                    paddingVertical: 3,
+                    paddingHorizontal: 10,
+                  }}
+                >
+                  {m}
+                </Text>
+              ))}
+            </View>
+          </View>
+        </View>
+        {real.temperament && (
+          <View style={{ gap: 8 }}>
+            <Text style={{ fontFamily: fonts.title, fontSize: 16, color: colors.ink }}>
+              {called}의 기질
+            </Text>
+            {axes.map(([k, label]) => {
+              const v = real.temperament?.[k] ?? 50;
+              return (
+                <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  <Text
+                    style={{ width: 52, fontFamily: fonts.title, fontSize: 14, color: colors.ink }}
+                  >
+                    {label}
+                  </Text>
+                  <View
+                    style={{
+                      flex: 1,
+                      height: 10,
+                      borderRadius: 5,
+                      backgroundColor: colors.paperSunken,
+                      overflow: 'hidden',
+                    }}
+                  >
+                    <View
+                      style={{
+                        width: `${v}%`,
+                        height: '100%',
+                        borderRadius: 5,
+                        backgroundColor: colors.pink,
+                      }}
+                    />
+                  </View>
+                  <Text
+                    style={{
+                      width: 28,
+                      textAlign: 'right',
+                      fontFamily: fonts.title,
+                      fontSize: 14,
+                      color: colors.ink2,
+                    }}
+                  >
+                    {v}
+                  </Text>
+                </View>
+              );
+            })}
+            <Text
+              style={{ fontFamily: fonts.body, fontSize: 12, lineHeight: 18, color: colors.ink2 }}
+            >
+              실제 유전 예측이 아니에요. 두 분이 답한 성향 설문을 섞어 만든 게임 속 모습이에요.
+            </Text>
+          </View>
+        )}
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={withTap(() => {
+              onClose();
+              router.push('/timeline');
+            })}
+            style={({ pressed }) => ({
+              flex: 1,
+              height: 50,
+              borderRadius: 14,
+              borderWidth: 1.5,
+              borderColor: colors.lineStrong,
+              backgroundColor: colors.panel,
+              alignItems: 'center',
+              justifyContent: 'center',
+              boxShadow: pressed ? 'none' : shadow.pressNeutral,
+              transform: [{ translateY: pressed ? 3 : 0 }],
+            })}
+          >
+            <Text style={{ fontFamily: fonts.title, fontSize: 16, color: colors.ink }}>
+              성장 기록
+            </Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            onPress={withTap(onClose)}
+            style={({ pressed }) => ({
+              flex: 1,
+              height: 50,
+              borderRadius: 14,
+              backgroundColor: colors.pink,
+              alignItems: 'center',
+              justifyContent: 'center',
+              boxShadow: pressed ? 'none' : shadow.press,
+              transform: [{ translateY: pressed ? 3 : 0 }],
+            })}
+          >
+            <Text style={{ fontFamily: fonts.title, fontSize: 16, color: '#FFF8F1' }}>닫기</Text>
+          </Pressable>
+        </View>
+      </Animated.View>
     </View>
   );
 }
