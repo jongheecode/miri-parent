@@ -150,6 +150,8 @@ class EconomyFlowTest(
         assertEquals(0, get(mom, "/children/$id/shop")["left"].asInt())
         post(mom, "/children/$id/shop", """{"reply":"NO"}""").andExpect { status { isTooManyRequests() } }
 
+        assertEquals("이번 주 간식 2번, 조를 때 다른 걸 권하거나 직접 고르게 했어요.", get(mom, "/children/$id/report")["shopping"].asString())
+
         val stranger = token("x")
         mvc.get("/children/$id/shop") { header("Authorization", "Bearer $stranger") }.andExpect { status { isNotFound() } }
     }

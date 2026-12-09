@@ -299,6 +299,8 @@ export function HomeScreen({ real }: { real?: RealChild }) {
   const tap = (id: PlaceId) => {
     if (sim !== 'now') return;
     const p = placeById[id];
+    // 편의점은 3살부터 부모와 같이 장 보러 간다 (혼자 가는 건 7살부터, PRD-v2 8-1)
+    if (real && id === 'store' && age >= 3) return router.push('/shop');
     if (age < p.unlockAge) return showToast(`${p.short} · ${p.unlockAge}살부터 열려요`);
     // 아이가 있는 곳은 아이 방(홈) 그 자체다: 같은 화면으로 돌아가 아이가 돌아다니는 모습을 본다
     if (real?.onBack && !real.offMap && id === real.place) return real.onBack();

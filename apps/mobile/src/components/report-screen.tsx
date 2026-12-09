@@ -521,6 +521,17 @@ function MeView({ data }: { data: WeeklyReport }) {
         </View>
       </Card>
 
+      {data.shopping && (
+        <Card>
+          <Text style={{ fontFamily: fonts.title, fontSize: 19, color: colors.ink }}>
+            같이 장 보기
+          </Text>
+          <Text style={[body, { marginTop: 6, fontSize: 15, lineHeight: 22 }]}>
+            {data.shopping}
+          </Text>
+        </Card>
+      )}
+
       <View
         style={{
           marginTop: 32,

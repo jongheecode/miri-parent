@@ -40,4 +40,15 @@ class EconomyTest {
         assertEquals(emptyMap(), Economy.snackEffect(2, 2))
         assertEquals(mapOf(Stat.HEALTH to -1.0), Economy.snackEffect(2, Economy.HEAVY_WEEK + 1))
     }
+
+    @Test
+    fun `주간 결산 한 줄은 조를 때 대응의 경향을 말한다`() {
+        assertNull(Economy.weekLine(emptyList(), 0))
+        val b = Economy.Reply.BUY
+        val n = Economy.Reply.NO
+        assertEquals("이번 주 간식 3번, 조를 때 대부분 사 줬어요.", Economy.weekLine(listOf(b, b, b, n), 3))
+        assertEquals("이번 주 간식 0번, 조를 때 대부분 안 된다고 했어요.", Economy.weekLine(listOf(n, n), 0))
+        assertTrue("다르게" in Economy.weekLine(listOf(b, n), 1)!!)
+        assertTrue("권하거나" in Economy.weekLine(listOf(Economy.Reply.SUGGEST, Economy.Reply.CHOOSE, b), 3)!!)
+    }
 }

@@ -237,6 +237,7 @@ export type WeeklyReport = {
   talked?: boolean | null; // 이번 주 질문으로 실제로 이야기했는지 (내 답)
   startCoord?: Coord | null; // 양육관 설문으로 본 '처음 생각한 나'
   hasEarlier?: boolean; // 지난주 결산으로 넘길 수 있는지
+  shopping?: string | null; // 같이 장 보기 한 줄: '이번 주 간식 3번, 조를 때 대부분 사 줬어요.'
 };
 
 // 앱 캐시(콩): 커플 미션으로 모아 가족 지갑에 쌓고, 동네 편의점에서 쓴다 (PRD-v2 8-1)

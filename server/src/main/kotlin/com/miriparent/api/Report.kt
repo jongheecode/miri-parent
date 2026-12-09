@@ -3,6 +3,7 @@ package com.miriparent.api
 import com.miriparent.auth.userId
 import com.miriparent.child.ChildRepository
 import com.miriparent.engine.AgeClock
+import com.miriparent.engine.Economy
 import com.miriparent.engine.Catalog
 import com.miriparent.engine.Couple
 import com.miriparent.engine.Effects
@@ -94,6 +95,7 @@ data class WeeklyReport(
     val talked: Boolean? = null, // 이번 주 질문으로 실제로 이야기했는지 (내 답, 아직 안 했으면 null)
     val startCoord: Coord? = null, // 양육관 설문으로 본 '처음 생각한 나' (설문 전이면 null)
     val hasEarlier: Boolean = false, // 이 주 전에도 아이가 있었는지 (지난주 결산으로 넘길 수 있는지)
+    val shopping: String? = null, // 같이 장 보기 한 줄 (PRD-v2 8-1). 장 보러 간 적이 없으면 null
 )
 
 data class TalkedRequest(
@@ -398,7 +400,24 @@ class ReportController(
             talked(child.familyId, jwt.userId, from),
             startCoord(jwt.userId),
             hasEarlier = from.isAfter(firstDay),
+            shopping = shopping(id, from, to),
         )
+    }
+
+    private fun shopping(
+        childId: Long,
+        from: LocalDate,
+        to: LocalDate,
+    ): String? {
+        val visits =
+            jdbc
+                .sql("select reply, item_id is not null as bought from purchase where child_id = ? and day between ? and ?")
+                .param(childId)
+                .param(from)
+                .param(to)
+                .query { rs, _ -> Economy.Reply.valueOf(rs.getString("reply")) to rs.getBoolean("bought") }
+                .list()
+        return Economy.weekLine(visits.map { it.first }, visits.count { it.second })
     }
 
     private fun startCoord(userId: Long): Coord? =

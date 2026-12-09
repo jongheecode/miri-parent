@@ -144,4 +144,18 @@ object Economy {
             if (boughtToday == 1) put(Stat.STRESS, -1.0)
             if (boughtThisWeek > HEAVY_WEEK) put(Stat.HEALTH, -1.0)
         }
+
+    /** 주간 결산 한 줄: 이번 주 간식 횟수와 조를 때 대응의 경향. 장 보러 간 적이 없으면 null */
+    fun weekLine(replies: List<Reply>, bought: Int): String? {
+        if (replies.isEmpty()) return null
+        val top = replies.groupingBy { if (it == Reply.CHOOSE) Reply.SUGGEST else it }.eachCount().maxBy { it.value }
+        val how =
+            when {
+                top.value * 2 <= replies.size -> "조를 때마다 다르게 대응했어요"
+                top.key == Reply.BUY -> "조를 때 대부분 사 줬어요"
+                top.key == Reply.NO -> "조를 때 대부분 안 된다고 했어요"
+                else -> "조를 때 다른 걸 권하거나 직접 고르게 했어요"
+            }
+        return "이번 주 간식 ${bought}번, $how."
+    }
 }
