@@ -98,6 +98,7 @@ data class WeeklyReport(
     val hasEarlier: Boolean = false, // 이 주 전에도 아이가 있었는지 (지난주 결산으로 넘길 수 있는지)
     val shopping: String? = null, // 같이 장 보기 한 줄 (PRD-v2 8-1). 장 보러 간 적이 없으면 null
     val schedule: String? = null, // 일과표 한 줄 (PRD-v2 4장). 일과가 없었으면 null
+    val personality: String? = null, // 요즘 모습 한 줄 (성격 경로, 판정 없이). 어리거나 아직 없으면 null
 )
 
 data class TalkedRequest(
@@ -115,6 +116,7 @@ class ReportController(
     private val jdbc: JdbcClient,
     private val repo: ChildRepository,
     private val clock: Clock,
+    private val personalities: com.miriparent.child.Personalities,
 ) {
     private data class Row(
         val userId: Long,
@@ -404,6 +406,7 @@ class ReportController(
             hasEarlier = from.isAfter(firstDay),
             shopping = shopping(id, from, to),
             schedule = schedule(id, from, to),
+            personality = if (weeksAgo == 0) personalities.of(child)?.sign else null,
         )
     }
 

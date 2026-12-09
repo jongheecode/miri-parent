@@ -14,6 +14,7 @@ data class ChildSheet(
     val ageYears: Int,
     val temperament: Temperament,
     val source: Map<Axis, Source>,
+    val tone: String? = null, // 성격 경로의 말투 변수 (PRD-v2 2-1). 어리거나 아직 경로가 없으면 null
 )
 
 data class DialogueInput(
@@ -111,7 +112,8 @@ class Dialogue(
                     .joinToString(", ") { axisNames.getValue(it) }
             return "아이 시트\n이름: ${s.name}\n나이: ${s.ageYears}살\n기질: $traits\n" +
                 (if (resemble.isNotEmpty()) "부모를 닮은 기질: $resemble\n" else "") +
-                Speech.prompt(s.ageYears) + "\n"
+                Speech.prompt(s.ageYears) + "\n" +
+                (s.tone?.let { it + "\n" } ?: "")
         }
 
         /** 미리 만든 대사 (0~1세, 그리고 LLM이 없거나 안전 검사에 걸렸을 때) */

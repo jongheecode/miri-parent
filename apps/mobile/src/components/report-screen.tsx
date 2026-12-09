@@ -521,6 +521,16 @@ function MeView({ data }: { data: WeeklyReport }) {
         </View>
       </Card>
 
+      {data.personality && (
+        <Card>
+          <Text style={{ fontFamily: fonts.title, fontSize: 19, color: colors.ink }}>
+            요즘 모습
+          </Text>
+          <Text style={[body, { marginTop: 6, fontSize: 15, lineHeight: 22 }]}>
+            {data.personality}
+          </Text>
+        </Card>
+      )}
       {data.schedule && (
         <Card>
           <Text style={{ fontFamily: fonts.title, fontSize: 19, color: colors.ink }}>일과표</Text>

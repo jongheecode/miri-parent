@@ -104,6 +104,7 @@ data class ChildView(
     val todayDiff: List<Map<String, Any>> = emptyList(), // 어제보다 눈에 띄게 달라진 지표 [{stat, up}], 숫자 없이 방향만
     val face: String? = null, // 지금 나이 얼굴 사진 (data URI). 가족 누구도 사진을 안 올렸으면 null
     val look: Map<String, Any> = emptyMap(), // 홈 캐릭터 생김새 {skin, hair, shirt, longHair}
+    val personality: String? = null, // 요즘 모습 한 줄 (성격 경로, 판정 없이). 네 살 전이거나 아직 없으면 null
 )
 
 /** 화면에 보이는 지표 이름. 스트레스·신뢰는 숨은 지표라 숫자로 내보내지 않는다 (기획서 '지표 체계') */
@@ -156,6 +157,7 @@ class Api(
     private val conversation: Conversation,
     private val clock: Clock,
     private val faces: Faces,
+    private val personalities: com.miriparent.child.Personalities,
 ) {
     private fun familyOf(userId: Long): Long? =
         jdbc
@@ -428,6 +430,7 @@ class Api(
                     topChanges(y, stats).map { mapOf("stat" to it.stat, "up" to (it.delta > 0)) }
                 } ?: emptyList(),
             face = faces.of(c, age.years),
+            personality = personalities.of(c)?.sign,
             look = FaceArt.colors(c.seed) + (Economy.cloth(outfit(id))?.let { mapOf("shirt" to it.shirt) } ?: emptyMap()),
         )
     }

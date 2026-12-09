@@ -150,6 +150,7 @@ export function toRealChild(
     look: c.look,
     temperament: c.temperament,
     daysOld: c.daysOld,
+    personality: c.personality,
     asleep: !unanswered && !c.grandparentCare && !!day.asleep,
     away: c.grandparentCare,
     resting,
@@ -203,6 +204,7 @@ export type RealChild = {
   onPlan?: (p: PlanNow | null) => void;
   temperament?: Record<string, number>; // 프로필: 기질 5축
   daysOld?: number;
+  personality?: string | null; // 요즘 모습 한 줄
   onBack?: () => void; // 동네 지도를 아이 방에서 열었으면 돌아가기
   face?: string | null; // 지금 나이 얼굴 사진 (없으면 이니셜)
   ageYears: number;

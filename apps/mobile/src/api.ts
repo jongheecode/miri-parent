@@ -103,6 +103,7 @@ export type ChildView = {
   daysAway?: number; // 마지막으로 답한 날부터 지난 날 (2 이상이면 어제를 놓쳤다)
   todayDiff?: { stat: string; up: boolean }[]; // 어제보다 달라진 지표의 방향
   face?: string | null; // 지금 나이 얼굴 사진 (AI 생성, data URI). 사진이 없는 가족은 null
+  personality?: string | null; // 요즘 모습 한 줄 (성격 경로, 판정 없이)
   look?: { skin: string; hair: string; shirt: string; longHair: boolean }; // 홈 캐릭터 생김새
 };
 export type Settings = {
@@ -237,6 +238,7 @@ export type WeeklyReport = {
   talked?: boolean | null; // 이번 주 질문으로 실제로 이야기했는지 (내 답)
   startCoord?: Coord | null; // 양육관 설문으로 본 '처음 생각한 나'
   hasEarlier?: boolean; // 지난주 결산으로 넘길 수 있는지
+  personality?: string | null; // 요즘 모습 한 줄
   schedule?: string | null; // 일과표 한 줄: 보낸 일정, 거부, 자주 쓴 대응
   shopping?: string | null; // 같이 장 보기 한 줄: '이번 주 간식 3번, 조를 때 대부분 사 줬어요.'
 };

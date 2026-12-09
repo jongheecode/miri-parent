@@ -5,6 +5,7 @@ import com.miriparent.child.ChildRepository
 import com.miriparent.child.ChildRow
 import com.miriparent.engine.AgeClock
 import com.miriparent.engine.Effects
+import com.miriparent.engine.Personality
 import com.miriparent.engine.Response
 import com.miriparent.engine.Schedule
 import org.springframework.http.HttpStatus
@@ -92,6 +93,7 @@ class ScheduleController(
     private val repo: ChildRepository,
     private val clock: Clock,
     private val push: Push,
+    private val personalities: com.miriparent.child.Personalities,
 ) {
     private fun now() = LocalDateTime.now(clock)
 
@@ -285,7 +287,12 @@ class ScheduleController(
             } else {
                 val stats = repo.latestState(c.id)?.second ?: throw ResponseStatusException(HttpStatus.CONFLICT)
                 val today = blocks(c.id).count { it.weekdays and dayBit(today()) != 0 }
-                Schedule.send(c.seed, b.id, today(), Schedule.refusal(stats, today, a.likes(c.temperament.current)))
+                Schedule.send(
+                    c.seed,
+                    b.id,
+                    today(),
+                    Schedule.refusal(stats, today, a.likes(c.temperament.current), personalities.of(c) == Personality.Path.REBEL),
+                )
             }
         val saved =
             jdbc

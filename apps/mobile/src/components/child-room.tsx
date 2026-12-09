@@ -878,6 +878,13 @@ function Profile({ real, onClose }: { real: RealChild; onClose: () => void }) {
                 </View>
               );
             })}
+            {real.personality && (
+              <Text
+                style={{ fontFamily: fonts.body, fontSize: 14, lineHeight: 21, color: colors.ink }}
+              >
+                {real.personality}
+              </Text>
+            )}
             <Text
               style={{ fontFamily: fonts.body, fontSize: 12, lineHeight: 18, color: colors.ink2 }}
             >

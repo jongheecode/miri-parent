@@ -3,6 +3,7 @@ package com.miriparent.api
 import com.miriparent.child.ChildRepository
 import com.miriparent.child.ChildService
 import com.miriparent.engine.AgeClock
+import com.miriparent.engine.Personality
 import com.miriparent.engine.Catalog
 import com.miriparent.engine.Couple
 import com.miriparent.engine.EventType
@@ -54,6 +55,7 @@ class Conversation(
     private val jdbc: JdbcClient,
     private val clock: Clock,
     private val push: Push,
+    private val personalities: com.miriparent.child.Personalities,
     @org.springframework.beans.factory.annotation.Value("\${miri.free-talk-turns:10}")
     private val dailyTurns: Int, // 기획서: 무료 사용자 하루 자유 대화 10턴 (시험 때는 설정으로 늘린다)
 ) {
@@ -103,7 +105,8 @@ class Conversation(
     private fun sheet(childId: Long): Pair<ChildSheet, Int> {
         val c = repo.find(childId)!!
         val age = AgeClock.ageAt(ChronoUnit.DAYS.between(c.bornOn, today()).toInt()).years
-        return ChildSheet(c.name, age, c.temperament.current, c.temperament.source) to age
+        val tone = personalities.of(c)?.let { Personality.prompt(it, age) }
+        return ChildSheet(c.name, age, c.temperament.current, c.temperament.source, tone) to age
     }
 
     /** 자유 대화 (하루 10턴) */

@@ -59,15 +59,16 @@ object Schedule {
 
     /**
      * 거부 확률 (PRD-v2 4-2): 0.15 + 스트레스 + 오늘 일정 수 × 0.05 − 신뢰 − 좋아하는 활동이면 0.2. 0.02~0.9로 자른다.
-     * ponytail: 반항 경로(성격 경로)가 생기면 + 0.2를 더한다
      */
     fun refusal(
         stats: ChildStats,
         blocksToday: Int,
         liked: Boolean,
+        rebel: Boolean = false, // 반항 경로면 + 0.2 (PRD-v2 4-2)
     ): Double =
         (
             0.15 +
+                (if (rebel) 0.2 else 0.0) +
                 (stats[Stat.STRESS] - 50) / 200 +
                 (blocksToday - 1).coerceAtLeast(0) * 0.05 -
                 (stats[Stat.TRUST] - 50) / 170 -
