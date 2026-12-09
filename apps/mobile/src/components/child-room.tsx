@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Image, Pressable, Text, View } from 'react-native';
 import Animated, {
   Easing,
   FadeIn,
@@ -18,8 +18,9 @@ import Animated, {
 import type { RealChild } from '@/components/home-screen';
 import { Icon, type IconName } from '@/components/icons';
 import { Kid, kidAspect, type KidMood, type KidPose } from '@/components/kid';
-import { phaseOf, Scene } from '@/components/scene';
-import { STAGE_W, Stage } from '@/components/screen';
+import { phaseOf } from '@/components/scene';
+import { STAGE_H, STAGE_W, Stage } from '@/components/screen';
+import { interiorImages } from '@/data';
 import { feelTap, withTap } from '@/components/ui';
 import { callName } from '@/lib/korean';
 import { colors, fonts, night, shadow } from '@/theme';
@@ -30,8 +31,11 @@ import { colors, fonts, night, shadow } from '@/theme';
 // 동네 전체는 '동네' 버튼의 지도에서 본다. 여기서 보이는 말과 움직임은 화면 연출일 뿐 상태를 바꾸지 않는다
 
 // 그림책 장면 카드 (반반 홈 배치): 위쪽 절반 이상을 장면이 차지하고, UI는 그 아래에 모은다
-const CARD = { left: 12, top: 70, width: STAGE_W - 24, height: 420 };
-const FLOOR_Y = CARD.top + 352; // 아이 발이 닿는 높이 (장면 바닥)
+const FLOOR_Y = 620; // 아이 발이 닿는 높이 (아래 띠 위, 방 바닥)
+// 지붕을 연 미니어처 방 사진을 화면 전체에 깐다 (아이가 있는 곳)
+const roomDay = require('../../assets/images/room/room-day.jpg');
+const roomNight = require('../../assets/images/room/room-night.jpg');
+const academyRoom = require('../../assets/images/room/academy.jpg');
 
 const CENTER = STAGE_W / 2;
 
@@ -82,7 +86,7 @@ export function ChildRoom({ real }: { real: RealChild }) {
   const age = real.ageYears;
   const t = Math.min(age, 17) / 17;
   // 화면 가운데를 채우는 크기 (아기는 앉아 있어 낮고, 자랄수록 크다). 너비는 그림 비율대로 대략
-  const kidH = age <= 1 ? 140 : 160 + 70 * t;
+  const kidH = age <= 1 ? 200 : 230 + 90 * t;
   const kidW = kidH * kidAspect(age);
   const mood = moodOf(real.mood);
   const asleep = !!real.asleep;
@@ -152,7 +156,7 @@ export function ChildRoom({ real }: { real: RealChild }) {
     const wander = () => {
       if (!alive) return;
       // 몸이 장면 카드 밖으로 나가지 않는 범위 (그림 너비의 가운데 절반쯤이 몸이다)
-      const margin = CARD.left + kidW * 0.3 + 10;
+      const margin = kidW * 0.3 + 16;
       const target = margin + Math.random() * (STAGE_W - margin * 2);
       const dist = Math.abs(target - x.value);
       const ms = dist * (age <= 1 ? 26 : 14);
@@ -171,6 +175,10 @@ export function ChildRoom({ real }: { real: RealChild }) {
     };
   }, [stay, age, reduced, x, kidW]);
 
+  // 말풍선은 아이 머리 위를 따라간다 (화면 밖으로는 안 나간다)
+  const bubbleStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: Math.min(Math.max(x.value - 130, 12), STAGE_W - 272) }],
+  }));
   const kidStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: x.value - kidW / 2 }, { translateY: bob.value + jump.value }],
   }));
@@ -210,7 +218,16 @@ export function ChildRoom({ real }: { real: RealChild }) {
   const asking = real.say !== '' && !later; // 아이가 먼저 말을 건 상태
   const where = real.title.split(' · ')[0];
   const now = new Date();
-  const phase = asleep ? 'night' : phaseOf(now);
+  void phaseOf(now); // 그림 장면(Scene)은 쓰지 않지만 시각 구분은 남겨 둔다
+  const roomPlace = real.room ?? real.place;
+  const photo =
+    roomPlace === 'home'
+      ? asleep
+        ? roomNight
+        : roomDay
+      : roomPlace === 'academy'
+        ? academyRoom
+        : interiorImages[roomPlace];
   // 밤 테마: 아이가 자는 동안 화면 전체가 조용한 남색으로
   const dark = asleep;
   const ink = dark ? night.ink : colors.ink;
@@ -232,80 +249,77 @@ export function ChildRoom({ real }: { real: RealChild }) {
 
   return (
     <Stage edge={dark ? night.paper : colors.paper} bg={dark ? night.paper : colors.paper}>
+      {/* 배경: 아이가 있는 곳의 실내 사진을 화면 전체에 */}
+      <Image
+        source={photo}
+        accessibilityLabel={`${called}, ${age}살. ${where}에 있어요.`}
+        style={{ position: 'absolute', left: -46, top: 0, width: 482, height: STAGE_H }}
+      />
+      <View
+        style={{
+          position: 'absolute',
+          left: 14,
+          top: 72,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 4,
+          backgroundColor: paperRaised,
+          borderWidth: 1,
+          borderColor: lineC,
+          borderRadius: 999,
+          paddingVertical: 4,
+          paddingHorizontal: 11,
+        }}
+      >
+        <Icon name={asleep ? 'moon' : 'home'} size={15} color={ink} />
+        <Text style={{ fontFamily: fonts.title, fontSize: 14, color: ink }}>{where}</Text>
+      </View>
+
       {/* 위: 이름과 결산·설정 */}
       <View
         style={{
           position: 'absolute',
-          left: 20,
-          right: 8,
+          left: 14,
+          right: 14,
           top: 12,
           height: 52,
+          gap: 8,
           flexDirection: 'row',
           alignItems: 'center',
         }}
       >
-        <Text style={{ fontFamily: fonts.title, fontSize: 19, color: ink }}>{real.name}</Text>
-        <Text style={{ marginLeft: 6, fontFamily: fonts.title, fontSize: 15, color: ink2 }}>
-          {age}살
-        </Text>
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'baseline',
+            backgroundColor: paperRaised,
+            borderWidth: 1,
+            borderColor: lineC,
+            borderRadius: 999,
+            paddingVertical: 6,
+            paddingHorizontal: 14,
+          }}
+        >
+          <Text style={{ fontFamily: fonts.title, fontSize: 19, color: ink }}>{real.name}</Text>
+          <Text style={{ marginLeft: 6, fontFamily: fonts.title, fontSize: 15, color: ink2 }}>
+            {age}살
+          </Text>
+        </View>
         <View style={{ flex: 1 }} />
         <TopIcon
           icon="report"
           label="이번 주 이야기"
           color={ink}
+          bg={paperRaised}
           onPress={() => router.push('/report')}
         />
         <TopIcon
           icon="settings"
           label="설정"
           color={ink}
+          bg={paperRaised}
           onPress={() => router.push('/settings')}
         />
-      </View>
-
-      {/* 장면: 그림책 방, 창밖이 시각을 말한다 */}
-      <View
-        accessible
-        accessibilityRole="image"
-        accessibilityLabel={`${called}, ${age}살. ${where}에 있어요.`}
-        style={{
-          position: 'absolute',
-          left: CARD.left,
-          top: CARD.top,
-          width: CARD.width,
-          height: CARD.height,
-          borderRadius: 20,
-          overflow: 'hidden',
-          borderWidth: 1,
-          borderColor: lineC,
-        }}
-      >
-        <Scene
-          place={real.room ?? real.place}
-          phase={phase}
-          dark={dark}
-          width={CARD.width}
-          height={CARD.height}
-        />
-        <View
-          style={{
-            position: 'absolute',
-            left: 12,
-            top: 12,
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 4,
-            backgroundColor: paperRaised,
-            borderWidth: 1,
-            borderColor: lineC,
-            borderRadius: 999,
-            paddingVertical: 4,
-            paddingHorizontal: 11,
-          }}
-        >
-          <Icon name={asleep ? 'moon' : 'home'} size={15} color={ink} />
-          <Text style={{ fontFamily: fonts.title, fontSize: 14, color: ink }}>{where}</Text>
-        </View>
       </View>
 
       {/* 할머니 댁: 방이 비어 있다 */}
@@ -350,15 +364,12 @@ export function ChildRoom({ real }: { real: RealChild }) {
             onPress={onPoke}
             style={{ transform: [{ scaleX: facing }] }}
           >
-            <Kid
-              age={age}
-              look={real.look}
-              mood={mood}
-              pose={pose}
-              blink={blink}
-              height={kidH}
-              crayon
-            />
+            <View style={{ position: 'absolute', left: 0, top: 0 }}>
+              <Kid age={age} look={real.look} pose={pose} height={kidH} paper />
+            </View>
+            <View style={{ position: 'relative' }}>
+              <Kid age={age} look={real.look} mood={mood} pose={pose} blink={blink} height={kidH} />
+            </View>
           </Pressable>
           {asleep && (
             <Text
@@ -384,19 +395,22 @@ export function ChildRoom({ real }: { real: RealChild }) {
           entering={FadeIn.duration(200)}
           exiting={FadeOut.duration(200)}
           accessibilityLiveRegion="polite"
-          style={{
-            position: 'absolute',
-            left: CARD.left + 12,
-            right: CARD.left + 40,
-            top: CARD.top + CARD.height - 92,
-            backgroundColor: asking ? (dark ? night.butterSoft : colors.butterSoft) : paperRaised,
-            borderWidth: 1,
-            borderColor: asking ? colors.butter : lineC,
-            borderRadius: 20,
-            borderBottomLeftRadius: 6,
-            paddingVertical: 10,
-            paddingHorizontal: 14,
-          }}
+          style={[
+            {
+              position: 'absolute',
+              left: 0,
+              width: 260,
+              bottom: STAGE_H - (FLOOR_Y - kidH) + 8,
+              backgroundColor: asking ? (dark ? night.butterSoft : colors.butterSoft) : paperRaised,
+              borderWidth: 1,
+              borderColor: asking ? colors.butter : lineC,
+              borderRadius: 20,
+              paddingVertical: 10,
+              paddingHorizontal: 14,
+              boxShadow: shadow.paper,
+            },
+            bubbleStyle,
+          ]}
         >
           <Text
             style={{
@@ -422,7 +436,7 @@ export function ChildRoom({ real }: { real: RealChild }) {
           position: 'absolute',
           left: 12,
           right: 12,
-          top: CARD.top + CARD.height + 14,
+          bottom: 84, // 아래 탭 위
           gap: 10,
         }}
       >
@@ -509,7 +523,11 @@ export function ChildRoom({ real }: { real: RealChild }) {
               fontSize: 13,
               lineHeight: 19,
               color: ink2,
-              paddingHorizontal: 4,
+              paddingHorizontal: 10,
+              paddingVertical: 6,
+              backgroundColor: paperRaised,
+              borderRadius: 12,
+              overflow: 'hidden',
             }}
           >
             {real.text}
@@ -517,7 +535,17 @@ export function ChildRoom({ real }: { real: RealChild }) {
         )}
         {(real.onNextDay || real.onGrow) && (
           // 시험용: 하루 넘기기, 다음 생일로
-          <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 12 }}>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignSelf: 'flex-end',
+              gap: 12,
+              backgroundColor: paperRaised,
+              borderRadius: 999,
+              paddingVertical: 4,
+              paddingHorizontal: 12,
+            }}
+          >
             {real.onNextDay && <TestLink label="하루 넘기기" onPress={real.onNextDay} />}
             {real.onGrow && <TestLink label="한 살 올리기" onPress={real.onGrow} />}
           </View>
@@ -592,11 +620,13 @@ function TopIcon({
   icon,
   label,
   color,
+  bg,
   onPress,
 }: {
   icon: IconName;
   label: string;
   color: string;
+  bg: string;
   onPress: () => void;
 }) {
   return (
@@ -605,14 +635,16 @@ function TopIcon({
       accessibilityLabel={label}
       onPress={withTap(onPress)}
       style={{
-        width: 48,
-        height: 48,
+        width: 46,
+        height: 46,
         alignItems: 'center',
         justifyContent: 'center',
-        borderRadius: 24,
+        borderRadius: 23,
+        backgroundColor: bg,
+        boxShadow: shadow.paper,
       }}
     >
-      <Icon name={icon} size={24} color={color} strokeWidth={2} />
+      <Icon name={icon} size={22} color={color} strokeWidth={2} />
     </Pressable>
   );
 }
