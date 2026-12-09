@@ -4,6 +4,7 @@ import com.miriparent.auth.userId
 import com.miriparent.child.ChildRepository
 import com.miriparent.engine.AgeClock
 import com.miriparent.engine.Economy
+import com.miriparent.image.FaceArt
 import org.springframework.http.HttpStatus
 import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.security.core.annotation.AuthenticationPrincipal
@@ -72,6 +73,31 @@ data class ShopResult(
     val kong: Int,
     val bought: ShopItemView?,
     val line: String,
+)
+
+data class ClothView(
+    val id: String,
+    val name: String,
+    val price: Int,
+    val shirt: String,
+    val owned: Boolean,
+)
+
+data class ClosetView(
+    val kong: Int,
+    val wearing: String?, // 입고 있는 옷 id (없으면 원래 옷)
+    val items: List<ClothView>,
+    val teen: Boolean, // 13살부터 "내가 고를래"
+    val baseShirt: String, // 원래 옷 색 (갈아입힌 옷을 벗길 때)
+)
+
+data class ClosetRequest(
+    val itemId: String? = null, // wear에서 null이면 원래 옷으로
+)
+
+data class ClosetResult(
+    val closet: ClosetView,
+    val line: String?,
 )
 
 private fun Economy.Item.view() = ShopItemView(id, name, price)
@@ -404,5 +430,92 @@ class EconomyController(
             }
         }
         return ShopResult(kong(c.familyId), item?.view(), out.line)
+    }
+
+    // 백화점 옷과 옷장
+
+    private fun ageOf(c: com.miriparent.child.ChildRow) =
+        AgeClock.ageAt(ChronoUnit.DAYS.between(c.bornOn, today()).toInt().coerceAtLeast(0)).years
+
+    private fun closetOf(c: com.miriparent.child.ChildRow): ClosetView {
+        val owned =
+            jdbc
+                .sql("select item_id from inventory where child_id = ?")
+                .param(c.id)
+                .query { rs, _ -> rs.getString(1) }
+                .list()
+                .toSet()
+        val wearing =
+            jdbc
+                .sql("select coalesce(outfit, '') from child where id = ?")
+                .param(c.id)
+                .query(String::class.java)
+                .single()
+                .ifEmpty { null }
+        return ClosetView(
+            kong = kong(c.familyId),
+            wearing = wearing,
+            items = Economy.clothes.map { ClothView(it.id, it.name, it.price, it.shirt, it.id in owned) },
+            teen = ageOf(c) >= Economy.TEEN_AGE,
+            baseShirt = FaceArt.colors(c.seed)["shirt"] as String,
+        )
+    }
+
+    @GetMapping("/children/{id}/closet")
+    fun closet(
+        @AuthenticationPrincipal jwt: Jwt,
+        @PathVariable id: Long,
+    ) = closetOf(child(id, jwt.userId))
+
+    /** 옷을 사서 바로 입힌다. 아이가 좋아하는 옷인지에 따라 반응이 다르다 (외형만, 지표 효과 없음) */
+    @PostMapping("/children/{id}/closet/buy")
+    @Transactional
+    fun buyCloth(
+        @AuthenticationPrincipal jwt: Jwt,
+        @PathVariable id: Long,
+        @RequestBody req: ClosetRequest,
+    ): ClosetResult {
+        val c = child(id, jwt.userId)
+        val cloth = Economy.cloth(req.itemId) ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "없는 옷")
+        val added =
+            jdbc
+                .sql("insert into inventory (child_id, item_id) values (?, ?) on conflict do nothing")
+                .param(c.id)
+                .param(cloth.id)
+                .update()
+        if (added == 0) throw ResponseStatusException(HttpStatus.CONFLICT, "이미 있는 옷")
+        val paid =
+            jdbc
+                .sql("update wallet set kong = kong - ? where family_id = ? and kong >= ?")
+                .param(cloth.price)
+                .param(c.familyId)
+                .param(cloth.price)
+                .update()
+        if (paid == 0) throw ResponseStatusException(HttpStatus.CONFLICT, "콩이 모자라다") // 트랜잭션이라 옷장 추가도 되돌린다
+        jdbc
+            .sql("insert into ledger (family_id, user_id, delta, reason, ref) values (?, ?, ?, 'purchase', ?)")
+            .param(c.familyId)
+            .param(jwt.userId)
+            .param(-cloth.price)
+            .param("cloth:${cloth.id}")
+            .update()
+        jdbc.sql("update child set outfit = ? where id = ?").param(cloth.id).param(c.id).update()
+        val line = Economy.clothLine(cloth, cloth == Economy.favorite(c.seed), ageOf(c))
+        return ClosetResult(closetOf(c), line)
+    }
+
+    @PostMapping("/children/{id}/closet/wear")
+    @Transactional
+    fun wear(
+        @AuthenticationPrincipal jwt: Jwt,
+        @PathVariable id: Long,
+        @RequestBody req: ClosetRequest,
+    ): ClosetView {
+        val c = child(id, jwt.userId)
+        if (req.itemId != null && req.itemId !in closetOf(c).items.filter { it.owned }.map { it.id }) {
+            throw ResponseStatusException(HttpStatus.CONFLICT, "옷장에 없는 옷")
+        }
+        jdbc.sql("update child set outfit = ? where id = ?").param(req.itemId).param(c.id).update()
+        return closetOf(c)
     }
 }

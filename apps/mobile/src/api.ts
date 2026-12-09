@@ -269,6 +269,14 @@ export type Shop = {
   budget: number;
 };
 export type ShopReply = 'BUY' | 'SUGGEST' | 'NO' | 'CHOOSE';
+export type Cloth = { id: string; name: string; price: number; shirt: string; owned: boolean };
+export type Closet = {
+  kong: number;
+  wearing: string | null;
+  items: Cloth[];
+  teen: boolean;
+  baseShirt: string; // 원래 옷 색
+};
 export type ShopResult = { kong: number; bought: ShopItem | null; line: string };
 
 export const api = {
@@ -360,6 +368,13 @@ export const api = {
   shop: (childId: number) => call<Shop>('GET', `/children/${childId}/shop`),
   buy: (childId: number, reply: ShopReply, itemId?: string) =>
     call<ShopResult>('POST', `/children/${childId}/shop`, { reply, itemId }),
+  closet: (childId: number) => call<Closet>('GET', `/children/${childId}/closet`),
+  buyCloth: (childId: number, itemId: string) =>
+    call<{ closet: Closet; line: string | null }>('POST', `/children/${childId}/closet/buy`, {
+      itemId,
+    }),
+  wear: (childId: number, itemId: string | null) =>
+    call<Closet>('POST', `/children/${childId}/closet/wear`, { itemId }),
   registerDevice: (token: string) => call<void>('POST', '/devices', { token }),
   devNextDay: (childId: number) => call<void>('POST', `/dev/children/${childId}/next-day`),
   /** 시험용: 다음 생일로 건너뛴다 */

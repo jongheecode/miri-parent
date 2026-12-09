@@ -158,4 +158,42 @@ object Economy {
             }
         return "이번 주 간식 ${bought}번, $how."
     }
+
+    // 백화점 옷 (2단계): 외형만 바뀐다. 지표 효과는 없다 (PRD-v2 8-1)
+
+    data class Cloth(
+        val id: String,
+        val name: String,
+        val price: Int,
+        val shirt: String, // 홈 캐릭터 윗옷 색
+    )
+
+    val clothes =
+        listOf(
+            Cloth("yellow", "노란 티셔츠", 30, "#F2C14E"),
+            Cloth("mint", "민트 맨투맨", 40, "#7CC6B4"),
+            Cloth("pink", "분홍 카디건", 40, "#EE9AB0"),
+            Cloth("navy", "남색 후드티", 50, "#3E4F7A"),
+            Cloth("red", "빨간 니트", 50, "#C8503C"),
+            Cloth("white", "하얀 셔츠", 60, "#F4F1EA"),
+        )
+
+    const val TEEN_AGE = 13 // 이때부터 "내가 고를래"
+
+    fun cloth(id: String?) = clothes.firstOrNull { it.id == id }
+
+    /** 아이가 좋아하는 옷. 아이마다 다르고 자라도 그대로다 */
+    fun favorite(seed: Long): Cloth = clothes[Math.floorMod(seed * 13 + 5, clothes.size.toLong()).toInt()]
+
+    fun clothLine(
+        cloth: Cloth,
+        favorite: Boolean,
+        age: Int,
+    ): String =
+        when {
+            age >= TEEN_AGE && favorite -> "오, 이거 괜찮네. 고마워."
+            age >= TEEN_AGE -> "음... 내 취향은 아닌데. 다음엔 내가 고를래."
+            favorite -> "와! ${cloth.name}! 나 이거 제일 좋아!"
+            else -> "고마워! 예쁘다."
+        }
 }

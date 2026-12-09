@@ -1,9 +1,10 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { beforeEach, describe, expect, jest, test } from '@jest/globals';
 
-import { api, ApiError, type ChildView, type Missions, type Shop } from '@/api';
+import { api, ApiError, type ChildView, type Closet, type Missions, type Shop } from '@/api';
 import MissionsScreen from '@/app/missions';
 import ShopScreen from '@/app/shop';
+import ClosetScreen from '@/app/closet';
 
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => true },
@@ -26,6 +27,9 @@ jest.mock('@/api', () => ({
     deleteSelfie: jest.fn(),
     uploadSelfie: jest.fn(),
     shop: jest.fn(),
+    closet: jest.fn(),
+    buyCloth: jest.fn(),
+    wear: jest.fn(),
     buy: jest.fn(),
   },
 }));
@@ -165,5 +169,52 @@ describe('같이 장 보기', () => {
     mocked.shop.mockResolvedValue({ ...shop, open: false });
     await render(<ShopScreen />);
     expect(await screen.findByText('세 살부터 같이 올 수 있어요')).toBeTruthy();
+  });
+});
+
+const closet: Closet = {
+  kong: 40,
+  wearing: null,
+  teen: false,
+  baseShirt: '#8FA8E0',
+  items: [
+    { id: 'yellow', name: '노란 티셔츠', price: 30, shirt: '#F2C14E', owned: false },
+    { id: 'white', name: '하얀 셔츠', price: 60, shirt: '#F4F1EA', owned: false },
+  ],
+};
+
+describe('백화점 옷 가게', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mocked.me.mockResolvedValue({ childId: 1 });
+    mocked.child.mockResolvedValue(child);
+  });
+
+  test('입혀 보고 사 주면 아이가 반응하고 옷장에 남는다', async () => {
+    mocked.closet.mockResolvedValue(closet);
+    mocked.buyCloth.mockResolvedValue({
+      closet: {
+        ...closet,
+        kong: 10,
+        wearing: 'yellow',
+        items: [{ ...closet.items[0], owned: true }, closet.items[1]],
+      },
+      line: '와! 노란 티셔츠! 나 이거 제일 좋아!',
+    });
+    await render(<ClosetScreen />);
+    await act(async () => {
+      await fireEvent.press(await screen.findByLabelText('하얀 셔츠, 콩 60'));
+    });
+    expect(screen.getByText('콩 60개로 사 주기')).toBeTruthy(); // 콩이 모자라 못 산다
+    await act(async () => {
+      await fireEvent.press(screen.getByLabelText('노란 티셔츠, 콩 30'));
+    });
+    await act(async () => {
+      await fireEvent.press(screen.getByText('콩 30개로 사 주기'));
+    });
+    expect(mocked.buyCloth).toHaveBeenCalledWith(1, 'yellow');
+    expect(screen.getByText('와! 노란 티셔츠! 나 이거 제일 좋아!')).toBeTruthy();
+    expect(screen.getByText('입고 있어요')).toBeTruthy();
+    expect(screen.getByText('원래 옷으로 갈아입히기')).toBeTruthy();
   });
 });

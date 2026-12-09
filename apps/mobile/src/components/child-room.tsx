@@ -894,6 +894,27 @@ function Profile({ real, onClose }: { real: RealChild; onClose: () => void }) {
           </Pressable>
           <Pressable
             accessibilityRole="button"
+            onPress={withTap(() => {
+              onClose();
+              router.push('/closet');
+            })}
+            style={({ pressed }) => ({
+              flex: 1,
+              height: 50,
+              borderRadius: 14,
+              borderWidth: 1.5,
+              borderColor: colors.lineStrong,
+              backgroundColor: colors.panel,
+              alignItems: 'center',
+              justifyContent: 'center',
+              boxShadow: pressed ? 'none' : shadow.pressNeutral,
+              transform: [{ translateY: pressed ? 3 : 0 }],
+            })}
+          >
+            <Text style={{ fontFamily: fonts.title, fontSize: 16, color: colors.ink }}>옷장</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
             onPress={withTap(onClose)}
             style={({ pressed }) => ({
               flex: 1,

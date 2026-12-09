@@ -20,6 +20,7 @@ import tools.jackson.databind.json.JsonMapper
 import java.util.Base64
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 /** 완료 기준: 커플 미션으로 콩을 모아 가족 지갑에 쌓고(하루 한 번), 편의점에서 아이가 조르면 대응에 따라 사 준다 */
@@ -162,5 +163,37 @@ class EconomyFlowTest(
         assertFalse(get(mom, "/children/$id/shop")["open"].asBoolean())
         post(mom, "/children/$id/shop", """{"reply":"NO"}""").andExpect { status { isConflict() } }
         assertEquals(Economy.snacks.size, get(mom, "/children/$id/shop")["items"].size())
+    }
+
+    @Test
+    fun `백화점 옷을 사면 옷장에 남고 홈 캐릭터 옷이 바뀐다 - 지표는 그대로`() {
+        val (mom, dad, id) = couple()
+        post(mom, "/children/$id/closet/buy", """{"itemId":"yellow"}""").andExpect { status { isConflict() } } // 콩이 없다
+        assertFalse(get(mom, "/children/$id/closet")["items"].first()["owned"].asBoolean()) // 되돌렸다
+
+        post(mom, "/missions/question", """{"text":"a"}""")
+        post(dad, "/missions/question", """{"text":"b"}""")
+        post(mom, "/missions/selfie", """{"image":"${Base64.getEncoder().encodeToString(FaceArt.childFace(1, 30))}"}""")
+        post(dad, "/missions/selfie/confirm") // 50콩
+        val stats = repo.latestState(id)!!.second
+        val out = post(mom, "/children/$id/closet/buy", """{"itemId":"yellow"}""").body()
+        assertEquals(20, out["closet"]["kong"].asInt())
+        assertEquals("yellow", out["closet"]["wearing"].asString())
+        assertTrue(out["line"].asString().isNotBlank())
+        assertEquals(Economy.cloth("yellow")!!.shirt, get(dad, "/children/$id")["look"]["shirt"].asString())
+        assertEquals(stats, repo.latestState(id)!!.second)
+        post(mom, "/children/$id/closet/buy", """{"itemId":"yellow"}""").andExpect { status { isConflict() } } // 이미 있다
+
+        post(mom, "/children/$id/closet/wear", """{"itemId":"navy"}""").andExpect { status { isConflict() } } // 없는 옷
+        assertTrue(post(mom, "/children/$id/closet/wear", "{}").body()["wearing"].isNull)
+        assertNotEquals(Economy.cloth("yellow")!!.shirt, get(mom, "/children/$id")["look"]["shirt"].asString())
+    }
+
+    @Test
+    fun `좋아하는 옷인지, 열세 살이 넘었는지에 따라 반응이 다르다`() {
+        val fav = Economy.favorite(5)
+        val other = Economy.clothes.first { it != fav }
+        assertTrue("제일 좋아" in Economy.clothLine(fav, true, 5))
+        assertTrue("내가 고를래" in Economy.clothLine(other, false, 14))
     }
 }

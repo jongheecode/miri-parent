@@ -307,7 +307,19 @@ export default function MissionsScreen() {
         />
         {error !== '' && <Text style={[body, { color: colors.down }]}>{error}</Text>}
 
-        <PrimaryButton label="동네 편의점 가기" icon="bag" onPress={() => router.push('/shop')} />
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <PrimaryButton
+            label="동네 편의점"
+            icon="bag"
+            style={{ flex: 1 }}
+            onPress={() => router.push('/shop')}
+          />
+          <SecondaryButton
+            label="백화점 옷 가게"
+            style={{ flex: 1 }}
+            onPress={() => router.push('/closet')}
+          />
+        </View>
       </ScrollView>
     </Stage>
   );

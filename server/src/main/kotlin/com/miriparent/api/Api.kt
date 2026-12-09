@@ -6,6 +6,7 @@ import com.miriparent.child.ChildService
 import com.miriparent.engine.AgeClock
 import com.miriparent.engine.Catalog
 import com.miriparent.engine.ChildStats
+import com.miriparent.engine.Economy
 import com.miriparent.engine.Stat
 import com.miriparent.engine.inherit
 import com.miriparent.image.FaceArt
@@ -171,6 +172,16 @@ class Api(
         childId: Long,
     ) = repo.find(childId)?.takeIf { repo.isMember(it.familyId, userId) }
         ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+
+    /** 입고 있는 옷 (백화점에서 산 옷, 없으면 null) */
+    private fun outfit(childId: Long): String? =
+        jdbc
+            .sql("select coalesce(outfit, '') from child where id = ?")
+            .param(childId)
+            .query(String::class.java)
+            .list()
+            .firstOrNull()
+            ?.ifEmpty { null }
 
     @GetMapping("/me")
     fun me(
@@ -417,7 +428,7 @@ class Api(
                     topChanges(y, stats).map { mapOf("stat" to it.stat, "up" to (it.delta > 0)) }
                 } ?: emptyList(),
             face = faces.of(c, age.years),
-            look = FaceArt.colors(c.seed),
+            look = FaceArt.colors(c.seed) + (Economy.cloth(outfit(id))?.let { mapOf("shirt" to it.shirt) } ?: emptyMap()),
         )
     }
 
