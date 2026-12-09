@@ -1,4 +1,4 @@
-import { Image, type ImageProps } from 'expo-image';
+import type { ImageProps } from 'expo-image';
 import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -10,7 +10,15 @@ export const STAGE_H = 844;
 
 // 디자인 원본(390×844) 좌표를 그대로 쓰고, 기기 화면에 맞게 통째로 줄이거나 늘린다.
 // ponytail: 비율이 다른 화면에서는 위아래(또는 좌우)에 연분홍 여백이 생긴다. 화면별 반응형 배치는 실제 기기 피드백 후에.
-export function Stage({ children, edge = colors.blush }: { children: ReactNode; edge?: string }) {
+export function Stage({
+  children,
+  edge = colors.blush,
+  bg = colors.blush,
+}: {
+  children: ReactNode;
+  edge?: string;
+  bg?: string; // 화면 바탕 (밤 테마 등)
+}) {
   const win = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [box, setBox] = useState({ w: win.width, h: win.height - insets.top - insets.bottom });
@@ -33,7 +41,7 @@ export function Stage({ children, edge = colors.blush }: { children: ReactNode; 
             width: STAGE_W,
             height: STAGE_H,
             overflow: 'hidden',
-            backgroundColor: colors.blush,
+            backgroundColor: bg,
             transform: [{ scale }],
           }}
         >
@@ -56,17 +64,22 @@ export function Backdrop({
   label?: string;
   children?: ReactNode;
 }) {
+  // 반반(그림책) 방향: 화면 바탕은 사진 대신 종이. 사진 배경(source)은 지도·장면 그림이 따로 그린다
+  void source;
+  void blur;
+  void label;
+  void children; // 사진 위 덧칠(분홍 베일 등)도 종이 바탕에서는 필요 없다
   return (
-    <>
-      <Image
-        source={source}
-        blurRadius={blur}
-        accessibilityLabel={label}
-        accessible={!!label}
-        style={{ position: 'absolute', left: -46, top: 0, width: 482, height: STAGE_H }}
-      />
-      {children}
-    </>
+    <View
+      style={{
+        position: 'absolute',
+        left: 0,
+        top: 0,
+        width: STAGE_W,
+        height: STAGE_H,
+        backgroundColor: colors.paper,
+      }}
+    />
   );
 }
 
@@ -96,8 +109,10 @@ export function LoadState({ error, onRetry }: { error: string; onRetry: () => vo
           height: 44,
           paddingHorizontal: 22,
           borderRadius: 999,
-          backgroundColor: '#FFFFFF',
-          boxShadow: `0 ${pressed ? 1 : 4}px 0 #EBD7E1`,
+          backgroundColor: colors.panel,
+          borderWidth: 1.5,
+          borderColor: colors.lineStrong,
+          boxShadow: `0 ${pressed ? 0 : 3}px 0 #D9CCB7`,
           transform: [{ translateY: pressed ? 3 : 0 }],
           justifyContent: 'center',
         })}

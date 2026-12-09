@@ -25,8 +25,8 @@ function GraduationCard({ g }: { g: Graduation }) {
         backgroundColor: '#FFFFFF',
         borderRadius: 22,
         borderWidth: 3,
-        borderColor: '#F7C9D6',
-        boxShadow: `0 5px 0 #F3B8C6, 0 14px 26px rgba(200,90,120,0.14)`,
+        borderColor: '#E5DAC8',
+        boxShadow: `0 5px 0 #D9CCB7, 0 14px 26px rgba(200,90,120,0.14)`,
         paddingVertical: 16,
         paddingHorizontal: 16,
         gap: 8,
@@ -125,7 +125,7 @@ export default function TimelineScreen() {
             top: 0,
             right: 0,
             bottom: 0,
-            backgroundColor: 'rgba(255,236,242,0.62)',
+            backgroundColor: 'rgba(251,246,236,0.62)',
           }}
         />
       </Backdrop>
@@ -167,7 +167,7 @@ export default function TimelineScreen() {
                 bottom: 20,
                 borderLeftWidth: 3,
                 borderStyle: 'dashed',
-                borderColor: '#F3B8C6',
+                borderColor: '#D9CCB7',
               }}
             />
             {[
@@ -296,9 +296,9 @@ export default function TimelineScreen() {
             style={{
               marginTop: 14,
               marginHorizontal: 6,
-              backgroundColor: '#FFFDF4',
+              backgroundColor: '#FFFDF8',
               borderRadius: 18,
-              boxShadow: '0 5px 0 #F0E3B4, 0 12px 22px rgba(150,110,30,0.12)',
+              boxShadow: '0 5px 0 #E5DAC8, 0 12px 22px rgba(150,110,30,0.12)',
               paddingVertical: 14,
               paddingHorizontal: 16,
               transform: [{ rotate: `${tilts[i % tilts.length]}deg` }],

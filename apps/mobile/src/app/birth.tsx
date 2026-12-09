@@ -34,7 +34,7 @@ const axes: { axis: Axis; key: keyof Temperament; label: string }[] = [
 const tags = {
   me: { tag: '나 닮음', ink: '#C2672E', bg: '#FFEBDD', color: '#FFB58C' },
   partner: { tag: '상대 닮음', ink: '#2F79B8', bg: '#E2F1FF', color: '#86C4F7' },
-  own: { tag: '고유 특성', ink: '#FFFFFF', bg: '#FF8FAB', color: '#FF9EB7' },
+  own: { tag: '고유 특성', ink: '#FFFFFF', bg: '#C2491D', color: '#C2491D' },
 };
 const toneOf = (s: Source, couple: boolean) =>
   s === 'PARENT1' ? tags.me : s === 'PARENT2' && couple ? tags.partner : tags.own;
@@ -85,10 +85,10 @@ export default function Birth() {
       >
         <Gradient
           colors={[
-            'rgba(255,236,242,0.55)',
-            'rgba(255,236,242,0)',
-            'rgba(255,236,242,0)',
-            'rgba(255,236,242,0.6)',
+            'rgba(251,246,236,0.55)',
+            'rgba(251,246,236,0)',
+            'rgba(251,246,236,0)',
+            'rgba(251,246,236,0.6)',
           ]}
           positions={[0, 0.24, 0.46, 1]}
         />
@@ -136,7 +136,7 @@ export default function Birth() {
               fontSize: 32,
               color: colors.ink,
               borderBottomWidth: 2.5,
-              borderBottomColor: focused ? colors.pink : '#FFC2D2',
+              borderBottomColor: focused ? colors.pink : '#E5DAC8',
               outlineWidth: 0,
             }}
           />

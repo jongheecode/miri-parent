@@ -147,9 +147,9 @@ export default function Chat() {
       <Backdrop source={interiorImages[place]} label={`${placeById[place].name} 실내`}>
         <Gradient
           colors={[
-            'rgba(255,236,242,0.35)',
-            'rgba(255,236,242,0)',
-            'rgba(255,236,242,0)',
+            'rgba(251,246,236,0.35)',
+            'rgba(251,246,236,0)',
+            'rgba(251,246,236,0)',
             'rgba(255,228,238,0.65)',
           ]}
           positions={[0, 0.2, 0.5, 1]}
@@ -337,7 +337,7 @@ export default function Chat() {
                   gap: 6,
                   backgroundColor: '#FFFFFF',
                   borderRadius: 999,
-                  boxShadow: '0 4px 0 #EBD7E1, 0 8px 16px rgba(110,60,90,0.18)',
+                  boxShadow: '0 4px 0 #D9CCB7, 0 8px 16px rgba(80,56,30,0.18)',
                   paddingVertical: 5,
                   paddingHorizontal: 16,
                 }}
@@ -494,7 +494,7 @@ export default function Chat() {
               outlineWidth: focused ? 2 : 0,
               outlineColor: colors.pink,
               borderWidth: 2,
-              borderColor: focused ? colors.pink : '#F6DCE6',
+              borderColor: focused ? colors.pink : '#E5DAC8',
               borderRadius: 14,
               paddingHorizontal: 10,
               paddingVertical: 6,
@@ -590,7 +590,7 @@ export default function Chat() {
           top: 518,
           borderRadius: 30,
           opacity: said ? 0.55 : 1,
-          boxShadow: '0 5px 0 #F2D5DF, 0 10px 20px rgba(110,60,90,0.25)',
+          boxShadow: '0 5px 0 #E5DAC8, 0 10px 20px rgba(80,56,30,0.25)',
         }}
       />
     </Stage>

@@ -44,7 +44,7 @@ describe('아이 방 (홈)', () => {
     expect(screen.queryByText('헤헤, 왜 불러?')).toBeNull();
   });
 
-  test('먼저 건넨 말은 말풍선으로 띄우고, 답하기는 대화로, 나중에는 말풍선만 접는다', async () => {
+  test('먼저 건넨 말은 말풍선으로 띄우고, 답하기는 대화로, 조금 있다가는 말풍선만 접는다', async () => {
     await render(
       <ChildRoom real={{ ...base, say: '나 오늘 유치원에서 넘어졌어', unanswered: true }} />,
     );
@@ -52,7 +52,7 @@ describe('아이 방 (홈)', () => {
     expect(screen.getByLabelText('대화, 새 소식 있음')).toBeTruthy();
     await fireEvent.press(screen.getByText('답하기'));
     expect(router.push).toHaveBeenCalledWith('/chat');
-    await fireEvent.press(screen.getByText('나중에'));
+    await fireEvent.press(screen.getByText('조금 있다가'));
     expect(screen.queryByText('나 오늘 유치원에서 넘어졌어')).toBeNull();
   });
 

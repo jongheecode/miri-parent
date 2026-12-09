@@ -15,6 +15,7 @@ export const defaultLook: Look = {
 
 const INK = '#2B2024';
 const PAPER = '#FFFDF9'; // 종이 인형 테두리
+const CRAYON = '#4A3A2E'; // 그림책 크레용 선
 const MOUTH = '#B4505E';
 
 /** #RRGGBB를 amt만큼 어둡게 (바지·소매 그림자) */
@@ -48,6 +49,7 @@ export function Kid({
   blink = false,
   height,
   paper = false,
+  crayon = false,
 }: {
   age: number;
   look?: Look;
@@ -55,10 +57,16 @@ export function Kid({
   pose?: KidPose;
   blink?: boolean;
   height: number;
+  crayon?: boolean; // 크레용 윤곽선 (그림책)
   paper?: boolean; // 종이 인형의 흰 오림 테두리: 같은 모양을 흰색으로 두껍게 그려 뒤에 깐다
 }) {
   const f = (c: string) => (paper ? PAPER : c);
-  const sp = paper ? { stroke: PAPER, strokeWidth: 7, strokeLinejoin: 'round' as const } : {};
+  // 그림책(반반) 방향: 면마다 크레용 윤곽선
+  const sp = paper
+    ? { stroke: PAPER, strokeWidth: 7, strokeLinejoin: 'round' as const }
+    : crayon
+      ? { stroke: CRAYON, strokeWidth: 2.2, strokeLinejoin: 'round' as const }
+      : {};
   const t = Math.min(Math.max(age, 0), 17) / 17;
   const baby = age <= 1;
   const sitting = baby || pose === 'sleep';

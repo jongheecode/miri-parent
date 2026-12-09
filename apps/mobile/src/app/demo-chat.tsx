@@ -69,9 +69,9 @@ export default function Chat() {
       >
         <Gradient
           colors={[
-            'rgba(255,236,242,0.35)',
-            'rgba(255,236,242,0)',
-            'rgba(255,236,242,0)',
+            'rgba(251,246,236,0.35)',
+            'rgba(251,246,236,0)',
+            'rgba(251,246,236,0)',
             'rgba(255,228,238,0.65)',
           ]}
           positions={[0, 0.2, 0.5, 1]}
@@ -110,7 +110,7 @@ export default function Chat() {
         style={{ position: 'absolute', left: 14, top: 72 }}
       >
         <Chip>
-          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: '#FF6F86' }} />
+          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: '#C2491D' }} />
           <Text style={{ fontFamily: fonts.title, fontSize: 14, color: colors.ink }}>
             담임 선생님 문자가 와 있어요
           </Text>
@@ -167,7 +167,7 @@ export default function Chat() {
                   gap: 6,
                   backgroundColor: '#FFFFFF',
                   borderRadius: 999,
-                  boxShadow: '0 4px 0 #EBD7E1, 0 8px 16px rgba(110,60,90,0.18)',
+                  boxShadow: '0 4px 0 #D9CCB7, 0 8px 16px rgba(80,56,30,0.18)',
                   paddingVertical: 5,
                   paddingHorizontal: 16,
                 }}
@@ -296,7 +296,7 @@ export default function Chat() {
           top: 518,
           borderRadius: 30,
           opacity: said ? 0.55 : 1,
-          boxShadow: '0 5px 0 #F2D5DF, 0 10px 20px rgba(110,60,90,0.25)',
+          boxShadow: '0 5px 0 #E5DAC8, 0 10px 20px rgba(80,56,30,0.25)',
         }}
       />
 

@@ -14,7 +14,7 @@ import {
 import Animated, { ZoomIn } from 'react-native-reanimated';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
-import { colors, fonts } from '@/theme';
+import { colors, fonts, shadow } from '@/theme';
 import { Icon, type IconName } from './icons';
 
 type Style = StyleProp<ViewStyle>;
@@ -267,21 +267,9 @@ export function Gradient({
   );
 }
 
-// 흰 글자에 분홍 외곽선과 아래 그림자 (.c-title). RN은 text-shadow를 하나만 그려서 겹쳐 그린다
-const outline = [
-  [2, 0],
-  [-2, 0],
-  [0, 2],
-  [0, -2],
-  [2, 2],
-  [-2, 2],
-  [2, -2],
-  [-2, -2],
-];
 export function OutlineTitle({
   children,
   size,
-  drop = 5,
   style,
 }: {
   children: string;
@@ -289,29 +277,19 @@ export function OutlineTitle({
   drop?: number;
   style?: Style;
 }) {
-  const base: TextStyle = { fontFamily: fonts.title, fontSize: size, lineHeight: size * 1.2 };
+  // 반반: 제목은 외곽선 없이 Jua 한 겹 (그림책 표지 글씨처럼)
   return (
     <View style={style} accessibilityRole="header">
       <Text
-        aria-hidden
-        style={[base, { color: colors.pinkEdge, transform: [{ translateY: drop }] }]}
+        style={{
+          fontFamily: fonts.title,
+          fontSize: size * 0.8,
+          lineHeight: size * 1.05,
+          color: colors.ink,
+        }}
       >
         {children}
       </Text>
-      {outline.map(([x, y]) => (
-        <Text
-          key={`${x},${y}`}
-          aria-hidden
-          style={[
-            base,
-            StyleSheet.absoluteFill,
-            { color: '#FF7FA0', transform: [{ translateX: x }, { translateY: y }] },
-          ]}
-        >
-          {children}
-        </Text>
-      ))}
-      <Text style={[base, StyleSheet.absoluteFill, { color: '#FFFFFF' }]}>{children}</Text>
     </View>
   );
 }
@@ -370,7 +348,7 @@ export function Gauge({
 
 // 얼굴 사진(uri)이 있으면 사진, 없으면 이니셜 (부모가 사진을 안 올렸거나 사진 사용을 거둔 경우)
 const avatarTones = {
-  child: { colors: ['#FFE3CF', '#F7C3A0'], ink: '#B86A45', edge: '#F2D5DF', angle: 160 },
+  child: { colors: ['#FFE3CF', '#F7C3A0'], ink: '#B86A45', edge: '#E5DAC8', angle: 160 },
   friend: { colors: ['#D8F6EA', '#9FE0C8'], ink: '#2E8F6E', edge: '#CDEFE2', angle: 160 },
   // 지도·실내 위 아이 핀 (사진 위라 진한 색)
   pin: { colors: ['#F6DDBF', '#DDAF84'], ink: '#6A4223', edge: '', angle: 150 },
@@ -403,7 +381,7 @@ export function ChildAvatar({
     ? undefined
     : pin
       ? '0 6px 14px rgba(20,12,4,0.45)'
-      : `0 5px 0 ${t.edge}, 0 10px 18px rgba(110,60,90,0.2)`;
+      : `0 5px 0 ${t.edge}, 0 10px 18px rgba(80,56,30,0.2)`;
   return (
     <View
       style={[
@@ -494,7 +472,7 @@ export function AiPhoto({
           borderWidth: 5,
           borderColor: '#FFFFFF',
           overflow: 'hidden',
-          boxShadow: '0 6px 0 #F2D5DF, 0 14px 26px rgba(110,60,90,0.22)',
+          boxShadow: '0 6px 0 #E5DAC8, 0 14px 26px rgba(80,56,30,0.22)',
           transform: [{ rotate: `${tilt}deg` }],
         },
         style,
@@ -527,8 +505,10 @@ export function AiPhoto({
 const s = StyleSheet.create({
   panel: {
     backgroundColor: colors.panel,
-    borderRadius: 26,
-    boxShadow: `0 6px 0 ${colors.panelEdge}, 0 16px 30px rgba(110,60,90,0.2)`,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: colors.line,
+    boxShadow: shadow.paper,
   },
   btn: {
     flexDirection: 'row',
@@ -536,35 +516,37 @@ const s = StyleSheet.create({
     justifyContent: 'center',
     gap: 6,
     paddingHorizontal: 16,
-    borderRadius: 999,
+    borderRadius: 14,
     backgroundColor: colors.pink,
-    boxShadow: `0 5px 0 ${colors.pinkEdge}`,
+    boxShadow: shadow.press,
   },
-  btnPressed: { transform: [{ translateY: 3 }], boxShadow: `0 2px 0 ${colors.pinkEdge}` },
-  btnText: { fontFamily: fonts.title, color: '#FFFFFF' },
+  btnPressed: { transform: [{ translateY: 3 }], boxShadow: 'none' },
+  btnText: { fontFamily: fonts.title, color: '#FFF8F1' },
   btn2: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
     paddingHorizontal: 16,
-    borderRadius: 999,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 2,
-    borderColor: colors.btn2Border,
-    boxShadow: `0 4px 0 ${colors.btn2Edge}`,
+    borderRadius: 14,
+    backgroundColor: colors.panel,
+    borderWidth: 1.5,
+    borderColor: colors.lineStrong,
+    boxShadow: shadow.pressNeutral,
   },
-  btn2Pressed: { transform: [{ translateY: 3 }], boxShadow: `0 1px 0 ${colors.btn2Edge}` },
+  btn2Pressed: { transform: [{ translateY: 3 }], boxShadow: 'none' },
   btn2Text: { fontFamily: fonts.title, color: colors.ink },
   disabled: { opacity: 0.5 },
   icon: {
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.panel,
+    borderWidth: 1,
+    borderColor: colors.line,
     alignItems: 'center',
     justifyContent: 'center',
-    boxShadow: `0 4px 0 ${colors.btn2Edge}, 0 8px 16px rgba(110,60,90,0.18)`,
+    boxShadow: shadow.paper,
   },
   badge: {
     position: 'absolute',
@@ -573,13 +555,13 @@ const s = StyleSheet.create({
     minWidth: 20,
     height: 20,
     borderRadius: 10,
-    backgroundColor: '#FF6F86',
+    backgroundColor: colors.butter,
     borderWidth: 2,
-    borderColor: '#FFFFFF',
+    borderColor: colors.paper,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  badgeText: { fontFamily: fonts.title, fontSize: 13, color: '#FFFFFF' },
+  badgeText: { fontFamily: fonts.title, fontSize: 13, color: colors.butterInk },
   chip: {
     flexDirection: 'row',
     alignSelf: 'flex-start',
@@ -588,21 +570,27 @@ const s = StyleSheet.create({
     paddingVertical: 6,
     paddingHorizontal: 14,
     borderRadius: 999,
-    backgroundColor: 'rgba(255,255,255,0.92)',
-    boxShadow: '0 3px 0 rgba(110,60,90,0.12)',
+    backgroundColor: colors.panel,
+    borderWidth: 1,
+    borderColor: colors.line,
   },
   chipText: { fontFamily: fonts.title, fontSize: 15, color: colors.ink },
   choice: {
     width: '100%',
     paddingVertical: 12,
     paddingHorizontal: 16,
-    borderRadius: 18,
-    borderWidth: 2,
+    borderRadius: 14,
+    borderWidth: 1.5,
     borderColor: colors.choiceBorder,
     backgroundColor: colors.choiceBg,
+    boxShadow: shadow.pressNeutral,
   },
   choiceActive: { backgroundColor: colors.choicePressed, borderColor: colors.pink },
-  choiceDisabled: { backgroundColor: '#FAF7F9', borderColor: '#E9DDE5', borderStyle: 'dashed' },
+  choiceDisabled: {
+    backgroundColor: colors.paperSunken,
+    borderColor: colors.line,
+    borderStyle: 'dashed',
+  },
   choiceText: { fontFamily: fonts.body, fontSize: 15, lineHeight: 15 * 1.45, color: colors.ink },
   plate: {
     position: 'absolute',

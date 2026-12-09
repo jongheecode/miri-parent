@@ -60,7 +60,7 @@ export function PlaceLabel({ x, y, text }: { x: number; y: number; text: string 
 export const darkPill = {
   fontFamily: fonts.title,
   backgroundColor: 'rgba(255,255,255,0.95)',
-  boxShadow: '0 3px 0 rgba(110,60,90,0.16), 0 4px 10px rgba(110,60,90,0.18)',
+  boxShadow: '0 3px 0 rgba(80,56,30,0.16), 0 4px 10px rgba(80,56,30,0.18)',
   overflow: 'hidden',
 } as const;
 

@@ -71,7 +71,7 @@ export default function EndingScreen() {
             top: 0,
             right: 0,
             bottom: 0,
-            backgroundColor: 'rgba(255,236,242,0.55)',
+            backgroundColor: 'rgba(251,246,236,0.55)',
           }}
         />
       </Backdrop>
@@ -107,7 +107,7 @@ export default function EndingScreen() {
                 overflow: 'hidden',
                 paddingVertical: 6,
                 paddingHorizontal: 14,
-                boxShadow: i === 0 ? `0 4px 0 ${colors.pinkEdge}` : '0 4px 0 #EBD7E1',
+                boxShadow: i === 0 ? `0 4px 0 ${colors.pinkEdge}` : '0 4px 0 #D9CCB7',
                 transform: [{ rotate: i === 0 ? '-2deg' : '2deg' }],
               }}
             >
@@ -133,9 +133,9 @@ export default function EndingScreen() {
           style={{
             marginTop: 26,
             marginHorizontal: 4,
-            backgroundColor: '#FFFDF4',
+            backgroundColor: '#FFFDF8',
             borderRadius: 20,
-            boxShadow: '0 6px 0 #F0E3B4, 0 16px 30px rgba(150,110,30,0.14)',
+            boxShadow: '0 6px 0 #E5DAC8, 0 16px 30px rgba(150,110,30,0.14)',
             paddingVertical: 22,
             paddingHorizontal: 20,
             transform: [{ rotate: '-0.8deg' }],

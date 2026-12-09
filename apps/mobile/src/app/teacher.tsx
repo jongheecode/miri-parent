@@ -63,7 +63,7 @@ function FlipCard({ turned, onAsk }: { turned: boolean; onAsk: () => void }) {
           back,
           {
             backgroundColor: '#FFFFFF',
-            boxShadow: '0 6px 0 #F2D5DF, 0 14px 26px rgba(110,60,90,0.22)',
+            boxShadow: '0 6px 0 #E5DAC8, 0 14px 26px rgba(80,56,30,0.22)',
             overflow: 'hidden',
             paddingVertical: 10,
             paddingHorizontal: 12,
@@ -80,7 +80,7 @@ function FlipCard({ turned, onAsk }: { turned: boolean; onAsk: () => void }) {
               right: 0,
               top: 23 + i * 24,
               height: 1,
-              backgroundColor: '#FFE0EA',
+              backgroundColor: '#E5DAC8',
             }}
           />
         ))}
@@ -114,7 +114,7 @@ function FlipCard({ turned, onAsk }: { turned: boolean; onAsk: () => void }) {
             alignItems: 'center',
             justifyContent: 'center',
             gap: 2,
-            boxShadow: '0 6px 0 #E06C8C, 0 14px 26px rgba(110,60,90,0.25)',
+            boxShadow: '0 6px 0 #963512, 0 14px 26px rgba(80,56,30,0.25)',
           }}
         >
           <Gradient colors={['#FFC4D3', '#FF94AE']} angle={160} />

@@ -207,7 +207,7 @@ export default function Friends() {
             top: 0,
             right: 0,
             bottom: 0,
-            backgroundColor: 'rgba(255,236,242,0.62)',
+            backgroundColor: 'rgba(251,246,236,0.62)',
           }}
         />
       </Backdrop>

@@ -18,34 +18,21 @@ import Animated, {
 import type { RealChild } from '@/components/home-screen';
 import { Icon, type IconName } from '@/components/icons';
 import { Kid, kidAspect, type KidMood, type KidPose } from '@/components/kid';
-import { Backdrop, STAGE_H, STAGE_W, Stage } from '@/components/screen';
+import { phaseOf, Scene } from '@/components/scene';
+import { STAGE_W, Stage } from '@/components/screen';
 import { feelTap, withTap } from '@/components/ui';
-import { interiorImages } from '@/data';
 import { callName } from '@/lib/korean';
-import { fonts } from '@/theme';
+import { colors, fonts, night, shadow } from '@/theme';
 
 // 홈: '나무 인형의 집에 사는 종이 인형 아이'. 지붕을 연 미니어처 방(실사) 한가운데에 흰 테두리로 오려 낸 종이 인형 아이가
 // 스스로 돌아다닌다. 누르면 폴짝 뛰며 말을 건다.
 // 먼저 건넨 말이 있으면 말풍선으로 띄우고, 누르면 대화로 간다. 밤에는 불이 꺼지고 잠든다.
 // 동네 전체는 '동네' 버튼의 지도에서 본다. 여기서 보이는 말과 움직임은 화면 연출일 뿐 상태를 바꾸지 않는다
 
-const FLOOR_Y = 600; // 아이 발이 닿는 높이 (아래 일정 칸 위, 인형의 집 바닥)
+// 그림책 장면 카드 (반반 홈 배치): 위쪽 절반 이상을 장면이 차지하고, UI는 그 아래에 모은다
+const CARD = { left: 12, top: 70, width: STAGE_W - 24, height: 420 };
+const FLOOR_Y = CARD.top + 352; // 아이 발이 닿는 높이 (장면 바닥)
 
-// 방 안 재료에서 고른 색: 뜨개 남색, 겨자 실, 리넨, 종이, 호두나무
-const room = {
-  navy: '#2D4F7C',
-  navyEdge: '#1D3557',
-  mustard: '#E3A82B',
-  linen: '#ECE6DC',
-  paper: '#FFFDF9',
-  walnut: '#2B241E',
-  walnut2: '#6B5E52',
-  line: '#E4D9C7',
-  edge: '#CDBEA6',
-};
-const roomDay = require('../../assets/images/room/room-day.jpg');
-const roomNight = require('../../assets/images/room/room-night.jpg');
-const academy = require('../../assets/images/room/academy.jpg');
 const CENTER = STAGE_W / 2;
 
 // 눌렀을 때 하는 말 (나이대·기분별). 화면 연출이라 규칙 엔진과 상관없다
@@ -80,7 +67,7 @@ function TestLink({ label, onPress }: { label: string; onPress: () => void }) {
         style={{
           fontFamily: fonts.title,
           fontSize: 13,
-          color: room.walnut2,
+          color: colors.ink2,
           textDecorationLine: 'underline',
         }}
       >
@@ -95,7 +82,7 @@ export function ChildRoom({ real }: { real: RealChild }) {
   const age = real.ageYears;
   const t = Math.min(age, 17) / 17;
   // 화면 가운데를 채우는 크기 (아기는 앉아 있어 낮고, 자랄수록 크다). 너비는 그림 비율대로 대략
-  const kidH = age <= 1 ? 230 : 260 + 110 * t;
+  const kidH = age <= 1 ? 140 : 160 + 70 * t;
   const kidW = kidH * kidAspect(age);
   const mood = moodOf(real.mood);
   const asleep = !!real.asleep;
@@ -164,8 +151,8 @@ export function ChildRoom({ real }: { real: RealChild }) {
     const done = () => alive && setWalking(false);
     const wander = () => {
       if (!alive) return;
-      // 몸이 화면 밖으로 나가지 않는 범위 (그림 너비의 가운데 절반쯤이 몸이다)
-      const margin = kidW * 0.3 + 16;
+      // 몸이 장면 카드 밖으로 나가지 않는 범위 (그림 너비의 가운데 절반쯤이 몸이다)
+      const margin = CARD.left + kidW * 0.3 + 10;
       const target = margin + Math.random() * (STAGE_W - margin * 2);
       const dist = Math.abs(target - x.value);
       const ms = dist * (age <= 1 ? 26 : 14);
@@ -186,9 +173,6 @@ export function ChildRoom({ real }: { real: RealChild }) {
 
   const kidStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: x.value - kidW / 2 }, { translateY: bob.value + jump.value }],
-  }));
-  const bubbleStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: Math.min(Math.max(x.value - 130, 12), STAGE_W - 272) }],
   }));
 
   const onPoke = () => {
@@ -222,67 +206,106 @@ export function ChildRoom({ real }: { real: RealChild }) {
           ? 'stepA'
           : 'stepB'
         : 'stand';
-  const [later, setLater] = useState(false); // '나중에'를 누르면 말풍선만 접는다 (대화 화면에는 남는다)
-  const said = real.say !== '' && !later ? real.say : poke;
-  const isSay = real.say !== '' && !later && said === real.say;
+  const [later, setLater] = useState(false); // '조금 있다가'를 누르면 말풍선만 접는다 (대화 화면에는 남는다)
+  const asking = real.say !== '' && !later; // 아이가 먼저 말을 건 상태
   const where = real.title.split(' · ')[0];
-  const roomPlace = real.room ?? real.place;
-  const photo =
-    roomPlace === 'home'
-      ? asleep
-        ? roomNight
-        : roomDay
-      : roomPlace === 'academy'
-        ? academy
-        : interiorImages[roomPlace];
+  const now = new Date();
+  const phase = asleep ? 'night' : phaseOf(now);
+  // 밤 테마: 아이가 자는 동안 화면 전체가 조용한 남색으로
+  const dark = asleep;
+  const ink = dark ? night.ink : colors.ink;
+  const ink2 = dark ? night.ink2 : colors.ink2;
+  const paperRaised = dark ? night.panel : colors.panel;
+  const lineC = dark ? night.line : colors.line;
   const clock = (d: Date) =>
     `${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}`;
   const inText = (m: number) =>
     m < 60 ? `${m}분 뒤` : `${Math.floor(m / 60)}시간 ${m % 60 ? `${m % 60}분 ` : ''}뒤`;
+  const moodWord = { happy: '신나 보여요', normal: '편안해 보여요', sad: '조금 시무룩해요' }[mood];
+  const card = {
+    backgroundColor: paperRaised,
+    borderWidth: 1,
+    borderColor: lineC,
+    borderRadius: 20,
+    boxShadow: dark ? '0 1px 0 #383E55, 0 8px 20px rgba(0,0,0,0.35)' : shadow.paper,
+  } as const;
 
   return (
-    <Stage edge={room.linen}>
-      <Backdrop source={photo} label={`${where} 안`} />
-
-      {/* 위: 이름표(종이 꼬리표)와 결산·설정 */}
+    <Stage edge={dark ? night.paper : colors.paper} bg={dark ? night.paper : colors.paper}>
+      {/* 위: 이름과 결산·설정 */}
       <View
         style={{
           position: 'absolute',
-          left: 14,
-          right: 14,
-          top: 16,
+          left: 20,
+          right: 8,
+          top: 12,
+          height: 52,
           flexDirection: 'row',
           alignItems: 'center',
-          gap: 8,
         }}
       >
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'baseline',
-            gap: 6,
-            backgroundColor: room.paper,
-            borderRadius: 10,
-            paddingVertical: 6,
-            paddingHorizontal: 12,
-            borderWidth: 1.5,
-            borderColor: room.line,
-            transform: [{ rotate: '-1.5deg' }],
-            boxShadow: `0 3px 0 ${room.edge}`,
-          }}
-        >
-          <Text style={{ fontFamily: fonts.title, fontSize: 18, color: room.walnut }}>
-            {real.name}
-          </Text>
-          <Text style={{ fontFamily: fonts.body, fontSize: 13, color: room.walnut2 }}>{age}살</Text>
-        </View>
+        <Text style={{ fontFamily: fonts.title, fontSize: 19, color: ink }}>{real.name}</Text>
+        <Text style={{ marginLeft: 6, fontFamily: fonts.title, fontSize: 15, color: ink2 }}>
+          {age}살
+        </Text>
         <View style={{ flex: 1 }} />
-        <Peg icon="report" label="주간 결산" onPress={() => router.push('/report')} />
-        <Peg
+        <TopIcon
+          icon="report"
+          label="이번 주 이야기"
+          color={ink}
+          onPress={() => router.push('/report')}
+        />
+        <TopIcon
           icon="settings"
-          label="설정: 알림 시간, 휴가"
+          label="설정"
+          color={ink}
           onPress={() => router.push('/settings')}
         />
+      </View>
+
+      {/* 장면: 그림책 방, 창밖이 시각을 말한다 */}
+      <View
+        accessible
+        accessibilityRole="image"
+        accessibilityLabel={`${called}, ${age}살. ${where}에 있어요.`}
+        style={{
+          position: 'absolute',
+          left: CARD.left,
+          top: CARD.top,
+          width: CARD.width,
+          height: CARD.height,
+          borderRadius: 20,
+          overflow: 'hidden',
+          borderWidth: 1,
+          borderColor: lineC,
+        }}
+      >
+        <Scene
+          place={real.room ?? real.place}
+          phase={phase}
+          dark={dark}
+          width={CARD.width}
+          height={CARD.height}
+        />
+        <View
+          style={{
+            position: 'absolute',
+            left: 12,
+            top: 12,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 4,
+            backgroundColor: paperRaised,
+            borderWidth: 1,
+            borderColor: lineC,
+            borderRadius: 999,
+            paddingVertical: 4,
+            paddingHorizontal: 11,
+          }}
+        >
+          <Icon name={asleep ? 'moon' : 'home'} size={15} color={ink} />
+          <Text style={{ fontFamily: fonts.title, fontSize: 14, color: ink }}>{where}</Text>
+        </View>
       </View>
 
       {/* 할머니 댁: 방이 비어 있다 */}
@@ -292,78 +315,28 @@ export function ChildRoom({ real }: { real: RealChild }) {
             position: 'absolute',
             left: 40,
             right: 40,
-            top: FLOOR_Y - 170,
+            top: FLOOR_Y - 150,
             alignItems: 'center',
           }}
         >
-          <Note text={`${called}는 할머니 댁에 가 있어요`} />
+          <Text
+            style={{
+              textAlign: 'center',
+              fontFamily: fonts.title,
+              fontSize: 18,
+              color: ink,
+              ...card,
+              overflow: 'hidden',
+              paddingVertical: 12,
+              paddingHorizontal: 16,
+            }}
+          >
+            {`${called}는 할머니 댁에 가 있어요`}
+          </Text>
         </View>
       )}
 
-      {/* 말풍선: 아이 글씨. 먼저 건넨 말이면 [답하기][나중에] */}
-      {said !== '' && !real.away && (
-        <Animated.View
-          entering={FadeIn.duration(200)}
-          exiting={FadeOut.duration(200)}
-          style={[
-            { position: 'absolute', left: 0, bottom: STAGE_H - (FLOOR_Y - kidH) + 6, width: 260 },
-            bubbleStyle,
-          ]}
-        >
-          <View
-            accessibilityLiveRegion="polite"
-            style={{
-              alignSelf: 'center',
-              maxWidth: 260,
-              backgroundColor: room.paper,
-              borderRadius: 18,
-              borderWidth: 1.5,
-              borderColor: room.line,
-              paddingTop: 10,
-              paddingBottom: isSay ? 10 : 8,
-              paddingHorizontal: 16,
-              boxShadow: `0 4px 0 ${room.edge}`,
-            }}
-          >
-            <Text
-              style={{
-                fontFamily: fonts.kid,
-                fontSize: 24,
-                lineHeight: 28,
-                color: room.walnut,
-                textAlign: 'center',
-              }}
-            >
-              {said}
-            </Text>
-            {isSay && (
-              <View
-                style={{ marginTop: 8, flexDirection: 'row', gap: 6, justifyContent: 'center' }}
-              >
-                <Block label="답하기" primary small onPress={() => router.push('/chat')} />
-                <Block label="나중에" small onPress={() => setLater(true)} />
-              </View>
-            )}
-            <View
-              style={{
-                position: 'absolute',
-                bottom: -7,
-                left: '50%',
-                marginLeft: -7,
-                width: 14,
-                height: 14,
-                backgroundColor: room.paper,
-                borderRightWidth: 1.5,
-                borderBottomWidth: 1.5,
-                borderColor: room.line,
-                transform: [{ rotate: '45deg' }],
-              }}
-            />
-          </View>
-        </Animated.View>
-      )}
-
-      {/* 아이: 흰 오림 테두리를 깐 종이 인형 */}
+      {/* 아이 */}
       {!real.away && (
         <Animated.View
           style={[
@@ -377,30 +350,26 @@ export function ChildRoom({ real }: { real: RealChild }) {
             onPress={onPoke}
             style={{ transform: [{ scaleX: facing }] }}
           >
-            <View
-              style={{
-                position: 'absolute',
-                left: 0,
-                top: 0,
-                filter: 'drop-shadow(0px 6px 6px rgba(43,36,30,0.28))',
-              }}
-            >
-              <Kid age={age} look={real.look} pose={pose} height={kidH} paper />
-            </View>
-            <View style={{ position: 'relative' }}>
-              <Kid age={age} look={real.look} mood={mood} pose={pose} blink={blink} height={kidH} />
-            </View>
+            <Kid
+              age={age}
+              look={real.look}
+              mood={mood}
+              pose={pose}
+              blink={blink}
+              height={kidH}
+              crayon
+            />
           </Pressable>
           {asleep && (
             <Text
               pointerEvents="none"
               style={{
                 position: 'absolute',
-                right: -14,
-                top: kidH * 0.1,
-                fontFamily: fonts.kid,
-                fontSize: 26,
-                color: room.paper,
+                right: -16,
+                top: kidH * 0.05,
+                fontFamily: fonts.hand,
+                fontSize: 22,
+                color: night.ink,
               }}
             >
               쿨쿨
@@ -409,221 +378,339 @@ export function ChildRoom({ real }: { real: RealChild }) {
         </Animated.View>
       )}
 
-      {/* 아래: 지금과 다음 일정(종이 쪽지), 그 아래 나무 블록 탭 */}
-      <View style={{ position: 'absolute', left: 14, right: 14, bottom: 16, gap: 10 }}>
-        <View
+      {/* 아이의 말: 장면 아래쪽에 손글씨 말풍선 (먼저 건넨 말은 버터색) */}
+      {(asking || poke !== '') && !real.away && (
+        <Animated.View
+          entering={FadeIn.duration(200)}
+          exiting={FadeOut.duration(200)}
+          accessibilityLiveRegion="polite"
           style={{
-            backgroundColor: room.paper,
-            borderRadius: 16,
-            borderWidth: 1.5,
-            borderColor: room.line,
-            paddingVertical: 12,
+            position: 'absolute',
+            left: CARD.left + 12,
+            right: CARD.left + 40,
+            top: CARD.top + CARD.height - 92,
+            backgroundColor: asking ? (dark ? night.butterSoft : colors.butterSoft) : paperRaised,
+            borderWidth: 1,
+            borderColor: asking ? colors.butter : lineC,
+            borderRadius: 20,
+            borderBottomLeftRadius: 6,
+            paddingVertical: 10,
             paddingHorizontal: 14,
-            boxShadow: `0 4px 0 ${room.edge}`,
-            gap: 8,
           }}
         >
           <Text
-            style={{ fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: room.walnut }}
+            style={{
+              fontFamily: fonts.hand,
+              fontSize: age <= 7 ? 22 : 20,
+              lineHeight: 28,
+              color: ink,
+            }}
+          >
+            {asking ? real.say : poke}
+          </Text>
+          {asking && (
+            <Text style={{ fontFamily: fonts.body, fontSize: 13, color: ink2 }}>
+              방금 · {where}
+            </Text>
+          )}
+        </Animated.View>
+      )}
+
+      {/* 장면 아래: 말을 걸었으면 답하기, 아니면 지금·기분·다음 */}
+      <View
+        style={{
+          position: 'absolute',
+          left: 12,
+          right: 12,
+          top: CARD.top + CARD.height + 14,
+          gap: 10,
+        }}
+      >
+        {asking ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={withTap(() => router.push('/chat'))}
+              style={({ pressed }) => ({
+                flex: 1,
+                height: 52,
+                borderRadius: 14,
+                backgroundColor: dark ? night.pink : colors.pink,
+                alignItems: 'center',
+                justifyContent: 'center',
+                boxShadow: pressed ? 'none' : `0 3px 0 ${dark ? night.pinkEdge : colors.pinkEdge}`,
+                transform: [{ translateY: pressed ? 3 : 0 }],
+              })}
+            >
+              <Text
+                style={{
+                  fontFamily: fonts.title,
+                  fontSize: 18,
+                  color: dark ? night.onPink : '#FFF8F1',
+                }}
+              >
+                답하기
+              </Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setLater(true)}
+              hitSlop={8}
+              style={{ paddingHorizontal: 12, minHeight: 48, justifyContent: 'center' }}
+            >
+              <Text
+                style={{
+                  fontFamily: fonts.title,
+                  fontSize: 16,
+                  color: dark ? night.pink : colors.pinkInk,
+                }}
+              >
+                조금 있다가
+              </Text>
+            </Pressable>
+          </View>
+        ) : null}
+
+        <View style={{ ...card, flexDirection: 'row', overflow: 'hidden' }}>
+          <Cell k="지금" ink={ink} ink2={ink2}>
+            <Text
+              numberOfLines={2}
+              style={{ fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: ink }}
+            >
+              {real.doing ?? real.text}
+            </Text>
+          </Cell>
+          <Cell k="기분" ink={ink} ink2={ink2} border={lineC}>
+            <Text style={{ fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: ink }}>
+              {moodWord}
+            </Text>
+          </Cell>
+          <Cell k="다음" ink={ink} ink2={ink2} border={lineC}>
+            {real.next && !real.away ? (
+              <>
+                <Text style={{ fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: ink }}>
+                  {clock(real.next.at)} {real.next.where}
+                </Text>
+                <Text style={{ fontFamily: fonts.body, fontSize: 12, color: ink2 }}>
+                  {inText(real.next.inMin)}
+                </Text>
+              </>
+            ) : (
+              <Text style={{ fontFamily: fonts.body, fontSize: 14, color: ink2 }}>-</Text>
+            )}
+          </Cell>
+        </View>
+
+        {!asking && !!real.doing && real.text !== '' && !real.text.includes(real.doing) && (
+          <Text
+            numberOfLines={2}
+            style={{
+              fontFamily: fonts.body,
+              fontSize: 13,
+              lineHeight: 19,
+              color: ink2,
+              paddingHorizontal: 4,
+            }}
           >
             {real.text}
           </Text>
-          {real.next && !real.away && (
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 10,
-                borderTopWidth: 1.5,
-                borderStyle: 'dashed',
-                borderColor: room.line,
-                paddingTop: 8,
-              }}
-            >
-              <Text
-                style={{ fontFamily: fonts.title, fontSize: 30, lineHeight: 34, color: room.navy }}
-              >
-                {clock(real.next.at)}
-              </Text>
-              <View style={{ flex: 1 }}>
-                <Text style={{ fontFamily: fonts.title, fontSize: 16, color: room.walnut }}>
-                  {real.next.where}
-                </Text>
-                <Text style={{ fontFamily: fonts.body, fontSize: 12, color: room.walnut2 }}>
-                  {inText(real.next.inMin)} · {real.next.doing}
-                </Text>
-              </View>
-            </View>
-          )}
-          {(real.onNextDay || real.onGrow) && (
-            // 시험용: 하루 넘기기, 다음 생일로
-            <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 12 }}>
-              {real.onNextDay && <TestLink label="하루 넘기기" onPress={real.onNextDay} />}
-              {real.onGrow && <TestLink label="한 살 올리기" onPress={real.onGrow} />}
-            </View>
-          )}
-        </View>
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          <Tab icon="map" label="동네" tilt={-1.2} onPress={() => router.push('/town')} />
-          <Tab
-            icon="people"
-            label="친구네"
-            tilt={0.8}
-            dot={real.friendAlert}
-            onPress={() => router.push('/friends')}
-          />
-          <Tab
-            icon="chat"
-            label="대화"
-            tilt={-0.6}
-            dot={real.unanswered}
-            onPress={() => router.push('/chat')}
-          />
-          <Tab icon="log" label="기록" tilt={1.1} onPress={() => router.push('/timeline')} />
-        </View>
+        )}
+        {(real.onNextDay || real.onGrow) && (
+          // 시험용: 하루 넘기기, 다음 생일로
+          <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 12 }}>
+            {real.onNextDay && <TestLink label="하루 넘기기" onPress={real.onNextDay} />}
+            {real.onGrow && <TestLink label="한 살 올리기" onPress={real.onGrow} />}
+          </View>
+        )}
+      </View>
+
+      {/* 아래 탭 (반반: 아이 · 대화 · 친구네 · 동네 · 기록) */}
+      <View
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          bottom: 0,
+          flexDirection: 'row',
+          backgroundColor: paperRaised,
+          borderTopWidth: 1,
+          borderTopColor: lineC,
+          paddingTop: 6,
+          paddingBottom: 14,
+          paddingHorizontal: 6,
+        }}
+      >
+        <Tab
+          icon="home"
+          label={real.name}
+          on
+          ink={ink}
+          ink2={ink2}
+          dark={dark}
+          onPress={() => {}}
+        />
+        <Tab
+          icon="chat"
+          label="대화"
+          dot={real.unanswered}
+          ink={ink}
+          ink2={ink2}
+          dark={dark}
+          onPress={() => router.push('/chat')}
+        />
+        <Tab
+          icon="people"
+          label="친구네"
+          dot={real.friendAlert}
+          ink={ink}
+          ink2={ink2}
+          dark={dark}
+          onPress={() => router.push('/friends')}
+        />
+        <Tab
+          icon="map"
+          label="동네"
+          ink={ink}
+          ink2={ink2}
+          dark={dark}
+          onPress={() => router.push('/town')}
+        />
+        <Tab
+          icon="book"
+          label="기록"
+          ink={ink}
+          ink2={ink2}
+          dark={dark}
+          onPress={() => router.push('/timeline')}
+        />
       </View>
     </Stage>
   );
 }
 
-/** 위쪽 둥근 나무 못 같은 아이콘 버튼 */
-function Peg({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
+function TopIcon({
+  icon,
+  label,
+  color,
+  onPress,
+}: {
+  icon: IconName;
+  label: string;
+  color: string;
+  onPress: () => void;
+}) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={withTap(onPress)}
-      hitSlop={4}
-      style={({ pressed }) => ({
-        width: 44,
-        height: 44,
-        borderRadius: 22,
-        backgroundColor: room.paper,
-        borderWidth: 1.5,
-        borderColor: room.line,
+      style={{
+        width: 48,
+        height: 48,
         alignItems: 'center',
         justifyContent: 'center',
-        boxShadow: pressed ? `0 1px 0 ${room.edge}` : `0 3px 0 ${room.edge}`,
-        transform: [{ translateY: pressed ? 2 : 0 }],
-      })}
+        borderRadius: 24,
+      }}
     >
-      <Icon name={icon} size={22} color={room.walnut} />
+      <Icon name={icon} size={24} color={color} strokeWidth={2} />
     </Pressable>
   );
 }
 
-/** 아래 탭: 살짝씩 다르게 기운 나무 블록. 누르면 쏙 들어간다 */
+function Cell({
+  k,
+  ink2,
+  border,
+  children,
+}: {
+  k: string;
+  ink: string;
+  ink2: string;
+  border?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <View
+      style={{
+        flex: 1,
+        minWidth: 0,
+        paddingTop: 10,
+        paddingBottom: 12,
+        paddingHorizontal: 12,
+        gap: 2,
+        borderLeftWidth: border ? 1 : 0,
+        borderLeftColor: border,
+      }}
+    >
+      <Text style={{ fontFamily: fonts.title, fontSize: 13, lineHeight: 18, color: ink2 }}>
+        {k}
+      </Text>
+      {children}
+    </View>
+  );
+}
+
+/** 아래 탭: 지금 화면은 감색 알약 배경 */
 function Tab({
   icon,
   label,
-  tilt,
+  on,
   dot,
+  ink2,
+  dark,
   onPress,
 }: {
   icon: IconName;
   label: string;
-  tilt: number;
+  on?: boolean;
   dot?: boolean;
+  ink: string;
+  ink2: string;
+  dark: boolean;
   onPress: () => void;
 }) {
+  const active = dark ? night.pink : colors.pinkInk;
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole="tab"
+      accessibilityState={{ selected: !!on }}
       accessibilityLabel={dot ? `${label}, 새 소식 있음` : label}
-      onPress={withTap(onPress)}
-      style={({ pressed }) => ({
-        flex: 1,
-        height: 64,
-        borderRadius: 12,
-        backgroundColor: room.paper,
-        borderWidth: 1.5,
-        borderColor: room.line,
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 3,
-        boxShadow: pressed ? `0 1px 0 ${room.edge}` : `0 5px 0 ${room.edge}`,
-        transform: [{ translateY: pressed ? 4 : 0 }, { rotate: `${tilt}deg` }],
-      })}
+      onPress={on ? undefined : withTap(onPress)}
+      style={{ flex: 1, minHeight: 52, alignItems: 'center', justifyContent: 'center', gap: 2 }}
     >
-      <Icon name={icon} size={22} color={room.navy} />
-      <Text style={{ fontFamily: fonts.title, fontSize: 14, color: room.walnut }}>{label}</Text>
-      {dot && (
-        <View
-          style={{
-            position: 'absolute',
-            top: 7,
-            right: 9,
-            width: 9,
-            height: 9,
-            borderRadius: 5,
-            backgroundColor: room.mustard,
-            borderWidth: 1.5,
-            borderColor: room.paper,
-          }}
-        />
-      )}
-    </Pressable>
-  );
-}
-
-/** 말풍선 안 작은 블록 버튼 (주 버튼은 남색, 나머지는 종이) */
-function Block({
-  label,
-  primary,
-  small,
-  onPress,
-}: {
-  label: string;
-  primary?: boolean;
-  small?: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={withTap(onPress)}
-      style={({ pressed }) => ({
-        height: small ? 36 : 52,
-        paddingHorizontal: small ? 14 : 20,
-        borderRadius: 10,
-        backgroundColor: primary ? room.navy : room.paper,
-        borderWidth: primary ? 0 : 1.5,
-        borderColor: room.line,
-        alignItems: 'center',
-        justifyContent: 'center',
-        boxShadow: pressed ? 'none' : `0 3px 0 ${primary ? room.navyEdge : room.edge}`,
-        transform: [{ translateY: pressed ? 3 : 0 }],
-      })}
-    >
+      <View
+        style={{
+          width: 52,
+          height: 28,
+          borderRadius: 999,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: on ? (dark ? '#4A2B20' : colors.persimmonSoft) : 'transparent',
+        }}
+      >
+        <Icon name={icon} size={22} color={on ? active : ink2} strokeWidth={2} />
+        {dot && (
+          <View
+            style={{
+              position: 'absolute',
+              top: 1,
+              right: 10,
+              width: 8,
+              height: 8,
+              borderRadius: 4,
+              backgroundColor: colors.butter,
+              borderWidth: 1.5,
+              borderColor: dark ? night.panel : colors.panel,
+            }}
+          />
+        )}
+      </View>
       <Text
-        style={{ fontFamily: fonts.title, fontSize: 15, color: primary ? '#FFFFFF' : room.walnut }}
+        numberOfLines={1}
+        style={{ fontFamily: fonts.title, fontSize: 13, lineHeight: 18, color: on ? active : ink2 }}
       >
         {label}
       </Text>
     </Pressable>
-  );
-}
-
-/** 빈 방에 놓인 손글씨 쪽지 */
-function Note({ text }: { text: string }) {
-  return (
-    <Text
-      style={{
-        textAlign: 'center',
-        fontFamily: fonts.kid,
-        fontSize: 24,
-        lineHeight: 30,
-        color: room.walnut,
-        backgroundColor: room.paper,
-        borderRadius: 6,
-        overflow: 'hidden',
-        paddingVertical: 12,
-        paddingHorizontal: 18,
-        transform: [{ rotate: '-2deg' }],
-        boxShadow: `0 4px 0 ${room.edge}`,
-      }}
-    >
-      {text}
-    </Text>
   );
 }

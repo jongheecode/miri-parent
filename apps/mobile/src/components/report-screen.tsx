@@ -101,7 +101,7 @@ function StyleMap({ data, couple }: { data: WeeklyReport; couple: boolean }) {
         marginTop: 20,
         padding: 16,
         paddingBottom: 12,
-        boxShadow: `0 6px 0 ${colors.panelEdge}, 0 16px 30px rgba(110,60,90,0.16)`,
+        boxShadow: `0 6px 0 ${colors.panelEdge}, 0 16px 30px rgba(80,56,30,0.16)`,
       }}
     >
       <Text accessibilityRole="header" style={h2}>
@@ -151,7 +151,7 @@ function StyleMap({ data, couple }: { data: WeeklyReport; couple: boolean }) {
               bottom: 8,
               borderLeftWidth: 2,
               borderStyle: 'dashed',
-              borderColor: '#F6DCE6',
+              borderColor: '#E5DAC8',
             }}
           />
           <View
@@ -162,7 +162,7 @@ function StyleMap({ data, couple }: { data: WeeklyReport; couple: boolean }) {
               right: 8,
               borderTopWidth: 2,
               borderStyle: 'dashed',
-              borderColor: '#F6DCE6',
+              borderColor: '#E5DAC8',
             }}
           />
           {corner('권위주의형', { left: 10, top: 8 })}
@@ -310,7 +310,7 @@ function Card({ children, style }: { children: ReactNode; style?: object }) {
           marginTop: 20,
           padding: 16,
           paddingBottom: 18,
-          boxShadow: `0 6px 0 ${colors.panelEdge}, 0 16px 30px rgba(110,60,90,0.16)`,
+          boxShadow: `0 6px 0 ${colors.panelEdge}, 0 16px 30px rgba(80,56,30,0.16)`,
         },
         style,
       ]}
@@ -447,7 +447,7 @@ function MeView({ data }: { data: WeeklyReport }) {
                     backgroundColor: miss || none ? '#FFFFFF' : colors.pink,
                     borderWidth: miss || none ? 2 : 3,
                     borderStyle: miss ? 'dashed' : 'solid',
-                    borderColor: none ? '#F6DCE6' : miss ? '#F3B8C6' : '#FFFFFF',
+                    borderColor: none ? '#E5DAC8' : miss ? '#D9CCB7' : '#FFFFFF',
                     boxShadow: miss || none ? undefined : `0 3px 0 ${colors.pinkEdge}`,
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -570,7 +570,7 @@ function CoupleView({
               style={{
                 flex: 1,
                 overflow: 'hidden',
-                boxShadow: `0 6px 0 ${p.edge}, 0 14px 26px rgba(110,60,90,0.14)`,
+                boxShadow: `0 6px 0 ${p.edge}, 0 14px 26px rgba(80,56,30,0.14)`,
               }}
             >
               <View style={{ backgroundColor: p.head, paddingVertical: 8, paddingHorizontal: 14 }}>
@@ -637,7 +637,7 @@ function CoupleView({
               paddingBottom: i === 0 ? 10 : 0,
               borderTopWidth: 2,
               borderStyle: 'dashed',
-              borderColor: '#F6DCE6',
+              borderColor: '#E5DAC8',
             }}
           >
             <Text style={{ fontFamily: fonts.title, fontSize: 15, color: colors.ink }}>
@@ -792,7 +792,7 @@ export function ReportScreen({
             top: 0,
             right: 0,
             bottom: 0,
-            backgroundColor: 'rgba(255,236,242,0.62)',
+            backgroundColor: 'rgba(251,246,236,0.62)',
           }}
         />
       </Backdrop>
@@ -848,7 +848,7 @@ export function ReportScreen({
               backgroundColor: '#FFFFFF',
               borderRadius: 999,
               padding: 4,
-              boxShadow: '0 4px 0 #EBD7E1',
+              boxShadow: '0 4px 0 #D9CCB7',
             }}
           >
             {(

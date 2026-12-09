@@ -30,7 +30,7 @@ import { colors, fonts } from '@/theme';
 
 // Friend.dc.html (V2 기능의 화면 목업)
 const body = { fontFamily: fonts.body, color: colors.ink } as const;
-const panelShadow = `0 6px 0 ${colors.panelEdge}, 0 16px 30px rgba(110,60,90,0.16)`;
+const panelShadow = `0 6px 0 ${colors.panelEdge}, 0 16px 30px rgba(80,56,30,0.16)`;
 
 function WaitDot({ delay }: { delay: number }) {
   const y = useSharedValue(0);
@@ -65,12 +65,12 @@ function BondBar({ value }: { value: number }) {
         borderRadius: 7,
         backgroundColor: '#FFFFFF',
         borderWidth: 2,
-        borderColor: '#FFE0EA',
+        borderColor: '#E5DAC8',
         overflow: 'hidden',
       }}
     >
       <Animated.View style={[{ height: '100%', borderRadius: 7, overflow: 'hidden' }, style]}>
-        <Gradient colors={['#FF9EB7', '#7FD8BE']} angle={90} />
+        <Gradient colors={['#C2491D', '#7FD8BE']} angle={90} />
       </Animated.View>
     </View>
   );
@@ -107,7 +107,7 @@ export default function Friend() {
             top: 0,
             right: 0,
             bottom: 0,
-            backgroundColor: 'rgba(255,236,242,0.62)',
+            backgroundColor: 'rgba(251,246,236,0.62)',
           }}
         />
       </Backdrop>
@@ -176,7 +176,7 @@ export default function Friend() {
                     width: 84,
                     borderTopWidth: 3,
                     borderStyle: 'dashed',
-                    borderColor: '#FFC2D2',
+                    borderColor: '#E5DAC8',
                   }}
                 />
               </View>
@@ -260,7 +260,7 @@ export default function Friend() {
               <View
                 style={{
                   borderRadius: 18,
-                  backgroundColor: '#FFF0F4',
+                  backgroundColor: '#F2EADB',
                   paddingVertical: 12,
                   paddingHorizontal: 14,
                 }}
@@ -318,7 +318,7 @@ export default function Friend() {
             <>
               <View style={{ marginTop: 16, flexDirection: 'row', gap: 10 }}>
                 <Pop style={{ flex: 1 }}>
-                  <View style={{ borderRadius: 18, backgroundColor: '#FFF0F4', padding: 12 }}>
+                  <View style={{ borderRadius: 18, backgroundColor: '#F2EADB', padding: 12 }}>
                     <Text style={{ fontFamily: fonts.title, fontSize: 14, color: colors.pinkInk }}>
                       우리 집
                     </Text>
@@ -439,7 +439,7 @@ export default function Friend() {
                       borderRadius: 18,
                       backgroundColor: '#FFFFFF',
                       borderWidth: 2,
-                      borderColor: '#FFE0EA',
+                      borderColor: '#E5DAC8',
                       overflow: 'hidden',
                       paddingTop: 8,
                       paddingHorizontal: 12,
@@ -455,7 +455,7 @@ export default function Friend() {
                           right: 0,
                           top: 25 + i * 28,
                           height: 1,
-                          backgroundColor: '#FFE0EA',
+                          backgroundColor: '#E5DAC8',
                         }}
                       />
                     ))}

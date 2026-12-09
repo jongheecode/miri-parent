@@ -21,7 +21,7 @@ import { colors, fonts } from '@/theme';
 const traitTones = {
   mom: { tag: '엄마 닮음', ink: '#C2672E', bg: '#FFEBDD', color: '#FFB58C' },
   dad: { tag: '아빠 닮음', ink: '#2F79B8', bg: '#E2F1FF', color: '#86C4F7' },
-  own: { tag: '고유 특성', ink: '#FFFFFF', bg: '#FF8FAB', color: '#FF9EB7' },
+  own: { tag: '고유 특성', ink: '#FFFFFF', bg: '#C2491D', color: '#C2491D' },
 };
 const traits = [
   { label: '활발함', mom: 78, dad: 40, kid: 72, from: 'mom' },

@@ -47,7 +47,7 @@ import type { Look } from '@/components/kid';
 
 // Main.dc.html: 홈 동네 지도
 const ease = Easing.bezier(0.4, 0, 0.2, 1);
-export const lightShadow = '0 4px 0 #EBD7E1, 0 8px 16px rgba(110,60,90,0.18)';
+export const lightShadow = '0 4px 0 #D9CCB7, 0 8px 16px rgba(80,56,30,0.18)';
 
 type Sim = 'now' | 'moving' | 'arrived';
 
@@ -58,7 +58,7 @@ export function StatusPill({ dot, text }: { dot: string; text: string }) {
         flexDirection: 'row',
         alignItems: 'center',
         gap: 4,
-        backgroundColor: '#FFF5F8',
+        backgroundColor: '#FFFDF8',
         borderRadius: 999,
         paddingVertical: 2,
         paddingHorizontal: 9,
@@ -155,6 +155,7 @@ export function toRealChild(
     offMap: c.grandparentCare || (!resting && !unanswered && daycare),
     room: !resting && !unanswered && !c.grandparentCare && daycare ? 'school' : place,
     next: resting || c.grandparentCare ? null : nextRoutine(c.ageYears, openSet, now),
+    doing: c.grandparentCare ? '할머니 댁에 있어요' : resting ? '쉬고 있어요' : day.doing,
     face: c.face ?? null,
     ageYears: c.ageYears,
     sub: subByStage[c.stage],
@@ -194,6 +195,7 @@ export type RealChild = {
   offMap?: boolean; // 지도에 없는 곳(어린이집·유치원·할머니 댁)에 있어 지도에 핀이 없다
   room?: PlaceId; // 아이 방(홈)에 깔 실내 사진: 아이가 지금 있는 곳. 어린이집·유치원은 교실(school)
   next?: { where: string; doing: string; at: Date; inMin: number } | null; // 다음 일정 (일과 기준)
+  doing?: string; // 지금 하는 일 (일과 기준, 홈의 '지금' 칸)
   onBack?: () => void; // 동네 지도를 아이 방에서 열었으면 돌아가기
   face?: string | null; // 지금 나이 얼굴 사진 (없으면 이니셜)
   ageYears: number;
@@ -426,7 +428,7 @@ export function HomeScreen({ real }: { real?: RealChild }) {
                       style={{
                         backgroundColor: '#FFFFFF',
                         borderRadius: 16,
-                        boxShadow: '0 4px 0 #EBD7E1, 0 8px 18px rgba(110,60,90,0.24)',
+                        boxShadow: '0 4px 0 #D9CCB7, 0 8px 18px rgba(80,56,30,0.24)',
                         paddingTop: 6,
                         paddingHorizontal: 10,
                         paddingBottom: 8,
@@ -541,7 +543,7 @@ export function HomeScreen({ real }: { real?: RealChild }) {
                   backgroundColor: '#FFFFFF',
                   borderRadius: 16,
                   overflow: 'hidden',
-                  boxShadow: '0 4px 0 #EBD7E1, 0 8px 18px rgba(110,60,90,0.24)',
+                  boxShadow: '0 4px 0 #D9CCB7, 0 8px 18px rgba(80,56,30,0.24)',
                   paddingVertical: 7,
                   paddingHorizontal: 13,
                   fontFamily: fonts.title,
@@ -737,7 +739,7 @@ export function HomeScreen({ real }: { real?: RealChild }) {
               fontSize: 16,
               color: colors.ink,
               backgroundColor: '#FFFFFF',
-              boxShadow: '0 4px 0 #EBD7E1, 0 8px 16px rgba(110,60,90,0.2)',
+              boxShadow: '0 4px 0 #D9CCB7, 0 8px 16px rgba(80,56,30,0.2)',
               borderRadius: 999,
               overflow: 'hidden',
               paddingVertical: 8,
@@ -761,7 +763,7 @@ export function HomeScreen({ real }: { real?: RealChild }) {
           paddingTop: 12,
           paddingHorizontal: 14,
           paddingBottom: 14,
-          boxShadow: `0 6px 0 ${colors.panelEdge}, 0 16px 30px rgba(110,60,90,0.22)`,
+          boxShadow: `0 6px 0 ${colors.panelEdge}, 0 16px 30px rgba(80,56,30,0.22)`,
         }}
       >
         {!inside && sim === 'now' && (
@@ -776,7 +778,7 @@ export function HomeScreen({ real }: { real?: RealChild }) {
                     flex: 1,
                     flexDirection: 'row',
                     gap: 3,
-                    backgroundColor: '#FFF0F4',
+                    backgroundColor: '#F2EADB',
                     borderRadius: 999,
                     padding: 3,
                   }}
@@ -822,7 +824,7 @@ export function HomeScreen({ real }: { real?: RealChild }) {
                 justifyContent: 'space-between',
               }}
             >
-              <TitleRow dot={colors.pink} ring="#FFE0EA" text={cfg.title} />
+              <TitleRow dot={colors.pink} ring="#E5DAC8" text={cfg.title} />
               {real?.onNextDay && (
                 // 개발용 하루 넘기기: 본 버튼 줄을 차지하지 않게 작은 글자 버튼으로
                 <Pressable accessibilityRole="button" onPress={real.onNextDay} hitSlop={8}>
@@ -906,7 +908,7 @@ export function HomeScreen({ real }: { real?: RealChild }) {
                       justifyContent: 'center',
                     }}
                   >
-                    <Text style={{ fontFamily: fonts.title, fontSize: 13, color: '#FF6F86' }}>
+                    <Text style={{ fontFamily: fonts.title, fontSize: 13, color: '#C2491D' }}>
                       1
                     </Text>
                   </View>
@@ -934,7 +936,7 @@ export function HomeScreen({ real }: { real?: RealChild }) {
                   fontFamily: fonts.title,
                   fontSize: 13,
                   color: childHere ? '#FFFFFF' : colors.ink3,
-                  backgroundColor: childHere ? colors.pink : '#FFF0F4',
+                  backgroundColor: childHere ? colors.pink : '#F2EADB',
                   borderRadius: 999,
                   overflow: 'hidden',
                   paddingVertical: 2,

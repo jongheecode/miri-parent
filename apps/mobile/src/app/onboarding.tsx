@@ -31,7 +31,7 @@ export default function Onboarding() {
     <Stage>
       <Backdrop source={balconyImage}>
         <Gradient
-          colors={['rgba(255,236,242,0.55)', 'rgba(255,236,242,0)', 'rgba(255,236,242,0.8)']}
+          colors={['rgba(251,246,236,0.55)', 'rgba(251,246,236,0)', 'rgba(251,246,236,0.8)']}
           positions={[0, 0.3, 1]}
         />
       </Backdrop>
