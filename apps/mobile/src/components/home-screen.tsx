@@ -42,7 +42,7 @@ import {
 import { callName, josa } from '@/lib/korean';
 import { nextRoutine, routine } from '@/lib/routine';
 import { colors, fonts } from '@/theme';
-import type { ChildView } from '@/api';
+import type { ChildView, PlanNow } from '@/api';
 import type { Look } from '@/components/kid';
 
 // Main.dc.html: 홈 동네 지도
@@ -189,6 +189,7 @@ export function toRealChild(
 
 /** 서버에서 온 실제 아이. 없으면 디자인 데모(나이 전환·빨리 감기)로 동작한다 */
 export type RealChild = {
+  id?: number;
   name: string;
   look?: Look; // 홈 캐릭터 생김새
   asleep?: boolean; // 지금 자는 중 (홈 캐릭터가 잠든다)
@@ -198,6 +199,8 @@ export type RealChild = {
   room?: PlaceId; // 아이 방(홈)에 깔 실내 사진: 아이가 지금 있는 곳. 어린이집·유치원은 교실(school)
   next?: { where: string; doing: string; at: Date; inMin: number } | null; // 다음 일정 (일과 기준)
   doing?: string; // 지금 하는 일 (일과 기준, 홈의 '지금' 칸)
+  plan?: PlanNow | null; // 일과표: 지금 다룰 일정 (알림 카드)
+  onPlan?: (p: PlanNow | null) => void;
   temperament?: Record<string, number>; // 프로필: 기질 5축
   daysOld?: number;
   onBack?: () => void; // 동네 지도를 아이 방에서 열었으면 돌아가기

@@ -1,0 +1,160 @@
+package com.miriparent.engine
+
+import java.time.LocalDate
+import java.util.SplittableRandom
+
+/**
+ * 부모가 짜는 일과표 (PRD-v2 4장). 시간이 되면 부모가 보내고, 아이는 순순히 가거나 투덜대거나 거부한다.
+ * 거부하면 부모 대응(W·S)이 다른 응답처럼 지표에 쌓인다. 결과는 전부 이 규칙 데이터로 정한다
+ */
+object Schedule {
+    enum class Place { ACADEMY, PARK, HOME }
+
+    data class Activity(
+        val id: String,
+        val name: String,
+        val place: Place,
+        val minAge: Int,
+        val doing: String, // 홈 상태: "영어 학원에서 수업 듣는 중이에요"
+        val likes: (Temperament) -> Boolean, // 아이가 좋아하는 활동이면 덜 거부한다
+    )
+
+    val activities =
+        listOf(
+            Activity("english", "영어 학원", Place.ACADEMY, 5, "영어 학원에서 수업 듣는 중이에요") { it.persistence >= 60 },
+            Activity("math", "수학 학원", Place.ACADEMY, 7, "수학 학원에서 문제 푸는 중이에요") { it.persistence >= 65 },
+            Activity("piano", "피아노 학원", Place.ACADEMY, 5, "피아노 학원에서 연습하는 중이에요") { it.sensitivity >= 60 },
+            Activity("art", "미술 학원", Place.ACADEMY, 4, "미술 학원에서 그림 그리는 중이에요") { it.curiosity >= 60 },
+            Activity("taekwondo", "태권도", Place.ACADEMY, 5, "태권도장에서 발차기 연습 중이에요") { it.activity >= 60 },
+            Activity("playground", "놀이터 가기", Place.PARK, 1, "놀이터에서 뛰어노는 중이에요") { it.activity >= 40 },
+            Activity("reading", "책 읽기", Place.HOME, 3, "방에서 책 읽는 중이에요") { it.curiosity >= 55 },
+            Activity("homework", "숙제하기", Place.HOME, 7, "방에서 숙제하는 중이에요") { it.persistence >= 70 },
+        )
+
+    fun activity(id: String) = activities.firstOrNull { it.id == id }
+
+    fun allowed(age: Int) = activities.filter { age >= it.minAge }
+
+    const val EARLIEST = 6 * 60 // 6:00부터
+    const val LATEST = 21 * 60 + 30 // 21:30까지 시작
+    const val NOTICE_MINUTES = 10 // 10분 전 알림
+    val LENGTHS = setOf(30, 60, 90, 120, 180)
+
+    enum class Outcome { WENT, GRUDGING, REFUSED, LATE, STAYED, SKIPPED }
+
+    val went = setOf(Outcome.WENT, Outcome.GRUDGING, Outcome.LATE)
+
+    /**
+     * 거부 확률 (PRD-v2 4-2): 0.15 + 스트레스 + 오늘 일정 수 × 0.05 − 신뢰 − 좋아하는 활동이면 0.2. 0.02~0.9로 자른다.
+     * ponytail: 반항 경로(성격 경로)가 생기면 + 0.2를 더한다
+     */
+    fun refusal(
+        stats: ChildStats,
+        blocksToday: Int,
+        liked: Boolean,
+    ): Double =
+        (
+            0.15 +
+                (stats[Stat.STRESS] - 50) / 200 +
+                (blocksToday - 1).coerceAtLeast(0) * 0.05 -
+                (stats[Stat.TRUST] - 50) / 170 -
+                if (liked) 0.2 else 0.0
+        ).coerceIn(0.02, 0.9)
+
+    /** 보냈을 때 아이 반응. 같은 날 같은 블록은 같은 결과 (다시 눌러도 바뀌지 않게) */
+    fun send(
+        seed: Long,
+        blockId: Long,
+        day: LocalDate,
+        refusal: Double,
+    ): Outcome {
+        val roll = SplittableRandom(seed * 31 + blockId * 1_000_003 + day.toEpochDay()).nextDouble()
+        return when {
+            roll < refusal -> Outcome.REFUSED
+            roll < refusal + 0.25 -> Outcome.GRUDGING
+            else -> Outcome.WENT
+        }
+    }
+
+    private fun band(age: Int) =
+        when {
+            age < 7 -> 0
+            age < 13 -> 1
+            else -> 2
+        }
+
+    fun line(
+        outcome: Outcome,
+        a: Activity,
+        age: Int,
+    ): String =
+        when (outcome) {
+            Outcome.WENT -> listOf("응! ${a.name} 갔다 올게!", "다녀오겠습니다!", "다녀올게.")[band(age)]
+            Outcome.GRUDGING -> listOf("힝... 알았어, 갈게.", "아 진짜... 알았어, 간다고.", "...알았어. 가면 되잖아.")[band(age)]
+            Outcome.REFUSED -> listOf("싫어! 안 갈래! 집에 있을 거야!", "오늘 진짜 가기 싫어. 안 가면 안 돼?", "오늘은 안 가. 그냥 좀 내버려 둬.")[band(age)]
+            Outcome.SKIPPED -> listOf("오늘은 쉬는 날이다!", "진짜? 오늘 안 가도 돼? 앗싸!", "오, 웬일이야. 고마워.")[band(age)]
+            Outcome.LATE, Outcome.STAYED -> ""
+        }
+
+    /** 거부했을 때 부모 대응 (PRD-v2 4-2 표). warmth·structure는 다른 응답과 같은 엔진으로 지표에 쌓인다 */
+    enum class Reply(
+        val label: String,
+        val warmth: Int,
+        val structure: Int,
+        val result: Outcome,
+    ) {
+        ASK("왜 가기 싫은지 먼저 물어보기", 2, 1, Outcome.LATE),
+        NEGOTIATE("오늘만 30분 늦게 가자고 하기", 1, 1, Outcome.LATE),
+        REWARD("다녀오면 좋아하는 거 해 준다고 하기", 1, -1, Outcome.WENT),
+        FIRM("약속은 약속이라고 단호하게 말하기", 0, 2, Outcome.GRUDGING),
+        FORCE("화내면서 억지로 보내기", -2, 2, Outcome.GRUDGING),
+        REST("오늘은 쉬게 하기", 2, -1, Outcome.STAYED),
+        IGNORE("알아서 하라고 두기", -1, -2, Outcome.STAYED),
+    }
+
+    private val reasons =
+        listOf(
+            "친구랑 싸워서 학원에서 마주치기 싫어",
+            "숙제를 다 못 해서 혼날까 봐 무서워",
+            "요즘 너무 피곤해",
+            "선생님이 무서워",
+        )
+
+    fun reply(
+        r: Reply,
+        a: Activity,
+        age: Int,
+        seed: Long,
+        day: LocalDate,
+    ): String {
+        val teen = age >= 13
+        return when (r) {
+            Reply.ASK -> "사실... ${reasons[Math.floorMod(seed + day.toEpochDay(), reasons.size.toLong()).toInt()]}. 그래도 말하고 나니까 좀 낫다. 조금 이따 갈게."
+            Reply.NEGOTIATE -> if (teen) "30분 뒤에 갈게. 진짜로." else "30분만 더 놀고 갈게! 약속!"
+            Reply.REWARD -> if (teen) "...진짜지? 알았어." else "진짜? 그럼 갔다 올게!"
+            Reply.FIRM -> if (teen) "알았다고. 간다고." else "흐앙... 알았어, 갈게..."
+            Reply.FORCE -> if (teen) "...(말없이 문을 쾅 닫고 나간다)" else "(울먹이며 신발을 신는다)"
+            Reply.REST -> if (teen) "고마워. 오늘은 진짜 쉬고 싶었어." else "와! 고마워! 오늘은 집에서 놀래!"
+            Reply.IGNORE -> if (teen) "(방에 들어가 휴대폰만 본다)" else "(${a.name}에 안 가고 혼자 논다)"
+        }
+    }
+
+    /** 주간 결산 한 줄: 보낸 일정 수, 거부 수, 자주 쓴 대응. 일정이 없으면 null */
+    fun weekLine(
+        total: Int,
+        refused: Int,
+        skipped: Int,
+        replies: List<Reply>,
+    ): String? {
+        if (total == 0) return null
+        val top = replies.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key
+        val parts =
+            listOfNotNull(
+                "이번 주 일과 ${total}번",
+                if (refused > 0) "가기 싫다고 한 날 ${refused}번" else "거부한 날 없음",
+                if (skipped > 0) "쉬게 해 준 날 ${skipped}번" else null,
+            )
+        val how = top?.let { " 거부할 때는 주로 '${it.label}'를 골랐어요." } ?: ""
+        return parts.joinToString(", ") + "." + how
+    }
+}

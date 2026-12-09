@@ -237,6 +237,7 @@ export type WeeklyReport = {
   talked?: boolean | null; // 이번 주 질문으로 실제로 이야기했는지 (내 답)
   startCoord?: Coord | null; // 양육관 설문으로 본 '처음 생각한 나'
   hasEarlier?: boolean; // 지난주 결산으로 넘길 수 있는지
+  schedule?: string | null; // 일과표 한 줄: 보낸 일정, 거부, 자주 쓴 대응
   shopping?: string | null; // 같이 장 보기 한 줄: '이번 주 간식 3번, 조를 때 대부분 사 줬어요.'
 };
 
@@ -281,6 +282,33 @@ export type Closet = {
   items: Cloth[];
   teen: boolean;
   baseShirt: string; // 원래 옷 색
+};
+// 일과표 (PRD-v2 4장): 부모가 블록을 넣고, 시간이 되면 보내고, 거부하면 대응한다
+export type Activity = { id: string; name: string; place: 'ACADEMY' | 'PARK' | 'HOME' };
+export type Block = {
+  id: number;
+  weekdays: number;
+  start: number;
+  minutes: number;
+  activity: Activity;
+};
+export type ScheduleView = { blocks: Block[]; activities: Activity[]; freeHours: number };
+export type Outcome = 'WENT' | 'GRUDGING' | 'REFUSED' | 'LATE' | 'STAYED' | 'SKIPPED';
+export type PlanNow = {
+  block: Block;
+  at: string;
+  started: boolean;
+  run: {
+    first: Outcome;
+    outcome: Outcome;
+    line: string;
+    by: string | null;
+    mine: boolean;
+    reply: string | null;
+    needsReply: boolean;
+  } | null;
+  replies: { id: string; label: string }[];
+  doing: string;
 };
 export type ShopResult = { kong: number; bought: ShopItem | null; line: string };
 
@@ -381,6 +409,19 @@ export const api = {
     }),
   wear: (childId: number, itemId: string | null) =>
     call<Closet>('POST', `/children/${childId}/closet/wear`, { itemId }),
+  schedule: (childId: number) => call<ScheduleView>('GET', `/children/${childId}/schedule`),
+  addBlock: (
+    childId: number,
+    b: { weekdays: number; start: number; minutes: number; activity: string },
+  ) => call<ScheduleView>('POST', `/children/${childId}/schedule`, b),
+  removeBlock: (childId: number, blockId: number) =>
+    call<ScheduleView>('DELETE', `/children/${childId}/schedule/${blockId}`),
+  planNow: (childId: number) =>
+    call<PlanNow | undefined>('GET', `/children/${childId}/schedule/now`).then((v) => v ?? null),
+  sendPlan: (childId: number, blockId: number, rest = false) =>
+    call<PlanNow>('POST', `/children/${childId}/schedule/${blockId}/send`, { rest }),
+  replyPlan: (childId: number, blockId: number, reply: string) =>
+    call<PlanNow>('POST', `/children/${childId}/schedule/${blockId}/reply`, { reply }),
   registerDevice: (token: string) => call<void>('POST', '/devices', { token }),
   devNextDay: (childId: number) => call<void>('POST', `/dev/children/${childId}/next-day`),
   /** 시험용: 다음 생일로 건너뛴다 */

@@ -4,6 +4,7 @@ import com.miriparent.auth.userId
 import com.miriparent.child.ChildRepository
 import com.miriparent.engine.AgeClock
 import com.miriparent.engine.Economy
+import com.miriparent.engine.Schedule
 import com.miriparent.engine.Catalog
 import com.miriparent.engine.Couple
 import com.miriparent.engine.Effects
@@ -96,6 +97,7 @@ data class WeeklyReport(
     val startCoord: Coord? = null, // 양육관 설문으로 본 '처음 생각한 나' (설문 전이면 null)
     val hasEarlier: Boolean = false, // 이 주 전에도 아이가 있었는지 (지난주 결산으로 넘길 수 있는지)
     val shopping: String? = null, // 같이 장 보기 한 줄 (PRD-v2 8-1). 장 보러 간 적이 없으면 null
+    val schedule: String? = null, // 일과표 한 줄 (PRD-v2 4장). 일과가 없었으면 null
 )
 
 data class TalkedRequest(
@@ -401,6 +403,7 @@ class ReportController(
             startCoord(jwt.userId),
             hasEarlier = from.isAfter(firstDay),
             shopping = shopping(id, from, to),
+            schedule = schedule(id, from, to),
         )
     }
 
@@ -419,6 +422,27 @@ class ReportController(
                 .list()
         val soothed = Economy.soothed(visits.count { it.first == Economy.Reply.BUY })
         return Economy.weekLine(visits.map { it.first }, visits.count { it.second }, soothed)
+    }
+
+    private fun schedule(
+        childId: Long,
+        from: LocalDate,
+        to: LocalDate,
+    ): String? {
+        val runs =
+            jdbc
+                .sql("select r.first, r.reply from schedule_run r join schedule_block b on b.id = r.block_id where b.child_id = ? and r.day between ? and ?")
+                .param(childId)
+                .param(from)
+                .param(to)
+                .query { rs, _ -> rs.getString("first") to rs.getString("reply") }
+                .list()
+        return Schedule.weekLine(
+            runs.size,
+            runs.count { it.first == "REFUSED" },
+            runs.count { it.first == "SKIPPED" },
+            runs.mapNotNull { it.second?.let { r -> Schedule.Reply.valueOf(r) } },
+        )
     }
 
     private fun startCoord(userId: Long): Coord? =

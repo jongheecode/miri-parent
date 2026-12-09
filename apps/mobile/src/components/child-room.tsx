@@ -17,6 +17,7 @@ import Animated, {
 
 import type { RealChild } from '@/components/home-screen';
 import { Icon, type IconName } from '@/components/icons';
+import { PlanCard } from '@/components/plan-card';
 import { Kid, kidAspect, type KidMood, type KidPose } from '@/components/kid';
 import { phaseOf } from '@/components/scene';
 import { STAGE_H, STAGE_W, Stage } from '@/components/screen';
@@ -451,6 +452,9 @@ export function ChildRoom({ real }: { real: RealChild }) {
           gap: 10,
         }}
       >
+        {real.plan && real.onPlan && real.id !== undefined && (
+          <PlanCard childId={real.id} called={called} plan={real.plan} onChange={real.onPlan} />
+        )}
         {asking ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Pressable
@@ -521,16 +525,23 @@ export function ChildRoom({ real }: { real: RealChild }) {
           </View>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Info label="기분" value={moodWord} dark={dark} />
-            <Info
-              label="다음"
-              value={
-                real.next && !real.away
-                  ? `${clock(real.next.at)} ${real.next.where}`
-                  : '정해진 일정 없음'
-              }
-              sub={real.next && !real.away ? inText(real.next.inMin) : undefined}
-              dark={dark}
-            />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="일과표 열기"
+              onPress={withTap(() => router.push('/schedule'))}
+              style={{ flex: 1, flexDirection: 'row' }}
+            >
+              <Info
+                label="다음"
+                value={
+                  real.next && !real.away
+                    ? `${clock(real.next.at)} ${real.next.where}`
+                    : '정해진 일정 없음'
+                }
+                sub={real.next && !real.away ? inText(real.next.inMin) : undefined}
+                dark={dark}
+              />
+            </Pressable>
           </View>
         </View>
 
@@ -891,6 +902,27 @@ function Profile({ real, onClose }: { real: RealChild; onClose: () => void }) {
             <Text style={{ fontFamily: fonts.title, fontSize: 16, color: colors.ink }}>
               성장 기록
             </Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            onPress={withTap(() => {
+              onClose();
+              router.push('/schedule');
+            })}
+            style={({ pressed }) => ({
+              flex: 1,
+              height: 50,
+              borderRadius: 14,
+              borderWidth: 1.5,
+              borderColor: colors.lineStrong,
+              backgroundColor: colors.panel,
+              alignItems: 'center',
+              justifyContent: 'center',
+              boxShadow: pressed ? 'none' : shadow.pressNeutral,
+              transform: [{ translateY: pressed ? 3 : 0 }],
+            })}
+          >
+            <Text style={{ fontFamily: fonts.title, fontSize: 16, color: colors.ink }}>일과표</Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"
