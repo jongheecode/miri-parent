@@ -77,8 +77,16 @@ class BalanceTest {
             }
         }
         val seen = full.flatMap { it.seen }.toSet()
-        val missing = Catalog.events.filter { it.type != EventType.SEASON && it.id !in seen }.map { it.id }
+        // 성격 경로가 걸린 사건은 정해진 양육만 하는 정책으로는 안 나올 수 있어서, 경로를 맞추면 열리는지 따로 본다
+        val missing = Catalog.events.filter { it.type != EventType.SEASON && it.condition.paths.isEmpty() && it.id !in seen }.map { it.id }
         assertTrue(missing.isEmpty(), missing.toString())
+        Catalog.events.filter { it.condition.paths.isNotEmpty() }.forEach { e ->
+            val c = e.condition
+            val stats = ChildStats(Stat.entries.associateWith { s -> c.maxStats[s] ?: c.minStats[s] ?: 50.0 })
+            val ctx = EventContext(c.minAge, stats, Temperament(50, 50, 50, 50, 50), setOf("home", "park", "academy", "school"), path = c.paths.first())
+            assertTrue(EventRules.matches(c, ctx), e.id)
+            assertTrue(!EventRules.matches(c, ctx.copy(path = null)), "${e.id}: 경로 없이는 열리지 않는다")
+        }
         val f = { p: String -> full.first { it.policy == p && it.temperament == "보통" } }
         assertTrue(f("따뜻함").final.getValue(Stat.ATTACHMENT) > f("엄함").final.getValue(Stat.ATTACHMENT) + 20)
     }

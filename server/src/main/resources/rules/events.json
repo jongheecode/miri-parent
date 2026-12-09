@@ -5851,5 +5851,278 @@
       "from": "11-09",
       "to": "11-11"
     }
+  },
+  {
+    "id": "crisis_own_world",
+    "type": "CRISIS",
+    "condition": {
+      "minAge": 13,
+      "maxAge": 15,
+      "maxStats": {
+        "SELF_ESTEEM": 45.0
+      },
+      "paths": [
+        "REBEL",
+        "ANXIOUS"
+      ]
+    },
+    "childLine": "나 원래 이런 사람이야. 신경 꺼. (방문을 잠근다)",
+    "choices": [
+      {
+        "id": "knock",
+        "label": "문 앞에서 기다릴게, 얘기하고 싶을 때 나와",
+        "warmth": 2,
+        "structure": 0,
+        "extra": {
+          "TRUST": 1.0
+        }
+      },
+      {
+        "id": "open",
+        "label": "문 열어, 당장",
+        "warmth": -1,
+        "structure": 2
+      },
+      {
+        "id": "leave",
+        "label": "그래, 알아서 해",
+        "warmth": -1,
+        "structure": -2
+      }
+    ]
+  },
+  {
+    "id": "crisis_night_out",
+    "type": "CRISIS",
+    "condition": {
+      "minAge": 13,
+      "maxAge": 18,
+      "maxStats": {
+        "TRUST": 45.0
+      },
+      "paths": [
+        "REBEL",
+        "ATTENTION"
+      ]
+    },
+    "childLine": "(밤 11시, 전화를 안 받다가 문자가 온다) 친구 집이야. 알아서 갈게.",
+    "choices": [
+      {
+        "id": "pickup",
+        "label": "어디야? 데리러 갈게. 얘기는 내일 하자",
+        "warmth": 2,
+        "structure": 1,
+        "extra": {
+          "TRUST": 1.0
+        }
+      },
+      {
+        "id": "curfew",
+        "label": "지금 당장 들어와. 다음 달까지 외출 금지야",
+        "warmth": -1,
+        "structure": 2
+      },
+      {
+        "id": "ignore",
+        "label": "답장하지 않고 잔다",
+        "warmth": -1,
+        "structure": -2
+      }
+    ]
+  },
+  {
+    "id": "crisis_runaway",
+    "type": "CRISIS",
+    "condition": {
+      "minAge": 13,
+      "maxAge": 18,
+      "maxStats": {
+        "TRUST": 35.0
+      },
+      "paths": [
+        "WITHDRAWN",
+        "AGGRESSIVE"
+      ]
+    },
+    "childLine": "(밤새 연락이 끊겼다가, 아침에 친구 집에서 돌아왔다) …다녀왔어.",
+    "choices": [
+      {
+        "id": "hug",
+        "label": "먼저 안아 주고, 무사해서 다행이라고 말한다",
+        "warmth": 2,
+        "structure": 0,
+        "extra": {
+          "TRUST": 2.0
+        }
+      },
+      {
+        "id": "ask",
+        "label": "밥부터 먹고, 왜 그랬는지 천천히 듣는다",
+        "warmth": 1,
+        "structure": 1,
+        "extra": {
+          "TRUST": 1.0
+        }
+      },
+      {
+        "id": "scold",
+        "label": "다시는 이러지 말라고 크게 혼낸다",
+        "warmth": -1,
+        "structure": 2
+      },
+      {
+        "id": "pass",
+        "label": "아무 일 없었던 것처럼 넘어간다",
+        "warmth": 0,
+        "structure": -1
+      }
+    ]
+  },
+  {
+    "id": "crisis_school_call",
+    "type": "CRISIS",
+    "condition": {
+      "minAge": 7,
+      "maxAge": 18,
+      "paths": [
+        "AGGRESSIVE"
+      ]
+    },
+    "childLine": "(담임 선생님 전화: 친구와 몸싸움이 있었대요) …걔가 먼저 시비 걸었어.",
+    "choices": [
+      {
+        "id": "listen",
+        "label": "무슨 일이었는지 끝까지 듣고, 때린 건 안 된다고 말한다",
+        "warmth": 2,
+        "structure": 1
+      },
+      {
+        "id": "blame",
+        "label": "네가 문제야, 왜 맨날 싸워",
+        "warmth": -2,
+        "structure": 1
+      },
+      {
+        "id": "side",
+        "label": "잘했어, 맞으면 때려야지",
+        "warmth": 1,
+        "structure": -2
+      }
+    ]
+  },
+  {
+    "id": "crisis_dawn_game",
+    "type": "CRISIS",
+    "condition": {
+      "minAge": 10,
+      "maxAge": 18,
+      "paths": [
+        "NEGLECTED",
+        "ATTENTION"
+      ]
+    },
+    "childLine": "(새벽 3시, 방에서 게임 소리가 난다) …잠이 안 와서.",
+    "choices": [
+      {
+        "id": "sit",
+        "label": "옆에 앉아서 요즘 잠이 안 오는 이유를 묻는다",
+        "warmth": 2,
+        "structure": 0,
+        "extra": {
+          "TRUST": 1.0
+        }
+      },
+      {
+        "id": "rule",
+        "label": "밤 12시 이후에는 기기를 거실에 두기로 같이 정한다",
+        "warmth": 1,
+        "structure": 2
+      },
+      {
+        "id": "take",
+        "label": "말없이 기기를 뺏는다",
+        "warmth": -1,
+        "structure": 2
+      }
+    ]
+  },
+  {
+    "id": "crisis_give_up_study",
+    "type": "CRISIS",
+    "condition": {
+      "minAge": 13,
+      "maxAge": 18,
+      "maxStats": {
+        "LEARNING": 35.0
+      },
+      "paths": [
+        "ANXIOUS",
+        "NEGLECTED",
+        "WITHDRAWN"
+      ]
+    },
+    "childLine": "(학교에서 결석 문자가 왔다) 공부해도 어차피 안 돼.",
+    "choices": [
+      {
+        "id": "small",
+        "label": "점수 말고 하고 싶은 게 뭔지부터 같이 찾아보자",
+        "warmth": 2,
+        "structure": 1,
+        "extra": {
+          "LEARNING": 1.0
+        }
+      },
+      {
+        "id": "compare",
+        "label": "옆집 애는 잘만 하던데",
+        "warmth": -2,
+        "structure": 1
+      },
+      {
+        "id": "whatever",
+        "label": "그래, 하기 싫으면 하지 마",
+        "warmth": 0,
+        "structure": -2
+      }
+    ]
+  },
+  {
+    "id": "recovery_counselor",
+    "type": "DAILY",
+    "condition": {
+      "minAge": 7,
+      "maxAge": 18,
+      "paths": [
+        "WITHDRAWN",
+        "AGGRESSIVE",
+        "NEGLECTED",
+        "ATTENTION"
+      ]
+    },
+    "childLine": "(상담 선생님이 면담을 하자고 하셨어) …같이 가 줄 거야?",
+    "choices": [
+      {
+        "id": "go",
+        "label": "당연하지. 같이 가자",
+        "warmth": 2,
+        "structure": 1,
+        "extra": {
+          "TRUST": 1.0,
+          "STRESS": -1.0
+        }
+      },
+      {
+        "id": "alone",
+        "label": "너 혼자 다녀와",
+        "warmth": 0,
+        "structure": 0
+      },
+      {
+        "id": "no",
+        "label": "상담은 무슨, 괜찮아",
+        "warmth": -1,
+        "structure": 0
+      }
+    ]
   }
 ]

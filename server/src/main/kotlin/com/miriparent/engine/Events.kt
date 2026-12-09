@@ -25,6 +25,7 @@ data class Condition(
     val minTemperament: Map<Axis, Int> = emptyMap(),
     val maxTemperament: Map<Axis, Int> = emptyMap(),
     val places: Set<String> = emptySet(), // 이 중 하나가 열려 있어야 한다
+    val paths: Set<Personality.Path> = emptySet(), // 성격 경로가 이 중 하나일 때만 (PRD-v2 2-2 위기와 방황)
 )
 
 data class ChoiceDef(
@@ -54,6 +55,7 @@ data class EventContext(
     val temperament: Temperament,
     val openPlaces: Set<String>,
     val today: java.time.LocalDate? = null, // 시즌 이벤트용 실제 날짜 (배속 모드는 날짜가 없어 시즌 이벤트가 없다)
+    val path: Personality.Path? = null, // 지금 성격 경로 (어리거나 아직 없으면 null)
 )
 
 /** 지난번에 이 이벤트를 받은 뒤로 며칠 지났는지 */
@@ -72,7 +74,8 @@ object EventRules {
             c.maxStats.all { (k, v) -> ctx.stats[k] <= v } &&
             c.minTemperament.all { (k, v) -> ctx.temperament.get(k) >= v } &&
             c.maxTemperament.all { (k, v) -> ctx.temperament.get(k) <= v } &&
-            (c.places.isEmpty() || c.places.any { it in ctx.openPlaces })
+            (c.places.isEmpty() || c.places.any { it in ctx.openPlaces }) &&
+            (c.paths.isEmpty() || ctx.path in c.paths)
 
     /**
      * 오늘 아침에 보낼 이벤트 하나. 우선순위: 아직 안 받은 이정표 → 조건이 맞는 위기(여럿이면 무작위, 위기끼리는 3일 간격) → 일상.

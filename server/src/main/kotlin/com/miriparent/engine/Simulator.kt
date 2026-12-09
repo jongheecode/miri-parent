@@ -53,6 +53,7 @@ class Simulator(
         var placeStatus = emptyMap<String, PlaceStatus>()
         var lastResponseDay = 0
         val history = mutableListOf<Pair<String, Int>>()
+        val answers = mutableListOf<Triple<Int, Int, Int>>() // 날, W, S (성격 경로용 최근 4주)
         val out = mutableListOf<SimDay>()
 
         for (day in 0 until days) {
@@ -60,7 +61,16 @@ class Simulator(
             if (age.ended) break
             placeStatus = PlaceRules.update(places, age.years, placeStatus)
             val open = placeStatus.filterValues { it == PlaceStatus.OPEN }.keys
-            val ctx = EventContext(age.years, stats, temperament, open)
+            val window = answers.filter { it.first > day - 28 }
+            val days = minOf(day, 28)
+            val pattern =
+                Personality.Pattern(
+                    window.map { it.second },
+                    window.map { it.third },
+                    days,
+                    days - window.map { it.first }.toSet().size,
+                )
+            val ctx = EventContext(age.years, stats, temperament, open, path = Personality.path(pattern, temperament, age.years))
             val event = EventRules.pick(events, ctx, history.map { Delivered(it.first, day - it.second) }, rnd)
             var choice: ChoiceDef? = null
             if (event != null) {
@@ -68,6 +78,7 @@ class Simulator(
                 choice = policy.answer(event, day, rnd)
                 if (choice != null) {
                     stats = Effects.apply(stats, choice.toResponse(), temperament, age.years)
+                    answers += Triple(day, choice.warmth, choice.structure)
                     placeStatus = PlaceRules.open(placeStatus, choice.opens)
                     lastResponseDay = day
                 }
