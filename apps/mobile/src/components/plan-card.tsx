@@ -45,6 +45,7 @@ export function PlanCard({
     }
   };
   const name = plan.block.activity.name;
+  const cue = plan.block.activity.cue ?? `${name} 할 시간`;
 
   const btn = (label: string, onPress: () => void, primary = false) => (
     <Pressable
@@ -90,8 +91,8 @@ export function PlanCard({
         borderWidth: 1,
         borderColor: colors.line,
         boxShadow: shadow.paper,
-        padding: 14,
-        gap: 10,
+        padding: run && !run.needsReply ? 10 : 14,
+        gap: run && !run.needsReply ? 4 : 10,
       }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -110,7 +111,7 @@ export function PlanCard({
           일과표 {plan.at}
         </Text>
         <Text style={{ flex: 1, fontFamily: fonts.title, fontSize: 16, color: colors.ink }}>
-          {run ? name : plan.started ? `${name} 갈 시간이에요` : `곧 ${name} 갈 시간이에요`}
+          {run ? name : plan.started ? `${cue}이에요` : `곧 ${cue}이에요`}
         </Text>
         {!run?.needsReply && (
           <Pressable
@@ -127,7 +128,10 @@ export function PlanCard({
       </View>
 
       {run && (
-        <Text style={{ fontFamily: fonts.hand, fontSize: 20, lineHeight: 26, color: colors.ink }}>
+        <Text
+          numberOfLines={run.needsReply ? undefined : 1}
+          style={{ fontFamily: fonts.hand, fontSize: 20, lineHeight: 26, color: colors.ink }}
+        >
           {run.line}
         </Text>
       )}

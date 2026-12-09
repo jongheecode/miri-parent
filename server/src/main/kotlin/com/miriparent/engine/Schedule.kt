@@ -17,7 +17,20 @@ object Schedule {
         val minAge: Int,
         val doing: String, // 홈 상태: "영어 학원에서 수업 듣는 중이에요"
         val likes: (Temperament) -> Boolean, // 아이가 좋아하는 활동이면 덜 거부한다
-    )
+    ) {
+        /** 알림 문장: "영어 학원 갈 시간", "책 읽을 시간" */
+        val cue: String
+            get() =
+                when (id) {
+                    "reading" -> "책 읽을 시간"
+                    "homework" -> "숙제할 시간"
+                    "playground" -> "놀이터 갈 시간"
+                    else -> "$name 갈 시간"
+                }
+
+        /** 보냈을 때 순순히 하는 말의 앞부분 */
+        val off: String get() = if (place == Place.HOME) "지금 할게" else "$name 갔다 올게"
+    }
 
     val activities =
         listOf(
@@ -89,10 +102,10 @@ object Schedule {
         age: Int,
     ): String =
         when (outcome) {
-            Outcome.WENT -> listOf("응! ${a.name} 갔다 올게!", "다녀오겠습니다!", "다녀올게.")[band(age)]
-            Outcome.GRUDGING -> listOf("힝... 알았어, 갈게.", "아 진짜... 알았어, 간다고.", "...알았어. 가면 되잖아.")[band(age)]
-            Outcome.REFUSED -> listOf("싫어! 안 갈래! 집에 있을 거야!", "오늘 진짜 가기 싫어. 안 가면 안 돼?", "오늘은 안 가. 그냥 좀 내버려 둬.")[band(age)]
-            Outcome.SKIPPED -> listOf("오늘은 쉬는 날이다!", "진짜? 오늘 안 가도 돼? 앗싸!", "오, 웬일이야. 고마워.")[band(age)]
+            Outcome.WENT -> listOf("응! ${a.off}!", "응, ${a.off}.", "알았어. ${a.off}.")[band(age)]
+            Outcome.GRUDGING -> listOf("힝... 알았어, ${a.off}.", "아 진짜... 알았어, ${a.off}.", "...알았어. 하면 되잖아.")[band(age)]
+            Outcome.REFUSED -> listOf("싫어! 안 할래! 놀 거야!", "오늘 진짜 하기 싫어. 안 하면 안 돼?", "오늘은 안 해. 그냥 좀 내버려 둬.")[band(age)]
+            Outcome.SKIPPED -> listOf("오늘은 쉬는 날이다!", "진짜? 오늘 안 해도 돼? 앗싸!", "오, 웬일이야. 고마워.")[band(age)]
             Outcome.LATE, Outcome.STAYED -> ""
         }
 
@@ -112,6 +125,13 @@ object Schedule {
         IGNORE("알아서 하라고 두기", -1, -2, Outcome.STAYED),
     }
 
+    private val homeReasons =
+        listOf(
+            "오늘 밖에서 속상한 일이 있었어",
+            "너무 어려워서 하기 싫어",
+            "지금 하던 놀이 끝내고 싶어",
+        )
+
     private val reasons =
         listOf(
             "친구랑 싸워서 학원에서 마주치기 싫어",
@@ -129,13 +149,16 @@ object Schedule {
     ): String {
         val teen = age >= 13
         return when (r) {
-            Reply.ASK -> "사실... ${reasons[Math.floorMod(seed + day.toEpochDay(), reasons.size.toLong()).toInt()]}. 그래도 말하고 나니까 좀 낫다. 조금 이따 갈게."
-            Reply.NEGOTIATE -> if (teen) "30분 뒤에 갈게. 진짜로." else "30분만 더 놀고 갈게! 약속!"
-            Reply.REWARD -> if (teen) "...진짜지? 알았어." else "진짜? 그럼 갔다 올게!"
-            Reply.FIRM -> if (teen) "알았다고. 간다고." else "흐앙... 알았어, 갈게..."
+            Reply.ASK -> {
+                val list = if (a.place == Place.ACADEMY) reasons else homeReasons
+                "사실... ${list[Math.floorMod(seed + day.toEpochDay(), list.size.toLong()).toInt()]}. 그래도 말하고 나니까 좀 낫다. 조금 이따 할게."
+            }
+            Reply.NEGOTIATE -> if (teen) "30분 뒤에 할게. 진짜로." else "30분만 더 놀고 할게! 약속!"
+            Reply.REWARD -> if (teen) "...진짜지? 알았어." else "진짜? 그럼 ${a.off}!"
+            Reply.FIRM -> if (teen) "알았다고. 한다고." else "흐앙... 알았어, ${a.off}..."
             Reply.FORCE -> if (teen) "...(말없이 문을 쾅 닫고 나간다)" else "(울먹이며 신발을 신는다)"
             Reply.REST -> if (teen) "고마워. 오늘은 진짜 쉬고 싶었어." else "와! 고마워! 오늘은 집에서 놀래!"
-            Reply.IGNORE -> if (teen) "(방에 들어가 휴대폰만 본다)" else "(${a.name}에 안 가고 혼자 논다)"
+            Reply.IGNORE -> if (teen) "(방에 들어가 휴대폰만 본다)" else "(${a.name}은 안 하고 혼자 논다)"
         }
     }
 

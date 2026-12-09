@@ -29,6 +29,7 @@ data class ActivityView(
     val id: String,
     val name: String,
     val place: Schedule.Place,
+    val cue: String = name, // "영어 학원 갈 시간", "책 읽을 시간"
 )
 
 data class BlockView(
@@ -103,7 +104,7 @@ class ScheduleController(
 
     private fun ageOf(c: ChildRow) = AgeClock.ageAt(ChronoUnit.DAYS.between(c.bornOn, today()).toInt().coerceAtLeast(0)).years
 
-    private fun Schedule.Activity.view() = ActivityView(id, name, place)
+    private fun Schedule.Activity.view() = ActivityView(id, name, place, cue)
 
     private fun blocks(childId: Long): List<BlockView> =
         jdbc
@@ -303,8 +304,8 @@ class ScheduleController(
         val text =
             when (outcome) {
                 Schedule.Outcome.SKIPPED -> "${who}가 오늘 ${josa(a.name, "은", "는")} 쉬게 했어요."
-                Schedule.Outcome.REFUSED -> "${name}가 ${a.name} 안 가겠대요. 어떻게 할까요?"
-                else -> "${who}가 ${name}를 ${a.name}에 보냈어요."
+                Schedule.Outcome.REFUSED -> "${name}가 ${josa(a.name, "을", "를")} 안 하겠대요. 어떻게 할까요?"
+                else -> "${who}가 ${name}에게 ${josa(a.name, "을", "를")} 시켰어요."
             }
         push.toFamily(c.familyId, "일과표", text, mapOf("type" to "schedule", "childId" to c.id), exceptUser = jwt.userId)
         return nowView(c, b, jwt.userId)
@@ -384,7 +385,7 @@ class ScheduleController(
                     push.toFamily(
                         familyId,
                         "일과표",
-                        "${if (left > 0) "${left}분 뒤" else "지금"} ${a.name} 갈 시간이에요. ${called(name)}를 보낼까요?",
+                        "${if (left > 0) "${left}분 뒤" else "지금"} ${a.cue}이에요. ${called(name)}에게 알려 줄까요?",
                         mapOf("type" to "schedule", "childId" to childId),
                     )
                 }

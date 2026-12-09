@@ -59,7 +59,7 @@ export default function Home() {
       real={{
         ...real,
         ...(there && plan
-          ? { doing: plan.doing, room: room[plan.block.activity.place], asleep: false }
+          ? { doing: plan.doing, text: '', room: room[plan.block.activity.place], asleep: false }
           : {}),
         id: child.id,
         plan,

@@ -28,7 +28,7 @@ jest.mock('@/api', () => ({
 }));
 const mocked = api as unknown as Record<string, jest.Mock<(...a: unknown[]) => Promise<unknown>>>;
 
-const english = { id: 'english', name: '영어 학원', place: 'ACADEMY' as const };
+const english = { id: 'english', name: '영어 학원', place: 'ACADEMY' as const, cue: '영어 학원 갈 시간' };
 const block = { id: 7, weekdays: 21, start: 1020, minutes: 90, activity: english };
 const plan: PlanNow = {
   block,

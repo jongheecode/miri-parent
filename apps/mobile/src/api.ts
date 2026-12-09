@@ -284,7 +284,12 @@ export type Closet = {
   baseShirt: string; // 원래 옷 색
 };
 // 일과표 (PRD-v2 4장): 부모가 블록을 넣고, 시간이 되면 보내고, 거부하면 대응한다
-export type Activity = { id: string; name: string; place: 'ACADEMY' | 'PARK' | 'HOME' };
+export type Activity = {
+  id: string;
+  name: string;
+  place: 'ACADEMY' | 'PARK' | 'HOME';
+  cue?: string; // '영어 학원 갈 시간', '책 읽을 시간'
+};
 export type Block = {
   id: number;
   weekdays: number;
