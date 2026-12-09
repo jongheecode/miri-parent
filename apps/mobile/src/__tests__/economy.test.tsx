@@ -69,7 +69,9 @@ const base: Missions = {
 };
 
 describe('커플 미션', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
 
   test('질문에 답하면 둘의 답이 열리고 콩이 늘어난다', async () => {
     mocked.missions.mockResolvedValue(base);

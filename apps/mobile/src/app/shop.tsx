@@ -90,7 +90,7 @@ export default function ShopScreen() {
 
   return (
     <Stage>
-      <View style={{ height: 330 }}>
+      <View style={{ height: 400 }}>
         <Image
           source={interiorImages.store}
           accessibilityLabel="동네 편의점 안"
@@ -136,9 +136,9 @@ export default function ShopScreen() {
             <View
               style={{
                 position: 'absolute',
-                left: 150,
-                right: 16,
-                top: 86,
+                left: 118,
+                right: 14,
+                top: 66,
                 backgroundColor: colors.panel,
                 borderRadius: 18,
                 padding: 12,
@@ -146,17 +146,17 @@ export default function ShopScreen() {
               }}
             >
               <Text
-                style={{ fontFamily: fonts.hand, fontSize: 21, lineHeight: 27, color: colors.ink }}
+                style={{ fontFamily: fonts.hand, fontSize: 19, lineHeight: 25, color: colors.ink }}
               >
                 {line}
               </Text>
             </View>
-            <View style={{ position: 'absolute', left: 24, bottom: -6 }}>
+            <View style={{ position: 'absolute', left: 18, bottom: -16 }}>
               <View style={{ position: 'absolute', left: 0, top: 0 }}>
-                <Kid age={child.ageYears} look={child.look} height={230} paper />
+                <Kid age={child.ageYears} look={child.look} height={280} paper />
               </View>
               <View style={{ position: 'relative' }}>
-                <Kid age={child.ageYears} look={child.look} mood={mood} height={230} />
+                <Kid age={child.ageYears} look={child.look} mood={mood} height={280} />
               </View>
             </View>
           </>

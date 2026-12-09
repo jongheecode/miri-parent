@@ -74,6 +74,7 @@ function Writing({
 }) {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [error, setError] = useState('');
   const send = async () => {
     if (busy || !text.trim()) return;
@@ -82,6 +83,7 @@ function Writing({
     try {
       await onSend(text.trim());
       setText('');
+      setEditing(false);
     } catch {
       setError('보내지 못했어요. 다시 보내 주세요.');
     } finally {
@@ -104,36 +106,49 @@ function Writing({
             <Text style={body}>
               {m.partnerDone
                 ? '짝꿍은 이미 썼어요. 나도 쓰면 서로의 글이 열려요.'
-                : '둘 다 쓰면 서로의 글이 열려요.'}
+                : m.mine
+                  ? '짝꿍이 쓰면 서로의 글이 열려요.'
+                  : '둘 다 쓰면 서로의 글이 열려요.'}
             </Text>
           )}
-          <TextInput
-            accessibilityLabel={placeholder}
-            value={text}
-            onChangeText={setText}
-            placeholder={m.mine ? '고쳐 쓰기' : placeholder}
-            placeholderTextColor={colors.ink3}
-            multiline
-            maxLength={300}
-            style={{
-              minHeight: 64,
-              borderRadius: 14,
-              borderWidth: 1,
-              borderColor: colors.lineStrong,
-              backgroundColor: colors.panel,
-              padding: 12,
-              fontFamily: fonts.body,
-              fontSize: 15,
-              color: colors.ink,
-              textAlignVertical: 'top',
-            }}
-          />
-          <PrimaryButton
-            label={m.mine ? '고쳐서 보내기' : '보내기'}
-            height={44}
-            disabled={busy || !text.trim()}
-            onPress={send}
-          />
+          {m.mine && !editing ? (
+            <SecondaryButton
+              label="고쳐 쓰기"
+              height={40}
+              fontSize={15}
+              onPress={() => setEditing(true)}
+            />
+          ) : (
+            <>
+              <TextInput
+                accessibilityLabel={placeholder}
+                value={text}
+                onChangeText={setText}
+                placeholder={placeholder}
+                placeholderTextColor={colors.ink3}
+                multiline
+                maxLength={300}
+                style={{
+                  minHeight: 64,
+                  borderRadius: 14,
+                  borderWidth: 1,
+                  borderColor: colors.lineStrong,
+                  backgroundColor: colors.panel,
+                  padding: 12,
+                  fontFamily: fonts.body,
+                  fontSize: 15,
+                  color: colors.ink,
+                  textAlignVertical: 'top',
+                }}
+              />
+              <PrimaryButton
+                label={m.mine ? '고쳐서 보내기' : '보내기'}
+                height={44}
+                disabled={busy || !text.trim()}
+                onPress={send}
+              />
+            </>
+          )}
           {error !== '' && <Text style={[body, { color: colors.down }]}>{error}</Text>}
         </>
       )}
