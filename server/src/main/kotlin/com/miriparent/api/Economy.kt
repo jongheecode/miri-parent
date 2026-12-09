@@ -394,7 +394,7 @@ class EconomyController(
             open = age in kind.minAge..kind.maxAge,
             left = (kind.dailyLimit - boughtSince(c.id, kind, today())).coerceAtLeast(0),
             wanted = wanted.view(),
-            line = Economy.begLine(wanted, soothed),
+            line = Economy.begLine(wanted, soothed, age),
             items = Economy.itemsOf(kind).map { it.view() },
             budget = kind.budget,
             kind = kind,
@@ -419,7 +419,7 @@ class EconomyController(
             req.itemId?.let { itemId ->
                 Economy.itemsOf(kind).firstOrNull { it.id == itemId } ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "없는 물건")
             }
-        val out = Economy.respond(req.reply, wanted, other, c.temperament.current, view.soothed)
+        val out = Economy.respond(req.reply, wanted, other, c.temperament.current, view.soothed, ageOf(c))
         val item = out.bought
         if (item != null) {
             val paid =

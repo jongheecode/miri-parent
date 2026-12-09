@@ -3,6 +3,7 @@ package com.miriparent.llm
 import com.miriparent.engine.Axis
 import com.miriparent.engine.Rules
 import com.miriparent.engine.Source
+import com.miriparent.engine.Speech
 import com.miriparent.engine.Temperament
 import org.springframework.stereotype.Component
 import tools.jackson.databind.json.JsonMapper
@@ -109,7 +110,8 @@ class Dialogue(
                     .keys
                     .joinToString(", ") { axisNames.getValue(it) }
             return "아이 시트\n이름: ${s.name}\n나이: ${s.ageYears}살\n기질: $traits\n" +
-                (if (resemble.isNotEmpty()) "부모를 닮은 기질: $resemble\n" else "")
+                (if (resemble.isNotEmpty()) "부모를 닮은 기질: $resemble\n" else "") +
+                Speech.prompt(s.ageYears) + "\n"
         }
 
         /** 미리 만든 대사 (0~1세, 그리고 LLM이 없거나 안전 검사에 걸렸을 때) */
@@ -119,8 +121,10 @@ class Dialogue(
         ): String {
             val lines =
                 when {
-                    ageYears <= 1 -> listOf("마…마!", "아부부…", "까르르!", "음마, 음마")
-                    ageYears <= 3 -> listOf("응! 좋아!", "왜애?", "또 해!", "엄마 같이!")
+                    ageYears == 0 -> listOf("아부부…", "까르르!", "으앙…", "(방긋)")
+                    ageYears == 1 -> listOf("엄마!", "맘마!", "또!", "싫어")
+                    ageYears == 2 -> listOf("응! 좋아!", "왜애?", "또 해!", "엄마 같이!")
+                    ageYears == 3 -> listOf("응! 좋아!", "왜? 왜 그래?", "나도 할래!", "엄마 같이 해!")
                     ageYears <= 6 -> listOf("알았어! 엄마 최고!", "음… 그럼 내일 또 하자!", "엄마, 나 안아 줘", "히히, 알겠어")
                     else -> listOf("알았어.", "응, 그렇게 할게.", "생각해 볼게.", "고마워.")
                 }
@@ -151,6 +155,7 @@ class Dialogue(
         // utterance·emotion만 읽는다. 다른 필드(점수, 지표 등)가 와도 무시된다
         val utterance = node["utterance"]?.asString()?.trim().orEmpty()
         if (!classifier.childLineSafe(utterance)) return fallback
+        if (!Speech.fits(utterance, age)) return fallback // 나이에 안 맞게 긴 말은 규칙 엔진이 막는다
         return Line(utterance, node["emotion"]?.asString()?.take(10) ?: "보통", fromLlm = true)
     }
 }

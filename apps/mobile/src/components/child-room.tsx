@@ -41,11 +41,17 @@ const academyRoom = require('../../assets/images/room/academy.jpg');
 const CENTER = STAGE_W / 2;
 
 // 눌렀을 때 하는 말 (나이대·기분별). 화면 연출이라 규칙 엔진과 상관없다
-const pokes: Record<'baby' | 'kid' | 'teen', Record<KidMood, string[]>> = {
+// 2~3살은 두세 단어 (PRD-v2 1-1 말투 기준)
+const pokes: Record<'baby' | 'toddler' | 'kid' | 'teen', Record<KidMood, string[]>> = {
   baby: {
     happy: ['까르르!', '헤헤…', '바바바!', '꺄아!'],
     normal: ['우?', '바바…', '헤에…'],
     sad: ['으앙…', '흐엥…', '우우…'],
+  },
+  toddler: {
+    happy: ['까르르!', '헤헤, 또!', '놀자!', '간지러!'],
+    normal: ['응?', '왜애?', '뭐 해?'],
+    sad: ['힝…', '안아 줘…', '싫어…'],
   },
   kid: {
     happy: ['간지러워!', '헤헤, 왜 불러?', '나 오늘 기분 좋아!', '놀자 놀자!'],
@@ -92,7 +98,7 @@ export function ChildRoom({ real }: { real: RealChild }) {
   const mood = moodOf(real.mood);
   const asleep = !!real.asleep;
   const reduced = useReducedMotion();
-  const group = age <= 1 ? 'baby' : age >= 13 ? 'teen' : 'kid';
+  const group = age <= 1 ? 'baby' : age <= 3 ? 'toddler' : age >= 13 ? 'teen' : 'kid';
 
   const [facing, setFacing] = useState<1 | -1>(1);
   const [walking, setWalking] = useState(false);

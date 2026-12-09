@@ -131,7 +131,33 @@ object Economy {
     fun begLine(
         item: Item,
         soothed: Boolean = false,
-    ) = if (soothed) "${item.name} 안 사 주면 집에 안 갈 거야!" else "이거 사 줘! ${item.name}!"
+        age: Int = 7,
+    ) = when {
+        age <= 1 -> if (soothed) "줘어! (바닥에 드러눕는다)" else "이거 줘!"
+        age == 2 -> if (soothed) "사 줘어! (바닥에 드러눕는다)" else "이거 사 줘!"
+        age == 3 && soothed -> "안 사 주면 안 가!"
+        soothed -> "${item.name} 안 사 주면 집에 안 갈 거야!"
+        else -> "이거 사 줘! ${item.name}!"
+    }
+
+    /** 네 살 전 아이의 짧은 반응 (PRD-v2 1-1: 1살 한두 단어, 2살 두세 단어, 3살 짧은 문장) */
+    private fun toddler(
+        reply: Reply,
+        stubborn: Boolean,
+        soothed: Boolean,
+        age: Int,
+    ): String =
+        when (reply) {
+            Reply.BUY -> if (age <= 1) "좋아!" else "와! 고마워!"
+            Reply.SUGGEST -> if (soothed || stubborn) "힝… 그것도 좋아." else "이것도 좋아!"
+            Reply.NO ->
+                when {
+                    soothed -> "싫어 싫어! (바닥에 주저앉아 울어요)"
+                    stubborn -> "치… 다음엔 꼭!"
+                    else -> "힝… 알았어."
+                }
+            Reply.CHOOSE -> "내가 골랐어!"
+        }.let { if (age <= 1 && it.split(' ').size > 2) "힝…" else it }
 
     /** 조를 때 부모 대응 */
     enum class Reply { BUY, SUGGEST, NO, CHOOSE }
@@ -153,9 +179,20 @@ object Economy {
         other: Item?,
         temperament: Temperament,
         soothed: Boolean = false,
+        age: Int = 7,
     ): Outcome {
         val stubborn = temperament.persistence >= 60
         val budget = wanted.shop.budget
+        if (age < 4) {
+            val pick =
+                when (reply) {
+                    Reply.BUY -> wanted
+                    Reply.SUGGEST -> other ?: wanted
+                    Reply.NO -> null
+                    Reply.CHOOSE -> if (wanted.price <= budget) wanted else itemsOf(wanted.shop).filter { it.price <= budget }.maxBy { it.price }
+                }
+            return Outcome(pick, toddler(reply, stubborn, soothed, age))
+        }
         return when (reply) {
             Reply.BUY -> Outcome(wanted, if (soothed) "히히, 역시 조르면 사 주지!" else thanks(wanted))
             Reply.SUGGEST -> {
@@ -262,6 +299,9 @@ object Economy {
         age: Int,
     ): String =
         when {
+            age == 0 -> "까르르!"
+            age <= 1 -> if (favorite) "좋아!" else "옷!"
+            age <= 3 -> if (favorite) "와! 이거 좋아!" else "고마워!"
             age >= TEEN_AGE && favorite -> "오, 이거 괜찮네. 고마워."
             age >= TEEN_AGE -> "음... 내 취향은 아닌데. 다음엔 내가 고를래."
             favorite -> "와! ${cloth.name}! 나 이거 제일 좋아!"

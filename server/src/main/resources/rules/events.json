@@ -41,7 +41,7 @@
         "home"
       ]
     },
-    "childLine": "이거 싫어! 안 먹어!",
+    "childLine": "싫어! 안 먹어!",
     "choices": [
       {
         "id": "one_bite",
@@ -79,7 +79,7 @@
       "minAge": 2,
       "maxAge": 5
     },
-    "childLine": "이거 사 줘! 사 줘어!",
+    "childLine": "이거 사 줘어!",
     "choices": [
       {
         "id": "name_feeling",
@@ -146,7 +146,7 @@
         "park"
       ]
     },
-    "childLine": "엄마, 미끄럼틀 한 번만 더 탈래!",
+    "childLine": "미끄럼틀 한 번만 더 탈래!",
     "choices": [
       {
         "id": "three_more",
@@ -248,7 +248,7 @@
         "STRESS": 60.0
       }
     },
-    "childLine": "…몰라. 말 안 해.",
+    "childLine": "…몰라. 안 해.",
     "choices": [
       {
         "id": "sit_wait",
@@ -587,7 +587,7 @@
         "home"
       ]
     },
-    "childLine": "안 자! 안 자아! (졸린데 버틴다)",
+    "childLine": "안 자아! (졸린데 버틴다)",
     "choices": [
       {
         "id": "routine",
@@ -625,7 +625,7 @@
         "home"
       ]
     },
-    "childLine": "치카 싫어! 안 해!",
+    "childLine": "치카 싫어!",
     "choices": [
       {
         "id": "doll_first",
@@ -663,7 +663,7 @@
       "minAge": 2,
       "maxAge": 3
     },
-    "childLine": "내가! 내가 할 거야! (신발을 거꾸로 신는다)",
+    "childLine": "내가! 내가 할래! (신발을 거꾸로 신는다)",
     "choices": [
       {
         "id": "wait",
@@ -831,7 +831,7 @@
         "home"
       ]
     },
-    "childLine": "한 권만 더 읽어 줘!",
+    "childLine": "한 권 더!",
     "choices": [
       {
         "id": "one_more",
@@ -948,7 +948,7 @@
       "minAge": 2,
       "maxAge": 4
     },
-    "childLine": "이 옷 싫어! 노란 옷 입을래!",
+    "childLine": "노란 옷 입을래!",
     "choices": [
       {
         "id": "pick_two",
@@ -983,7 +983,7 @@
         "home"
       ]
     },
-    "childLine": "정리 싫어… 엄마가 해.",
+    "childLine": "엄마가 치워!",
     "choices": [
       {
         "id": "song",
@@ -1024,7 +1024,7 @@
         "home"
       ]
     },
-    "childLine": "만화 하나만 더 볼래!",
+    "childLine": "만화 더 볼래!",
     "choices": [
       {
         "id": "promise",
@@ -1438,7 +1438,7 @@
         "park"
       ]
     },
-    "childLine": "이 벌레 이름 뭐야? 집에 데려갈래!",
+    "childLine": "이 벌레 뭐야? 데려갈래!",
     "choices": [
       {
         "id": "observe",
@@ -1816,7 +1816,7 @@
       "minAge": 2,
       "maxAge": 2
     },
-    "childLine": "가지 마! 같이 있어!",
+    "childLine": "엄마 가지 마!",
     "choices": [
       {
         "id": "ritual",
@@ -1861,7 +1861,7 @@
         "home"
       ]
     },
-    "childLine": "나 변기에서 쉬 했어!",
+    "childLine": "나 쉬 했어!",
     "choices": [
       {
         "id": "high_five",
@@ -1899,7 +1899,7 @@
       "minAge": 3,
       "maxAge": 3
     },
-    "childLine": "친구 생일파티 가도 돼? 선물 내가 고를래!",
+    "childLine": "생일파티 가도 돼? 내가 고를래!",
     "choices": [
       {
         "id": "choose",
@@ -2025,7 +2025,7 @@
         "ATTACHMENT": 35.0
       }
     },
-    "childLine": "가지 마! 가지 마아! (화장실만 가도 운다)",
+    "childLine": "엄마! 엄마아! (화장실만 가도 운다)",
     "choices": [
       {
         "id": "promise",
@@ -2159,7 +2159,7 @@
         "TRUST": 45.0
       }
     },
-    "childLine": "어린이집 안 가! 친구들 싫어!",
+    "childLine": "어린이집 안 가!",
     "choices": [
       {
         "id": "ask",
@@ -2376,7 +2376,7 @@
         "REGULATION": 36.0
       }
     },
-    "childLine": "으아아앙! 집에 안 가! (마트 바닥에 드러눕는다)",
+    "childLine": "으아앙! 안 가! (마트 바닥에 드러눕는다)",
     "choices": [
       {
         "id": "calm_spot",
@@ -2411,7 +2411,7 @@
       "minAge": 2,
       "maxAge": 18
     },
-    "childLine": "오늘 어린이날이야! 나 오늘 뭐 해?",
+    "childLine": "어린이날! 뭐 해?",
     "season": {
       "from": "05-01",
       "to": "05-05"
@@ -2450,7 +2450,7 @@
       "minAge": 2,
       "maxAge": 6
     },
-    "childLine": "새 반 됐어… 선생님도 바뀌었어.",
+    "childLine": "선생님 바뀌었어…",
     "season": {
       "from": "03-02",
       "to": "03-06"
@@ -2492,7 +2492,7 @@
       "minAge": 2,
       "maxAge": 12
     },
-    "childLine": "산타 할아버지 진짜 와? 나 올해 착한 어린이였어?",
+    "childLine": "산타 할아버지 와?",
     "season": {
       "from": "12-20",
       "to": "12-25"

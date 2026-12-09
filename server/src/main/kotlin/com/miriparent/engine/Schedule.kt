@@ -101,6 +101,23 @@ object Schedule {
         a: Activity,
         age: Int,
     ): String =
+        if (age < 4) {
+            when (outcome) {
+                Outcome.WENT -> if (a.place == Place.HOME) "응! 할래!" else "응! 갈래!"
+                Outcome.GRUDGING -> "힝… 알았어."
+                Outcome.REFUSED -> if (age <= 1) "싫어!" else "싫어! 안 해!"
+                Outcome.SKIPPED -> "와! 놀자!"
+                Outcome.LATE, Outcome.STAYED -> ""
+            }
+        } else {
+            lineOlder(outcome, a, age)
+        }
+
+    private fun lineOlder(
+        outcome: Outcome,
+        a: Activity,
+        age: Int,
+    ): String =
         when (outcome) {
             Outcome.WENT -> listOf("응! ${a.off}!", "응, ${a.off}.", "알았어. ${a.off}.")[band(age)]
             Outcome.GRUDGING -> listOf("힝... 알았어, ${a.off}.", "아 진짜... 알았어, ${a.off}.", "...알았어. 하면 되잖아.")[band(age)]
@@ -148,10 +165,21 @@ object Schedule {
         day: LocalDate,
     ): String {
         val teen = age >= 13
+        if (age < 4) {
+            return when (r) {
+                Reply.ASK -> "(작게) 피곤해…"
+                Reply.NEGOTIATE -> "조금만 더!"
+                Reply.REWARD -> "진짜? 좋아!"
+                Reply.FIRM -> "흐앙… 알았어."
+                Reply.FORCE -> "(울먹이며 따라간다)"
+                Reply.REST -> "와! 놀자!"
+                Reply.IGNORE -> "(혼자 논다)"
+            }
+        }
         return when (r) {
             Reply.ASK -> {
                 val list = if (a.place == Place.ACADEMY) reasons else homeReasons
-                "사실... ${list[Math.floorMod(seed + day.toEpochDay(), list.size.toLong()).toInt()]}. 그래도 말하고 나니까 좀 낫다. 조금 이따 할게."
+                "사실... ${list[Math.floorMod(seed + day.toEpochDay(), list.size.toLong()).toInt()]}. 말하니까 좀 낫다. 이따 할게."
             }
             Reply.NEGOTIATE -> if (teen) "30분 뒤에 할게. 진짜로." else "30분만 더 놀고 할게! 약속!"
             Reply.REWARD -> if (teen) "...진짜지? 알았어." else "진짜? 그럼 ${a.off}!"
