@@ -27,6 +27,7 @@ export default function EndingScreen() {
   const [busy, setBusy] = useState(false);
   const [to, setTo] = useState('엄마 아빠에게');
 
+  const [growing, setGrowing] = useState(false); // 18살 회고 뒤에도 계속 자라는 중 (30살에 끝)
   const [attempt, retry] = useRetry(() => setError(''));
 
   useEffect(() => {
@@ -39,6 +40,10 @@ export default function EndingScreen() {
           .filter((r) => r === me.role || r === me.partnerRole)
           .map((r) => (r === 'dad' ? '아빠' : '엄마'));
         if (names.length) setTo(`${names.join(' ')}에게`);
+        api
+          .child(me.childId)
+          .then((c) => setGrowing(c.status === 'growing'))
+          .catch(() => {});
         return api.ending(me.childId).then(setE);
       })
       .catch(() => setError('엔딩을 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요.'));
@@ -251,6 +256,12 @@ export default function EndingScreen() {
         </Text>
 
         <View style={{ marginTop: 20, gap: 10 }}>
+          {growing && (
+            <PrimaryButton
+              label="어른이 되는 모습 계속 지켜보기"
+              onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))}
+            />
+          )}
           <PrimaryButton
             label="같은 아이를 처음부터 다시 키우기"
             disabled={busy}

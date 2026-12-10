@@ -2,6 +2,7 @@ package com.miriparent.child
 
 import com.miriparent.IntegrationTest
 import com.miriparent.auth.AuthService
+import com.miriparent.engine.AgeClock
 import com.miriparent.engine.Catalog
 import com.miriparent.engine.PlaceStatus
 import com.miriparent.engine.Stat
@@ -94,13 +95,15 @@ class ChildFlowTest(
     }
 
     @Test
-    fun `5살이 되면 학원이 열릴 수 있는 상태가 되고, 18살이 지나면 끝난다`() {
+    fun `5살이 되면 학원이 열릴 수 있는 상태가 되고, 18살에도 계속 자라고 30살이 지나면 끝난다`() {
         val mom = parent("p", listOf(50, 50, 50, 50, 50))
         val childId = children.create(family(mom), "이안", seed = 3)
         val born = repo.find(childId)!!.bornOn
         children.dailyTick(childId, born.plusDays(84 + 4 * 28L)) // 2살(84일) + 3년(28일씩) = 5살
         assertEquals(PlaceStatus.AVAILABLE, repo.places(childId)["academy"])
         children.dailyTick(childId, born.plusDays(490))
+        assertEquals("growing", repo.find(childId)!!.status) // 18살은 1부 완결
+        children.dailyTick(childId, born.plusDays(AgeClock.firstDayOfAge(30).toLong()))
         assertEquals(
             "ended",
             jdbc

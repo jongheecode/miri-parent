@@ -144,7 +144,9 @@ export function toRealChild(
         ? placeById[eventPlace].short
         : day.where;
   const evening = now.getHours() >= 18;
-  const daycare = day.where === '어린이집' || day.where === '유치원';
+  // 지도에 없는 곳: 어린이집·유치원은 교실, 대학교도 교실 사진, 회사는 책상이 있는 학원 사진을 빌린다
+  const daycare = ['어린이집', '유치원', '대학교', '회사'].includes(day.where);
+  const offRoom: PlaceId = day.where === '회사' ? 'academy' : 'school';
   return {
     name: c.name,
     look: c.look,
@@ -156,7 +158,7 @@ export function toRealChild(
     resting,
     // 지도에 없는 곳: 어린이집·유치원은 일과가 집 핀에 두는 시간이라 '집'과 구분한다
     offMap: c.grandparentCare || (!resting && !unanswered && daycare),
-    room: !resting && !unanswered && !c.grandparentCare && daycare ? 'school' : place,
+    room: !resting && !unanswered && !c.grandparentCare && daycare ? offRoom : place,
     next: resting || c.grandparentCare ? null : nextRoutine(c.ageYears, openSet, now),
     doing: c.grandparentCare ? '할머니 댁에 있어요' : resting ? '쉬고 있어요' : day.doing,
     face: c.face ?? null,

@@ -878,6 +878,27 @@ function Profile({ real, onClose }: { real: RealChild; onClose: () => void }) {
                 </View>
               );
             })}
+            {real.ageYears >= 18 && (
+              <Pressable
+                accessibilityRole="button"
+                onPress={withTap(() => {
+                  onClose();
+                  router.push('/ending');
+                })}
+                style={{
+                  minHeight: 44,
+                  borderRadius: 12,
+                  borderWidth: 1.5,
+                  borderColor: colors.lineStrong,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Text style={{ fontFamily: fonts.title, fontSize: 15, color: colors.ink }}>
+                  18살 회고 보기 (1부 완결)
+                </Text>
+              </Pressable>
+            )}
             {real.personality && (
               <Text
                 style={{ fontFamily: fonts.body, fontSize: 14, lineHeight: 21, color: colors.ink }}

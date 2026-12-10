@@ -10,7 +10,7 @@ import kotlin.math.roundToInt
  */
 object BalanceReport {
     val days = AgeClock.firstDayOfAge(6) // MVP 28주 (0~5세)
-    val fullDays = AgeClock.firstDayOfAge(18) // 0~17세 전체
+    val fullDays = AgeClock.firstDayOfAge(AgeClock.MAX_AGE) // 0~29세 전체 (청년까지)
 
     /** 실제 부모처럼 섞어 답한다: 대체로 따뜻하지만 가끔 엄하거나 놓친다 */
     val MIXED =

@@ -86,7 +86,9 @@ enum class Stage(
     INFANT(0, 2, 6),
     TODDLER(2, 6, 4),
     SCHOOL(6, 12, 3),
-    TEEN(12, 18, 4),
+    TEEN(12, 19, 4),
+    COLLEGE(19, 23, 3), // 대학생 (PRD-v2 3-2): 1살에 3주
+    ADULT(23, 30, 2), // 청년: 1살에 2주
 }
 
 /** 부모 응답 하나. warmth·structure는 −2~+2, tags는 기질 적합도 규칙에 쓰인다 */

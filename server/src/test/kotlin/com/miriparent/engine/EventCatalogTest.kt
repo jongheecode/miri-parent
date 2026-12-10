@@ -64,7 +64,7 @@ class EventCatalogTest {
 
     @Test
     fun `0~17세 어느 나이든 일상 이벤트가 7개 이상이라 일주일 안에 반복되지 않는다`() {
-        (0..17).forEach { age ->
+        (0 until AgeClock.MAX_AGE).forEach { age ->
             // 기본 장소(집·놀이터·학교)만 열려 있어도 (학원·PC방처럼 부모가 여는 곳 없이)
             val always =
                 Catalog.places

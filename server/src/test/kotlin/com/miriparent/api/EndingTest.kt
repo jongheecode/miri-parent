@@ -41,7 +41,7 @@ class EndingTest(
         url: String,
     ) = mvc.get(url) { header("Authorization", "Bearer $t") }
 
-    /** 열여덟 살을 다 채우게 한다: 태어난 날을 18년 앞당기고 하루를 넘긴다 */
+    /** 열여덟 살이 되게 한다: 1부 완결(회고)이 열리고, 아이는 계속 자란다 (30살에 끝) */
     private fun growUp(
         t: String,
         id: Long,
@@ -52,7 +52,7 @@ class EndingTest(
             .param(id)
             .update()
         post(t, "/dev/children/$id/next-day").andExpect { status { isOk() } }
-        assertEquals("ended", repo.find(id)!!.status)
+        assertEquals("growing", repo.find(id)!!.status)
     }
 
     @Test

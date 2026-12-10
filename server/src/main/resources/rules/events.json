@@ -6124,5 +6124,670 @@
         "structure": 0
       }
     ]
+  },
+  {
+    "id": "college_entrance",
+    "type": "MILESTONE",
+    "condition": {
+      "minAge": 19,
+      "maxAge": 22
+    },
+    "childLine": "나 오늘 입학식이야. 진짜 대학생이 됐어.",
+    "choices": [
+      {
+        "id": "proud",
+        "label": "장하다, 우리 딸 아들! 축하해",
+        "warmth": 2,
+        "structure": 0,
+        "extra": {
+          "SELF_ESTEEM": 1.0
+        }
+      },
+      {
+        "id": "plan",
+        "label": "축하해. 첫 학기 계획은 세웠어?",
+        "warmth": 1,
+        "structure": 1
+      },
+      {
+        "id": "money",
+        "label": "등록금 생각해서 열심히 해",
+        "warmth": -1,
+        "structure": 2
+      }
+    ]
+  },
+  {
+    "id": "college_dorm",
+    "type": "DAILY",
+    "condition": {
+      "minAge": 18,
+      "maxAge": 22
+    },
+    "childLine": "자취방 구했어. 혼자 살아 보고 싶어.",
+    "choices": [
+      {
+        "id": "advise",
+        "label": "계약서 같이 보고, 관리비까지 따져 보자",
+        "warmth": 1,
+        "structure": 1
+      },
+      {
+        "id": "support",
+        "label": "필요한 거 있으면 말해, 이사 도와줄게",
+        "warmth": 2,
+        "structure": 0
+      },
+      {
+        "id": "trust",
+        "label": "네가 알아서 잘 고를 거라 믿어",
+        "warmth": 1,
+        "structure": -1
+      },
+      {
+        "id": "nag",
+        "label": "혼자 살면 돈만 더 들어, 집에서 다녀",
+        "warmth": -1,
+        "structure": 2
+      }
+    ]
+  },
+  {
+    "id": "college_mt",
+    "type": "DAILY",
+    "condition": {
+      "minAge": 18,
+      "maxAge": 22
+    },
+    "childLine": "이번 주말에 과 MT 가. 1박 2일이야.",
+    "choices": [
+      {
+        "id": "advise",
+        "label": "술은 적당히, 도착하면 연락 한 통만 줘",
+        "warmth": 1,
+        "structure": 1
+      },
+      {
+        "id": "support",
+        "label": "재밌게 놀다 와! 회비는 보내 줄게",
+        "warmth": 2,
+        "structure": 0
+      },
+      {
+        "id": "trust",
+        "label": "즐겁게 다녀와",
+        "warmth": 1,
+        "structure": -1
+      },
+      {
+        "id": "nag",
+        "label": "MT 같은 데 가서 뭐 해, 공부나 해",
+        "warmth": -1,
+        "structure": 2
+      }
+    ]
+  },
+  {
+    "id": "college_parttime",
+    "type": "DAILY",
+    "condition": {
+      "minAge": 18,
+      "maxAge": 22
+    },
+    "childLine": "나 편의점 알바 시작했어. 용돈은 내가 벌게.",
+    "choices": [
+      {
+        "id": "advise",
+        "label": "수업이랑 시간 겹치지 않게 조절해",
+        "warmth": 1,
+        "structure": 1
+      },
+      {
+        "id": "support",
+        "label": "대견하다. 힘들면 언제든 그만둬도 돼",
+        "warmth": 2,
+        "structure": 0
+      },
+      {
+        "id": "trust",
+        "label": "네가 정한 거니까 응원할게",
+        "warmth": 1,
+        "structure": -1
+      },
+      {
+        "id": "nag",
+        "label": "알바하다 학점 떨어지면 어쩌려고",
+        "warmth": -1,
+        "structure": 2
+      }
+    ]
+  },
+  {
+    "id": "college_major_doubt",
+    "type": "DAILY",
+    "condition": {
+      "minAge": 18,
+      "maxAge": 22
+    },
+    "childLine": "전공이 나랑 안 맞는 것 같아.",
+    "choices": [
+      {
+        "id": "advise",
+        "label": "어떤 수업이 안 맞는지 하나씩 같이 짚어 보자",
+        "warmth": 1,
+        "structure": 1
+      },
+      {
+        "id": "support",
+        "label": "맞는 걸 찾는 것도 공부야. 천천히 생각해",
+        "warmth": 2,
+        "structure": 0
+      },
+      {
+        "id": "trust",
+        "label": "네가 제일 잘 알 거야. 정하면 말해 줘",
+        "warmth": 1,
+        "structure": -1
+      },
+      {
+        "id": "nag",
+        "label": "지금 와서 무슨 소리야, 그냥 졸업해",
+        "warmth": -1,
+        "structure": 2
+      }
+    ]
+  },
+  {
+    "id": "college_first_love",
+    "type": "DAILY",
+    "condition": {
+      "minAge": 18,
+      "maxAge": 22
+    },
+    "childLine": "나 요즘 만나는 사람 있어.",
+    "choices": [
+      {
+        "id": "advise",
+        "label": "서로 존중하는 사이인지가 제일 중요해",
+        "warmth": 1,
+        "structure": 1
+      },
+      {
+        "id": "support",
+        "label": "잘됐다! 언제 한번 같이 밥 먹자",
+        "warmth": 2,
+        "structure": 0
+      },
+      {
+        "id": "trust",
+        "label": "네 연애니까 네가 잘 알아서 해",
+        "warmth": 1,
+        "structure": -1
+      },
+      {
+        "id": "nag",
+        "label": "연애할 시간에 공부나 해",
+        "warmth": -1,
+        "structure": 2
+      }
+    ]
+  },
+  {
+    "id": "college_grades",
+    "type": "DAILY",
+    "condition": {
+      "minAge": 18,
+      "maxAge": 22
+    },
+    "childLine": "이번 학기 학점 나왔어. 생각보다 별로야.",
+    "choices": [
+      {
+        "id": "advise",
+        "label": "뭐가 어려웠는지 보고 다음 학기 계획을 세우자",
+        "warmth": 1,
+        "structure": 1
+      },
+      {
+        "id": "support",
+        "label": "고생했어. 학점이 너를 다 말해 주진 않아",
+        "warmth": 2,
+        "structure": 0
+      },
+      {
+        "id": "trust",
+        "label": "다음엔 네가 알아서 챙기겠지",
+        "warmth": 1,
+        "structure": -1
+      },
+      {
+        "id": "nag",
+        "label": "그러니까 놀지 말랬잖아",
+        "warmth": -1,
+        "structure": 2
+      }
+    ]
+  },
+  {
+    "id": "college_allowance",
+    "type": "DAILY",
+    "condition": {
+      "minAge": 18,
+      "maxAge": 22
+    },
+    "childLine": "이번 달 생활비가 좀 모자라.",
+    "choices": [
+      {
+        "id": "advise",
+        "label": "어디에 많이 썼는지 같이 정리해 보자",
+        "warmth": 1,
+        "structure": 1
+      },
+      {
+        "id": "support",
+        "label": "이번엔 보내 줄게. 밥은 꼭 챙겨 먹어",
+        "warmth": 2,
+        "structure": 0
+      },
+      {
+        "id": "trust",
+        "label": "네 돈 관리는 네가 해 봐",
+        "warmth": 1,
+        "structure": -1
+      },
+      {
+        "id": "nag",
+        "label": "또? 계획 없이 쓰니까 그렇지",
+        "warmth": -1,
+        "structure": 2
+      }
+    ]
+  },
+  {
+    "id": "college_career",
+    "type": "DAILY",
+    "condition": {
+      "minAge": 18,
+      "maxAge": 22
+    },
+    "childLine": "졸업하고 뭐 할지 모르겠어.",
+    "choices": [
+      {
+        "id": "advise",
+        "label": "관심 있는 일 세 가지만 적어 보자, 같이 찾아보게",
+        "warmth": 1,
+        "structure": 1
+      },
+      {
+        "id": "support",
+        "label": "모르는 게 당연해. 해 보면서 찾아도 돼",
+        "warmth": 2,
+        "structure": 0
+      },
+      {
+        "id": "trust",
+        "label": "너라면 네 길을 찾을 거야",
+        "warmth": 1,
+        "structure": -1
+      },
+      {
+        "id": "nag",
+        "label": "남들 다 준비하는데 넌 뭐 했니",
+        "warmth": -1,
+        "structure": 2
+      }
+    ]
+  },
+  {
+    "id": "college_leave",
+    "type": "CRISIS",
+    "condition": {
+      "minAge": 19,
+      "maxAge": 22,
+      "maxStats": {
+        "LEARNING": 45.0
+      }
+    },
+    "childLine": "나 학교 그만둘래. 아니, 일단 휴학할래.",
+    "choices": [
+      {
+        "id": "why",
+        "label": "왜 그런 마음이 들었는지부터 들려줘",
+        "warmth": 2,
+        "structure": 1,
+        "extra": {
+          "TRUST": 1.0
+        }
+      },
+      {
+        "id": "plan",
+        "label": "휴학하면 뭘 할지 계획을 같이 세워 보자",
+        "warmth": 1,
+        "structure": 2
+      },
+      {
+        "id": "no",
+        "label": "절대 안 돼. 졸업은 해야지",
+        "warmth": -1,
+        "structure": 2
+      },
+      {
+        "id": "whatever",
+        "label": "네 인생이니 마음대로 해",
+        "warmth": 0,
+        "structure": -2
+      }
+    ]
+  },
+  {
+    "id": "adult_first_job",
+    "type": "MILESTONE",
+    "condition": {
+      "minAge": 23,
+      "maxAge": 29
+    },
+    "childLine": "나 합격했어! 다음 주부터 출근이야.",
+    "choices": [
+      {
+        "id": "proud",
+        "label": "정말 축하해! 그동안 고생 많았어",
+        "warmth": 2,
+        "structure": 0,
+        "extra": {
+          "SELF_ESTEEM": 1.0
+        }
+      },
+      {
+        "id": "tips",
+        "label": "축하해. 첫 출근 날은 일찍 가서 인사부터 해",
+        "warmth": 1,
+        "structure": 1
+      },
+      {
+        "id": "salary",
+        "label": "연봉은 얼마래? 거기 괜찮은 데야?",
+        "warmth": -1,
+        "structure": 1
+      }
+    ]
+  },
+  {
+    "id": "adult_overtime",
+    "type": "DAILY",
+    "condition": {
+      "minAge": 23,
+      "maxAge": 29
+    },
+    "childLine": "요즘 야근이 너무 많아. 좀 지쳐.",
+    "choices": [
+      {
+        "id": "advise",
+        "label": "쉬는 날은 꼭 쉬고, 힘들면 상사랑 이야기해 봐",
+        "warmth": 1,
+        "structure": 1
+      },
+      {
+        "id": "support",
+        "label": "고생 많다. 이번 주말에 맛있는 거 해 줄게",
+        "warmth": 2,
+        "structure": 0
+      },
+      {
+        "id": "trust",
+        "label": "네가 조절하리라 믿어",
+        "warmth": 1,
+        "structure": -1
+      },
+      {
+        "id": "nag",
+        "label": "다들 그렇게 일해, 버텨",
+        "warmth": -1,
+        "structure": 2
+      }
+    ]
+  },
+  {
+    "id": "adult_move_out",
+    "type": "DAILY",
+    "condition": {
+      "minAge": 23,
+      "maxAge": 29
+    },
+    "childLine": "나 독립하려고. 회사 근처에 집 알아보는 중이야.",
+    "choices": [
+      {
+        "id": "advise",
+        "label": "보증금이랑 계약 조건 꼼꼼히 보자",
+        "warmth": 1,
+        "structure": 1
+      },
+      {
+        "id": "support",
+        "label": "다 컸네. 이사하는 날 같이 가 줄게",
+        "warmth": 2,
+        "structure": 0
+      },
+      {
+        "id": "trust",
+        "label": "잘 고를 거라 믿어",
+        "warmth": 1,
+        "structure": -1
+      },
+      {
+        "id": "nag",
+        "label": "집에서 다니면 돈 모으고 좋잖아",
+        "warmth": -1,
+        "structure": 2
+      }
+    ]
+  },
+  {
+    "id": "adult_job_change",
+    "type": "DAILY",
+    "condition": {
+      "minAge": 23,
+      "maxAge": 29
+    },
+    "childLine": "엄마, 나 이번에 이직하려고.",
+    "choices": [
+      {
+        "id": "advise",
+        "label": "옮길 곳이 정해졌는지, 왜 옮기는지 먼저 정리해 보자",
+        "warmth": 1,
+        "structure": 1
+      },
+      {
+        "id": "support",
+        "label": "네가 행복한 쪽이면 응원해",
+        "warmth": 2,
+        "structure": 0
+      },
+      {
+        "id": "trust",
+        "label": "네 커리어니까 네가 판단해",
+        "warmth": 1,
+        "structure": -1
+      },
+      {
+        "id": "nag",
+        "label": "거기도 얼마 안 다녔는데 또 옮겨?",
+        "warmth": -1,
+        "structure": 2
+      }
+    ]
+  },
+  {
+    "id": "adult_visit",
+    "type": "DAILY",
+    "condition": {
+      "minAge": 23,
+      "maxAge": 29
+    },
+    "childLine": "주말에 밥 먹으러 갈게. 뭐 사 갈까?",
+    "choices": [
+      {
+        "id": "advise",
+        "label": "빈손으로 와도 돼. 오는 길 조심해",
+        "warmth": 1,
+        "structure": 1
+      },
+      {
+        "id": "support",
+        "label": "좋지! 네가 좋아하는 거 해 놓을게",
+        "warmth": 2,
+        "structure": 0
+      },
+      {
+        "id": "trust",
+        "label": "편할 때 와",
+        "warmth": 1,
+        "structure": -1
+      },
+      {
+        "id": "nag",
+        "label": "요즘 왜 이렇게 연락이 없었어",
+        "warmth": -1,
+        "structure": 2
+      }
+    ]
+  },
+  {
+    "id": "adult_money",
+    "type": "DAILY",
+    "condition": {
+      "minAge": 23,
+      "maxAge": 29
+    },
+    "childLine": "적금 들었어. 3년 모으면 꽤 될 것 같아.",
+    "choices": [
+      {
+        "id": "advise",
+        "label": "목표를 정해 두면 더 오래 모을 수 있어",
+        "warmth": 1,
+        "structure": 1
+      },
+      {
+        "id": "support",
+        "label": "대견하다. 우리 애가 이렇게 컸네",
+        "warmth": 2,
+        "structure": 0
+      },
+      {
+        "id": "trust",
+        "label": "네 돈이니까 네가 잘 굴리겠지",
+        "warmth": 1,
+        "structure": -1
+      },
+      {
+        "id": "nag",
+        "label": "그걸로 언제 집 사니",
+        "warmth": -1,
+        "structure": 2
+      }
+    ]
+  },
+  {
+    "id": "adult_partner",
+    "type": "DAILY",
+    "condition": {
+      "minAge": 23,
+      "maxAge": 29
+    },
+    "childLine": "만나는 사람이랑 진지하게 생각 중이야.",
+    "choices": [
+      {
+        "id": "advise",
+        "label": "서로 생각하는 미래가 비슷한지 이야기해 봐",
+        "warmth": 1,
+        "structure": 1
+      },
+      {
+        "id": "support",
+        "label": "네가 좋은 사람이면 됐어. 한번 보고 싶다",
+        "warmth": 2,
+        "structure": 0
+      },
+      {
+        "id": "trust",
+        "label": "네 선택을 믿어",
+        "warmth": 1,
+        "structure": -1
+      },
+      {
+        "id": "nag",
+        "label": "아직 이르다, 일이나 자리 잡아",
+        "warmth": -1,
+        "structure": 2
+      }
+    ]
+  },
+  {
+    "id": "adult_health",
+    "type": "DAILY",
+    "condition": {
+      "minAge": 23,
+      "maxAge": 29
+    },
+    "childLine": "요즘 허리가 좀 아파. 하루 종일 앉아 있어서 그런가.",
+    "choices": [
+      {
+        "id": "advise",
+        "label": "병원 한번 가 보고, 스트레칭 습관을 들여 봐",
+        "warmth": 1,
+        "structure": 1
+      },
+      {
+        "id": "support",
+        "label": "걱정된다. 좋은 의자 하나 보내 줄까?",
+        "warmth": 2,
+        "structure": 0
+      },
+      {
+        "id": "trust",
+        "label": "네 몸은 네가 잘 챙기겠지",
+        "warmth": 1,
+        "structure": -1
+      },
+      {
+        "id": "nag",
+        "label": "그러게 운동 좀 하랬잖아",
+        "warmth": -1,
+        "structure": 2
+      }
+    ]
+  },
+  {
+    "id": "adult_distance",
+    "type": "CRISIS",
+    "condition": {
+      "minAge": 23,
+      "maxAge": 29,
+      "maxStats": {
+        "TRUST": 45.0
+      }
+    },
+    "childLine": "(명절인데 오지 않았다. 문자 한 줄이 왔다) 이번엔 못 가. 바빠.",
+    "choices": [
+      {
+        "id": "ok",
+        "label": "괜찮아. 바쁜 거 지나가면 밥 한번 먹자",
+        "warmth": 2,
+        "structure": 0,
+        "extra": {
+          "TRUST": 1.0
+        }
+      },
+      {
+        "id": "call",
+        "label": "전화해서 요즘 어떻게 지내는지 묻는다",
+        "warmth": 1,
+        "structure": 1
+      },
+      {
+        "id": "guilt",
+        "label": "부모 얼굴 보는 게 그렇게 어렵니",
+        "warmth": -1,
+        "structure": 2
+      }
+    ]
   }
 ]

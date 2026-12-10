@@ -15,9 +15,16 @@ class AgeClockTest {
     }
 
     @Test
-    fun `MVP 0~6세는 28주, 18세까지는 70주`() {
+    fun `MVP 0~6세는 28주, 18세까지는 70주, 그 뒤로 대학생 1살 3주·청년 2주, 30살에 끝`() {
         assertEquals(28 * 7, AgeClock.firstDayOfAge(6))
         assertEquals(70 * 7, AgeClock.firstDayOfAge(18))
-        assertTrue(AgeClock.ageAt(70 * 7).ended)
+        val at18 = AgeClock.ageAt(70 * 7)
+        assertEquals(18, at18.years)
+        assertTrue(!at18.ended) // 18살은 1부 완결, 계속 자란다
+        assertEquals(Stage.COLLEGE, AgeClock.stageOf(19))
+        assertEquals(Stage.ADULT, AgeClock.stageOf(29))
+        assertEquals((70 + 4 + 4 * 3 + 7 * 2) * 7, AgeClock.firstDayOfAge(30))
+        assertTrue(AgeClock.ageAt(AgeClock.firstDayOfAge(30)).ended)
+        assertTrue(!AgeClock.ageAt(AgeClock.firstDayOfAge(30) - 1).ended)
     }
 }

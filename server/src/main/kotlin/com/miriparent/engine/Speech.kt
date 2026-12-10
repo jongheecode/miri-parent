@@ -24,6 +24,8 @@ object Speech {
             Band(10, "논리로 협상한다", null, listOf("다른 애들은 다 한단 말이야. 30분만."), null),
             Band(13, "짧게 끊는다. 반말, 한숨", null, listOf("…응.", "아 몰라.", "알아서 할게."), null),
             Band(16, "자기 주장, 미래 고민", null, listOf("나도 생각이 있어. 그냥 믿어 주면 안 돼?"), null),
+            Band(19, "대학생. 거리 두기와 의지", null, listOf("이번 학기 휴학해 볼까 해.", "용돈은 알바로 해결할게."), null),
+            Band(23, "어른 대 어른", null, listOf("엄마, 나 이번에 이직하려고.", "주말에 밥 먹으러 갈게."), null),
         )
 
     fun band(age: Int): Band = bands.last { age >= it.from }

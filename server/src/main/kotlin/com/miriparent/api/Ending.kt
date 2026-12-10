@@ -4,6 +4,7 @@ import com.miriparent.auth.userId
 import com.miriparent.child.ChildRepository
 import com.miriparent.child.ChildService
 import com.miriparent.engine.Adulthood
+import com.miriparent.engine.AgeClock
 import com.miriparent.engine.Catalog
 import com.miriparent.engine.Stat
 import com.miriparent.llm.Classifier
@@ -70,6 +71,7 @@ class EndingController(
     private val classifier: Classifier,
     private val json: JsonMapper,
     private val faces: Faces,
+    private val clock: java.time.Clock,
 ) {
     companion object {
         val QUESTIONS =
@@ -83,6 +85,9 @@ class EndingController(
         const val NOTICE =
             "이 결과는 게임 속 선택으로 만든 이야기예요. 실제 육아의 시간과 체력, 비용은 담지 못했고, 실제 아이의 미래를 예측하지 않아요."
     }
+
+    private fun ageOf(c: com.miriparent.child.ChildRow) =
+        AgeClock.ageAt(java.time.temporal.ChronoUnit.DAYS.between(c.bornOn, java.time.LocalDate.now(clock)).toInt().coerceAtLeast(0)).years
 
     private fun myChild(
         userId: Long,
@@ -104,7 +109,7 @@ class EndingController(
         @PathVariable id: Long,
     ): Ending {
         val child = myChild(jwt.userId, id)
-        if (child.status != "ended") throw ResponseStatusException(HttpStatus.CONFLICT, "아직 18살이 되지 않았다")
+        if (child.status != "ended" && ageOf(child) < AgeClock.PART1_AGE) throw ResponseStatusException(HttpStatus.CONFLICT, "아직 18살이 되지 않았다")
         val face = faces.of(child, 18)
         stored(id)?.let { return it.copy(face = face) }
         val e = build(id)
@@ -126,8 +131,10 @@ class EndingController(
         @PathVariable id: Long,
     ): Map<String, Long> {
         val child = myChild(jwt.userId, id)
-        if (child.status != "ended") throw ResponseStatusException(HttpStatus.CONFLICT, "엔딩을 본 아이만 다시 키울 수 있다")
+        if (child.status != "ended" && ageOf(child) < AgeClock.PART1_AGE) throw ResponseStatusException(HttpStatus.CONFLICT, "엔딩을 본 아이만 다시 키울 수 있다")
         ending(jwt, id) // 비교할 엔딩을 먼저 남긴다
+        // 18살 회고 뒤 어른으로 키우지 않고 다시 키우기를 고르면, 지금 아이는 여기서 끝난다
+        jdbc.sql("update child set status = 'ended' where id = ? and status = 'growing'").param(id).update()
         jdbc
             .sql("select id from family where id = ? for update")
             .param(child.familyId)

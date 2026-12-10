@@ -16,6 +16,7 @@ object Schedule {
         val place: Place,
         val minAge: Int,
         val doing: String, // 홈 상태: "영어 학원에서 수업 듣는 중이에요"
+        val maxAge: Int = 18, // 성인이 되면 부모가 일과를 짜지 않는다
         val likes: (Temperament) -> Boolean, // 아이가 좋아하는 활동이면 덜 거부한다
     ) {
         /** 알림 문장: "영어 학원 갈 시간", "책 읽을 시간" */
@@ -42,14 +43,14 @@ object Schedule {
             Activity("piano", "피아노 학원", Place.ACADEMY, 5, "피아노 학원에서 연습하는 중이에요") { it.sensitivity >= 60 },
             Activity("art", "미술 학원", Place.ACADEMY, 4, "미술 학원에서 그림 그리는 중이에요") { it.curiosity >= 60 },
             Activity("taekwondo", "태권도", Place.ACADEMY, 5, "태권도장에서 발차기 연습 중이에요") { it.activity >= 60 },
-            Activity("playground", "놀이터 가기", Place.PARK, 1, "놀이터에서 뛰어노는 중이에요") { it.activity >= 40 },
+            Activity("playground", "놀이터 가기", Place.PARK, 1, "놀이터에서 뛰어노는 중이에요", maxAge = 12) { it.activity >= 40 },
             Activity("reading", "책 읽기", Place.HOME, 3, "방에서 책 읽는 중이에요") { it.curiosity >= 55 },
             Activity("homework", "숙제하기", Place.HOME, 7, "방에서 숙제하는 중이에요") { it.persistence >= 70 },
         )
 
     fun activity(id: String) = activities.firstOrNull { it.id == id }
 
-    fun allowed(age: Int) = activities.filter { age >= it.minAge }
+    fun allowed(age: Int) = activities.filter { age in it.minAge..it.maxAge }
 
     const val EARLIEST = 6 * 60 // 6:00부터
     const val LATEST = 21 * 60 + 30 // 21:30까지 시작

@@ -20,9 +20,30 @@ export function routine(age: number, open: Set<string>, now: Date): Routine {
   const h = now.getHours() + now.getMinutes() / 60;
   const weekend = now.getDay() === 0 || now.getDay() === 6;
   const has = (p: PlaceId) => open.has(p);
-  const bedtime = age < 13 ? 21 : 23;
+  const bedtime = age < 13 ? 21 : age < 19 ? 23 : 23.75;
 
   if (h >= bedtime || h < 7) return { ...at('home', '집', '쌔근쌔근 자고 있어요'), asleep: true };
+
+  // 대학생·청년 (PRD-v2 3-2): 부모 품을 떠나 자기 일과를 산다. 캠퍼스·회사는 지도에 없는 곳
+  if (age >= 19) {
+    const home = age >= 23 ? '자기 집' : '자취방';
+    if (weekend) {
+      if (h >= 18 && h < 21 && has('karaoke'))
+        return at('karaoke', '노래방', '친구들이랑 노래방에 왔어요');
+      if (h >= 14 && h < 17 && has('park')) return at('park', '공원', '공원에서 산책하는 중이에요');
+      return at('home', home, h < 11 ? '늦잠 자고 있어요' : '쉬면서 밀린 빨래를 하는 중이에요');
+    }
+    if (age < 23) {
+      if (h >= 10 && h < 15) return at('home', '대학교', '대학교에서 강의 듣는 중이에요');
+      const shift = [1, 3, 5].includes(now.getDay());
+      if (shift && h >= 17 && h < 21 && has('store'))
+        return at('store', '편의점', '편의점에서 아르바이트하는 중이에요');
+      return at('home', home, h < 10 ? '수업 갈 준비 중이에요' : '자취방에서 과제하는 중이에요');
+    }
+    if (h >= 9 && h < 18) return at('home', '회사', '회사에서 일하는 중이에요');
+    if (h >= 18 && h < 19.5) return at('home', home, '퇴근하는 중이에요');
+    return at('home', home, h < 9 ? '출근 준비 중이에요' : '저녁 먹고 쉬는 중이에요');
+  }
 
   if (age <= 1) {
     if (h >= 13 && h < 15) return { ...at('home', '집', '낮잠 자는 중이에요'), asleep: true };
