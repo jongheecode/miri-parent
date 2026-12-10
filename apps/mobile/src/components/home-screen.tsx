@@ -155,6 +155,7 @@ export function toRealChild(
     personality: c.personality,
     path: c.path,
     placeNames: c.placeNames,
+    elder: c.elder,
     asleep: !unanswered && !c.grandparentCare && !!day.asleep,
     away: c.grandparentCare,
     resting,
@@ -214,6 +215,7 @@ export type RealChild = {
   personality?: string | null; // 요즘 모습 한 줄
   path?: string | null; // 성격 경로 id (서 있는 자세에만 쓴다. 이름은 보이지 않는다)
   placeNames?: Record<string, string>; // 우리 동네 실제 장소 이름
+  elder?: string | null; // 지난 판 아이의 한마디 (다음 판에서)
   onBack?: () => void; // 동네 지도를 아이 방에서 열었으면 돌아가기
   face?: string | null; // 지금 나이 얼굴 사진 (없으면 이니셜)
   ageYears: number;

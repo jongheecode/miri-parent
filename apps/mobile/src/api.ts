@@ -106,6 +106,7 @@ export type ChildView = {
   personality?: string | null; // 요즘 모습 한 줄 (성격 경로, 판정 없이)
   path?: string | null; // 성격 경로 id (캐릭터 자세에만)
   placeNames?: Record<string, string>; // 우리 동네 실제 장소 이름 (내 화면에서만)
+  elder?: string | null; // 지난 판의 우리 아이(지금은 젊은 부모)가 건네는 한마디
   look?: { skin: string; hair: string; shirt: string; longHair: boolean }; // 홈 캐릭터 생김새
 };
 export type Settings = {

@@ -107,6 +107,7 @@ data class ChildView(
     val personality: String? = null, // 요즘 모습 한 줄 (성격 경로, 판정 없이). 네 살 전이거나 아직 없으면 null
     val path: String? = null, // 성격 경로 id: 앱은 캐릭터 자세(움츠림·팔짱)에만 쓰고 이름을 보여 주지 않는다
     val placeNames: Map<String, String> = emptyMap(), // 우리 동네 실제 장소 이름 (내 가족 화면에서만)
+    val elder: String? = null, // 다음 판: 지난 판의 우리 아이(지금은 젊은 부모)가 건네는 한마디 (PRD-v2 3-4)
 )
 
 /** 화면에 보이는 지표 이름. 스트레스·신뢰는 숨은 지표라 숫자로 내보내지 않는다 (기획서 '지표 체계') */
@@ -187,6 +188,33 @@ class Api(
             .list()
             .firstOrNull()
             ?.ifEmpty { null }
+
+    /**
+     * 다음 판의 아이에게: 지난 판의 우리 아이가 자기 기억 카드로 조언한다. 날마다 다른 카드
+     */
+    private fun elder(
+        c: com.miriparent.child.ChildRow,
+        today: java.time.LocalDate,
+    ): String? {
+        val parent =
+            jdbc
+                .sql(
+                    "select p.id, p.name from lineage l join child p on p.id in (l.parent_a, l.parent_b) where l.child_id = ? and p.family_id = ?",
+                ).param(c.id)
+                .param(c.familyId)
+                .query { rs, _ -> rs.getLong(1) to rs.getString(2) }
+                .list()
+                .firstOrNull() ?: return null
+        val cards =
+            jdbc
+                .sql("select content from memory where child_id = ? and kind = 'card' order by id")
+                .param(parent.first)
+                .query(String::class.java)
+                .list()
+        if (cards.isEmpty()) return "${parent.second}: 엄마 아빠가 나 키운 것처럼만 해 주면 돼."
+        val card = cards[Math.floorMod(today.toEpochDay(), cards.size.toLong()).toInt()]
+        return "${parent.second}: 나 어릴 때 이런 일이 있었잖아. \"$card\" 그때처럼 이 아이도 봐 줘."
+    }
 
     @GetMapping("/me")
     fun me(
@@ -437,6 +465,7 @@ class Api(
             personality = path?.sign,
             path = path?.name,
             placeNames = neighborhood.of(c.familyId).names,
+            elder = elder(c, today),
             look = FaceArt.colors(c.seed) + (Economy.cloth(outfit(id))?.let { mapOf("shirt" to it.shirt) } ?: emptyMap()),
         )
     }

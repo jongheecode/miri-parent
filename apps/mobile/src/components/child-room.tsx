@@ -928,6 +928,13 @@ function Profile({ real, onClose }: { real: RealChild; onClose: () => void }) {
                 </Text>
               </Pressable>
             )}
+            {real.elder && (
+              <Text
+                style={{ fontFamily: fonts.hand, fontSize: 18, lineHeight: 24, color: colors.ink2 }}
+              >
+                {real.elder}
+              </Text>
+            )}
             {real.personality && (
               <Text
                 style={{ fontFamily: fonts.body, fontSize: 14, lineHeight: 21, color: colors.ink }}
