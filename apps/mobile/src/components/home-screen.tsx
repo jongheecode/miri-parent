@@ -229,6 +229,7 @@ export type RealChild = {
   onNextDay?: () => void; // 시험용: 하루 넘기기
   onGrow?: () => void; // 시험용: 다음 생일로
   friendAlert?: boolean; // 친구네와 같이 정할 공동 사건이 기다리고 있다
+  walking?: { to: PlaceId; text: string }; // 일과표로 보내서 가는 중 (PRD-v2 4-3): 지도에서 집과 그곳 사이에 핀
 };
 
 function realCfg(r: RealChild) {
@@ -237,10 +238,16 @@ function realCfg(r: RealChild) {
   return {
     age: r.ageYears,
     at: r.place,
-    pt: pinFor(r.place),
+    // 가는 중이면 집과 가는 곳의 가운데쯤에 핀을 둔다
+    pt: r.walking
+      ? {
+          x: (pinFor('home').x + pinFor(r.walking.to).x) / 2,
+          y: (pinFor('home').y + pinFor(r.walking.to).y) / 2,
+        }
+      : pinFor(r.place),
     say: r.say,
-    title: r.title,
-    text: r.text,
+    title: r.walking ? r.walking.text : r.title,
+    text: r.walking ? r.walking.text : r.text,
     sub: r.sub,
     time: `${h < 12 ? '오전' : '오후'} ${h % 12 || 12}:${String(now.getMinutes()).padStart(2, '0')}`,
   };
