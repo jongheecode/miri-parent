@@ -907,6 +907,27 @@ function Profile({ real, onClose }: { real: RealChild; onClose: () => void }) {
                 </Text>
               </Pressable>
             )}
+            {real.ageYears >= 19 && (
+              <Pressable
+                accessibilityRole="button"
+                onPress={withTap(() => {
+                  onClose();
+                  router.push('/match');
+                })}
+                style={{
+                  minHeight: 44,
+                  borderRadius: 12,
+                  borderWidth: 1.5,
+                  borderColor: colors.lineStrong,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Text style={{ fontFamily: fonts.title, fontSize: 15, color: colors.ink }}>
+                  소개팅 주선
+                </Text>
+              </Pressable>
+            )}
             {real.personality && (
               <Text
                 style={{ fontFamily: fonts.body, fontSize: 14, lineHeight: 21, color: colors.ink }}

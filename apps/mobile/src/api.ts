@@ -332,6 +332,21 @@ export type Romance = {
   theirConsent: boolean | null;
   weddingOn: string | null;
 };
+// 커뮤니티 소개팅 주선: 모르는 가족에게는 아바타·이름 첫 글자·나이·성격 한 줄만
+export type MatchCard = {
+  childId: number;
+  initial: string;
+  age: number;
+  about: string | null;
+  look: { skin: string; hair: string; shirt: string; longHair: boolean };
+};
+export type Match = {
+  listed: boolean;
+  eligible: boolean;
+  candidates: MatchCard[];
+  incoming: { id: number; from: MatchCard }[];
+  sent: number[];
+};
 export type ShopResult = { kong: number; bought: ShopItem | null; line: string };
 
 export const api = {
@@ -447,6 +462,13 @@ export const api = {
   romance: () => call<Romance | undefined>('GET', '/romance').then((v) => v ?? null),
   consent: (id: number, yes: boolean) =>
     call<Romance | undefined>('POST', `/romance/${id}/consent`, { yes }).then((v) => v ?? null),
+  match: () => call<Match>('GET', '/matchmaking'),
+  matchList: (on: boolean) => call<Match>(on ? 'POST' : 'DELETE', '/matchmaking/listing'),
+  matchAsk: (childId: number) => call<Match>('POST', '/matchmaking/ask', { childId }),
+  matchAnswer: (id: number, accept: boolean) =>
+    call<Match>('POST', `/matchmaking/requests/${id}/${accept ? 'accept' : 'decline'}`),
+  matchBlock: (childId: number, report: boolean) =>
+    call<Match>('POST', '/matchmaking/block', { childId, report }),
   registerDevice: (token: string) => call<void>('POST', '/devices', { token }),
   devNextDay: (childId: number) => call<void>('POST', `/dev/children/${childId}/next-day`),
   /** 시험용: 다음 생일로 건너뛴다 */

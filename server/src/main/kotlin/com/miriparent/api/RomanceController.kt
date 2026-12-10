@@ -113,7 +113,8 @@ class RomanceController(
 
     /** 하루 한 번: 연애 시작 → 청혼 → (두 집 허락) 결혼 → 출산 */
     @Transactional
-    fun advance(on: LocalDate = today()) {
+    fun advance(day: LocalDate? = null) {
+        val on = day ?: today()
         // 1. 단짝 친구 가족의 성인 아이들 사이에서 연애가 시작된다
         jdbc
             .sql("select family_a, family_b, bond from friendship where bond >= ?")
@@ -124,18 +125,7 @@ class RomanceController(
                 val ca = friends.childOf(fa)?.takeIf { it.status == "growing" } ?: return@forEach
                 val cb = friends.childOf(fb)?.takeIf { it.status == "growing" } ?: return@forEach
                 if (!Romance.canStart(ageOf(ca, on), ageOf(cb, on), bond)) return@forEach
-                val busy = rows("(child_a in (?, ?) or child_b in (?, ?)) and stage <> 'DECLINED'", ca.id, cb.id, ca.id, cb.id)
-                if (busy.isNotEmpty()) return@forEach
-                val (x, y) = if (ca.id < cb.id) ca to cb else cb to ca
-                val saved =
-                    jdbc
-                        .sql("insert into romance (child_a, child_b, stage, started_on, seed) values (?, ?, 'DATING', ?, ?) on conflict do nothing")
-                        .param(x.id)
-                        .param(y.id)
-                        .param(on)
-                        .param(x.seed xor (y.seed * 31))
-                        .update()
-                if (saved == 1) tell(rows("child_a = ? and child_b = ?", x.id, y.id).first(), Romance.Stage.DATING)
+                start(ca, cb, on)
             }
         rows("stage in ('DATING', 'MARRIED')").forEach { r ->
             val a = repo.find(r.a) ?: return@forEach
@@ -153,6 +143,29 @@ class RomanceController(
                 else -> Unit
             }
         }
+    }
+
+    /** 연애 시작 (친구 가족 단짝, 또는 소개팅 수락). 둘 중 누구라도 이미 만나는 사람이 있으면 false */
+    fun start(
+        ca: ChildRow,
+        cb: ChildRow,
+        day: LocalDate? = null, // 기본값을 여기서 계산하면 트랜잭션 프록시 위라 clock이 비어 있다
+    ): Boolean {
+        val on = day ?: today()
+        if (ageOf(ca, on) < Romance.MIN_AGE || ageOf(cb, on) < Romance.MIN_AGE) return false
+        val busy = rows("(child_a in (?, ?) or child_b in (?, ?)) and stage <> 'DECLINED'", ca.id, cb.id, ca.id, cb.id)
+        if (busy.isNotEmpty()) return false
+        val (x, y) = if (ca.id < cb.id) ca to cb else cb to ca
+        val saved =
+            jdbc
+                .sql("insert into romance (child_a, child_b, stage, started_on, seed) values (?, ?, 'DATING', ?, ?) on conflict do nothing")
+                .param(x.id)
+                .param(y.id)
+                .param(on)
+                .param(x.seed xor (y.seed * 31))
+                .update()
+        if (saved == 1) tell(rows("child_a = ? and child_b = ?", x.id, y.id).first(), Romance.Stage.DATING)
+        return saved == 1
     }
 
     private fun generation(childId: Long): Int =
