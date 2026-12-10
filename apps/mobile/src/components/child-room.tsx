@@ -221,7 +221,11 @@ export function ChildRoom({ real }: { real: RealChild }) {
         ? step
           ? 'stepA'
           : 'stepB'
-        : 'stand';
+        : real.path === 'WITHDRAWN' || real.path === 'ANXIOUS'
+          ? 'shy'
+          : real.path === 'REBEL' || real.path === 'AGGRESSIVE'
+            ? 'cross'
+            : 'stand';
   const [profile, setProfile] = useState(false); // 이름을 누르면 아이 프로필
   const [later, setLater] = useState(false); // '조금 있다가'를 누르면 말풍선만 접는다 (대화 화면에는 남는다)
   const asking = real.say !== '' && !later; // 아이가 먼저 말을 건 상태

@@ -104,6 +104,7 @@ export type ChildView = {
   todayDiff?: { stat: string; up: boolean }[]; // 어제보다 달라진 지표의 방향
   face?: string | null; // 지금 나이 얼굴 사진 (AI 생성, data URI). 사진이 없는 가족은 null
   personality?: string | null; // 요즘 모습 한 줄 (성격 경로, 판정 없이)
+  path?: string | null; // 성격 경로 id (캐릭터 자세에만)
   look?: { skin: string; hair: string; shirt: string; longHair: boolean }; // 홈 캐릭터 생김새
 };
 export type Settings = {

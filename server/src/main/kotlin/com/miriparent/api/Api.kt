@@ -105,6 +105,7 @@ data class ChildView(
     val face: String? = null, // 지금 나이 얼굴 사진 (data URI). 가족 누구도 사진을 안 올렸으면 null
     val look: Map<String, Any> = emptyMap(), // 홈 캐릭터 생김새 {skin, hair, shirt, longHair}
     val personality: String? = null, // 요즘 모습 한 줄 (성격 경로, 판정 없이). 네 살 전이거나 아직 없으면 null
+    val path: String? = null, // 성격 경로 id: 앱은 캐릭터 자세(움츠림·팔짱)에만 쓰고 이름을 보여 주지 않는다
 )
 
 /** 화면에 보이는 지표 이름. 스트레스·신뢰는 숨은 지표라 숫자로 내보내지 않는다 (기획서 '지표 체계') */
@@ -383,6 +384,7 @@ class Api(
                 .query(String::class.java)
                 .optional()
                 .orElse(null)
+        val path = personalities.of(c)
         return ChildView(
             id = c.id,
             name = c.name,
@@ -430,7 +432,8 @@ class Api(
                     topChanges(y, stats).map { mapOf("stat" to it.stat, "up" to (it.delta > 0)) }
                 } ?: emptyList(),
             face = faces.of(c, age.years),
-            personality = personalities.of(c)?.sign,
+            personality = path?.sign,
+            path = path?.name,
             look = FaceArt.colors(c.seed) + (Economy.cloth(outfit(id))?.let { mapOf("shirt" to it.shirt) } ?: emptyMap()),
         )
     }

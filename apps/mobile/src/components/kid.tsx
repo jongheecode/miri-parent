@@ -4,7 +4,8 @@ import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
 // 나이에 따라 비율이 바뀐다: 아기는 머리가 크고 앉아 있고, 자랄수록 다리가 길어지고 머리가 작아진다
 export type Look = { skin: string; hair: string; shirt: string; longHair: boolean };
 export type KidMood = 'happy' | 'normal' | 'sad';
-export type KidPose = 'stand' | 'stepA' | 'stepB' | 'cheer' | 'sleep';
+// shy: 움츠림(위축·불안), cross: 팔짱(반항·공격성) — 성격 경로에 따라 서 있는 모습이 달라진다 (PRD-v2 1-2)
+export type KidPose = 'stand' | 'stepA' | 'stepB' | 'cheer' | 'sleep' | 'shy' | 'cross';
 
 export const defaultLook: Look = {
   skin: '#F8D3B2',
@@ -96,6 +97,8 @@ export function Kid({
     const sx = cx + side * (bodyW / 2 - 4);
     if (pose === 'cheer') return { sx, hx: cx + side * (bodyW / 2 + 12), hy: bodyTop - 16 };
     if (pose === 'sleep') return { sx, hx: cx + side * (bodyW / 2 - 2), hy: hipY - 4 };
+    if (pose === 'shy') return { sx, hx: cx + side * 5, hy: bodyTop + bodyH * 0.62 }; // 두 손을 앞에 모은다
+    if (pose === 'cross') return { sx, hx: cx - side * bodyW * 0.22, hy: bodyTop + bodyH * 0.38 }; // 팔짱
     return {
       sx,
       hx: cx + side * (bodyW / 2 + 5) + side * armSwing * 0.3,
@@ -215,7 +218,9 @@ export function Kid({
       })}
 
       {/* 머리 */}
-      <G transform={`rotate(${pose === 'sleep' ? -10 : 0} ${cx} ${headCy + headR})`}>
+      <G
+        transform={`rotate(${pose === 'sleep' ? -10 : pose === 'shy' ? 7 : pose === 'cross' ? -4 : 0} ${cx} ${headCy + headR})`}
+      >
         <Circle
           cx={cx - headR * 0.97}
           cy={headCy + 3}
