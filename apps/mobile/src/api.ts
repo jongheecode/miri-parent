@@ -105,6 +105,7 @@ export type ChildView = {
   face?: string | null; // 지금 나이 얼굴 사진 (AI 생성, data URI). 사진이 없는 가족은 null
   personality?: string | null; // 요즘 모습 한 줄 (성격 경로, 판정 없이)
   path?: string | null; // 성격 경로 id (캐릭터 자세에만)
+  placeNames?: Record<string, string>; // 우리 동네 실제 장소 이름 (내 화면에서만)
   look?: { skin: string; hair: string; shirt: string; longHair: boolean }; // 홈 캐릭터 생김새
 };
 export type Settings = {
@@ -350,6 +351,8 @@ export type Match = {
   incoming: { id: number; from: MatchCard }[];
   sent: number[];
 };
+/** 우리 동네: 동 이름과 장소의 실제 이름 (내 화면에서만) */
+export type Neighborhood = { dong: string | null; names: Record<string, string> };
 export type ShopResult = { kong: number; bought: ShopItem | null; line: string };
 
 export const api = {
@@ -472,6 +475,8 @@ export const api = {
     call<Match>('POST', `/matchmaking/requests/${id}/${accept ? 'accept' : 'decline'}`),
   matchBlock: (childId: number, report: boolean) =>
     call<Match>('POST', '/matchmaking/block', { childId, report }),
+  neighborhood: () => call<Neighborhood>('GET', '/me/neighborhood'),
+  setNeighborhood: (n: Neighborhood) => call<Neighborhood>('PUT', '/me/neighborhood', n),
   registerDevice: (token: string) => call<void>('POST', '/devices', { token }),
   devNextDay: (childId: number) => call<void>('POST', `/dev/children/${childId}/next-day`),
   /** 시험용: 다음 생일로 건너뛴다 */

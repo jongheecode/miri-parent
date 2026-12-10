@@ -64,6 +64,8 @@ jest.mock('@/api', () => ({
     saveEfficacy: jest.fn(),
     uploadFace: jest.fn(),
     removeFace: jest.fn(),
+    neighborhood: jest.fn(() => Promise.resolve({ dong: null, names: {} })),
+    setNeighborhood: jest.fn(),
   },
 }));
 const mocked = api as unknown as Record<string, jest.Mock<(...a: unknown[]) => Promise<unknown>>>;

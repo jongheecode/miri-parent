@@ -106,6 +106,7 @@ data class ChildView(
     val look: Map<String, Any> = emptyMap(), // 홈 캐릭터 생김새 {skin, hair, shirt, longHair}
     val personality: String? = null, // 요즘 모습 한 줄 (성격 경로, 판정 없이). 네 살 전이거나 아직 없으면 null
     val path: String? = null, // 성격 경로 id: 앱은 캐릭터 자세(움츠림·팔짱)에만 쓰고 이름을 보여 주지 않는다
+    val placeNames: Map<String, String> = emptyMap(), // 우리 동네 실제 장소 이름 (내 가족 화면에서만)
 )
 
 /** 화면에 보이는 지표 이름. 스트레스·신뢰는 숨은 지표라 숫자로 내보내지 않는다 (기획서 '지표 체계') */
@@ -159,6 +160,7 @@ class Api(
     private val clock: Clock,
     private val faces: Faces,
     private val personalities: com.miriparent.child.Personalities,
+    private val neighborhood: NeighborhoodController,
 ) {
     private fun familyOf(userId: Long): Long? =
         jdbc
@@ -434,6 +436,7 @@ class Api(
             face = faces.of(c, age.years),
             personality = path?.sign,
             path = path?.name,
+            placeNames = neighborhood.of(c.familyId).names,
             look = FaceArt.colors(c.seed) + (Economy.cloth(outfit(id))?.let { mapOf("shirt" to it.shirt) } ?: emptyMap()),
         )
     }

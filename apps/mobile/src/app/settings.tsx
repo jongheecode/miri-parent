@@ -6,6 +6,7 @@ import { useRetry } from '@/lib/use-retry';
 import { api, type Settings } from '@/api';
 import { koDate } from '@/components/home-screen';
 import { FaceUpload } from '@/components/face-upload';
+import { NeighborhoodEdit } from '@/components/neighborhood';
 import { Backdrop, LoadState, Stage } from '@/components/screen';
 import { IconButton, OutlineTitle, Panel, PrimaryButton, SecondaryButton } from '@/components/ui';
 import { interiorImages } from '@/data';
@@ -168,6 +169,10 @@ export default function SettingsScreen() {
             <Text style={hint}>
               아이가 먼저 건넨 말을 이 시간에 알려 드려요. 이미 답한 날은 조용히 넘어가요.
             </Text>
+          </Row>
+
+          <Row title="우리 동네">
+            <NeighborhoodEdit />
           </Row>
 
           {hasFace !== null && (
