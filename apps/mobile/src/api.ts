@@ -251,7 +251,7 @@ export type WeeklyReport = {
 
 // 앱 캐시(콩): 커플 미션으로 모아 가족 지갑에 쌓고, 동네 편의점에서 쓴다 (PRD-v2 8-1)
 export type Mission = {
-  id: 'question' | 'selfie' | 'note';
+  id: 'question' | 'selfie' | 'note' | 'answer';
   title: string;
   reward: number;
   done: boolean;

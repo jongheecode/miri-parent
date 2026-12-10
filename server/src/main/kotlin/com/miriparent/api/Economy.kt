@@ -178,6 +178,16 @@ class EconomyController(
         missionId: String,
         members: List<Long>,
     ): Boolean {
+        if (missionId == "answer") {
+            // 오늘 아이가 건넨 말에 가족 누구라도 답했다 (커플은 한 사람만 답해도)
+            return jdbc
+                .sql(
+                    "select exists(select 1 from child_event e join child c on c.id = e.child_id where c.family_id = ? and e.date = ? and e.status in ('partial', 'answered'))",
+                ).param(familyId)
+                .param(today())
+                .query(Boolean::class.java)
+                .single()
+        }
         val e = entries(familyId, missionId)
         if (missionId != "selfie") return members.all { it in e }
         val owner = photoOwner(familyId) ?: return false
@@ -217,6 +227,7 @@ class EconomyController(
         val me = jwt.userId
         val family = familyOf(me)
         val members = members(family)
+        reward(family, me, "answer") // 대화 화면에서 답했으면 여기서 콩을 받는다 (원장 유일 키로 한 번만)
         val owner = photoOwner(family)
         val photo =
             owner?.let {

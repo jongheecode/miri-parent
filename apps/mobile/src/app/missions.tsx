@@ -305,6 +305,24 @@ export default function MissionsScreen() {
           placeholder="오늘 짝꿍에게 고마웠던 점"
           onSend={write(api.sendNote)}
         />
+        {data.missions.some((m) => m.id === 'answer') && (
+          <Panel style={{ padding: 16, gap: 10 }}>
+            <Head m={by('answer')} />
+            <Text style={body}>
+              {by('answer').done
+                ? '오늘 아이 말에 답했어요.'
+                : '오늘 아이가 먼저 건넨 말에 답하면 받아요. 두 사람 중 한 사람만 답해도 돼요.'}
+            </Text>
+            {!by('answer').done && (
+              <SecondaryButton
+                label="아이와 대화하러 가기"
+                height={42}
+                fontSize={15}
+                onPress={() => router.push('/chat')}
+              />
+            )}
+          </Panel>
+        )}
         {error !== '' && <Text style={[body, { color: colors.down }]}>{error}</Text>}
 
         <Text style={{ fontFamily: fonts.title, fontSize: 19, color: colors.ink }}>

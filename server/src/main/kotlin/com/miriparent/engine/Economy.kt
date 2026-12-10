@@ -18,6 +18,7 @@ object Economy {
             MissionDef("question", "오늘의 질문에 둘 다 답하기", 30),
             MissionDef("selfie", "같이 찍은 사진 올리기", 20),
             MissionDef("note", "서로에게 고마운 점 한마디", 10),
+            MissionDef("answer", "아이가 먼저 건넨 말에 답하기", 10), // 커플 미션 위주에 아이 미션 하나
         )
 
     fun mission(id: String) = missions.firstOrNull { it.id == id }

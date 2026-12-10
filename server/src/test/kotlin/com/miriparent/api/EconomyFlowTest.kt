@@ -225,4 +225,15 @@ class EconomyFlowTest(
         val old = couple(age = 13)
         assertFalse(get(old.first, "/children/${old.third}/shop?kind=TOYS")["open"].asBoolean()) // 장난감 가게는 12살까지
     }
+
+    @Test
+    fun `아이가 먼저 건넨 말에 답하면 콩 10개를 한 번만 받는다`() {
+        val (mom, _, id) = couple()
+        assertFalse(mission(get(mom, "/missions"), "answer")["done"].asBoolean())
+        jdbc.sql("update child_event set status = 'answered' where child_id = ?").param(id).update()
+        val after = get(mom, "/missions")
+        assertTrue(mission(after, "answer")["done"].asBoolean())
+        assertEquals(10, after["kong"].asInt())
+        assertEquals(10, get(mom, "/missions")["kong"].asInt())
+    }
 }
