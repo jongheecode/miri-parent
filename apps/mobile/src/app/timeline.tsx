@@ -7,6 +7,7 @@ import { api, type Timeline } from '@/api';
 import { Backdrop, LoadState, Stage } from '@/components/screen';
 import { AiPhoto, Gauge, IconButton, OutlineTitle, Panel } from '@/components/ui';
 import { interiorImages } from '@/data';
+import { josa } from '@/lib/korean';
 import { colors, fonts } from '@/theme';
 
 // 성장 기록 (기획서 화면 8). 이정표는 세로 줄 위의 날짜 도장(결산의 칭찬 도장과 같은 결),
@@ -143,6 +144,30 @@ export default function TimelineScreen() {
         <OutlineTitle size={40} style={{ marginTop: 4, alignSelf: 'center' }}>
           성장 기록
         </OutlineTitle>
+
+        {!!data.chronicle?.length && (
+          <Panel style={{ marginTop: 14, padding: 14, gap: 6 }}>
+            <Text style={{ fontFamily: fonts.title, fontSize: 17, color: colors.ink }}>
+              가족 연대기
+            </Text>
+            {data.chronicle.map((g) => (
+              <Text
+                key={`${g.generation}-${g.name}`}
+                style={{
+                  fontFamily: g.current ? fonts.title : fonts.body,
+                  fontSize: 15,
+                  lineHeight: 22,
+                  color: g.current ? colors.pinkInk : colors.ink2,
+                }}
+              >
+                {`${g.generation}대 ${g.name}`}
+                {g.parents.length === 2
+                  ? ` (${josa(g.parents[0], '과', '와')} ${g.parents[1]}의 아이)`
+                  : ''}
+              </Text>
+            ))}
+          </Panel>
+        )}
 
         {data.milestones.length === 0 ? (
           <Text

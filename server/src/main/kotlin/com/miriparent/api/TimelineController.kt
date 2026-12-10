@@ -54,6 +54,15 @@ data class Timeline(
     val milestones: List<MilestoneItem>,
     val memories: List<MemoryItem>,
     val graduations: List<Graduation> = emptyList(),
+    val chronicle: List<ChronicleItem> = emptyList(), // 가족 연대기 (PRD-v2 3-4). 세대가 하나면 비어 있다
+)
+
+/** 가족 연대기의 한 세대: 1대 하린 → 2대 서아 (부모는 하린과 도윤) */
+data class ChronicleItem(
+    val generation: Int,
+    val name: String,
+    val parents: List<String>, // 2대부터: 두 AI 부모의 이름
+    val current: Boolean,
 )
 
 /**
@@ -140,7 +149,28 @@ class TimelineController(
                         MemoryItem(LocalDate.parse(m.groupValues[1]), m.groupValues[2], m.groupValues[3], text)
                     } ?: MemoryItem(null, null, null, text)
                 }
-        return Timeline(milestones, memories, graduations(child, milestones))
+        return Timeline(milestones, memories, graduations(child, milestones), chronicle(child))
+    }
+
+    /** 세대 이음으로 이어진 아이들. 다시 키우기(평행세계)로 생긴 아이는 같은 세대라 넣지 않는다 */
+    private fun chronicle(child: ChildRow): List<ChronicleItem> {
+        val items = mutableListOf<ChronicleItem>()
+        var id: Long? = child.id
+        while (id != null) {
+            val c = repo.find(id) ?: break
+            val row =
+                jdbc
+                    .sql("select generation, parent_a, parent_b from lineage where child_id = ?")
+                    .param(id)
+                    .query { rs, _ -> Triple(rs.getInt(1), rs.getObject(2) as Long?, rs.getObject(3) as Long?) }
+                    .list()
+                    .firstOrNull()
+            val parents = listOfNotNull(row?.second, row?.third).mapNotNull { repo.find(it) }
+            items += ChronicleItem(row?.first ?: 1, c.name, parents.map { it.name }, c.id == child.id)
+            // 앞 세대: 우리 집 아이였던 부모
+            id = parents.firstOrNull { it.familyId == child.familyId }?.id
+        }
+        return if (items.size > 1) items.reversed() else emptyList()
     }
 
     private fun graduations(

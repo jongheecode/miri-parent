@@ -129,6 +129,8 @@ export type Timeline = {
     parentSaid: string | null;
     text: string;
   }[];
+  /** 가족 연대기: 세대가 둘 이상일 때만 (1대 하린 → 2대 서아) */
+  chronicle?: { generation: number; name: string; parents: string[]; current: boolean }[];
   /** 2·6·12살이 되는 날 앞 구간을 졸업한다 */
   graduations: {
     fromAge: number;
