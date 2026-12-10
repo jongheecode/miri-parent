@@ -88,7 +88,7 @@ export type ChildView = {
   id: number;
   name: string;
   ageYears: number;
-  stage: 'INFANT' | 'TODDLER' | 'SCHOOL' | 'TEEN';
+  stage: 'INFANT' | 'TODDLER' | 'SCHOOL' | 'TEEN' | 'COLLEGE' | 'ADULT';
   daysOld: number;
   temperament: Record<Axis, number>;
   source: Record<Axis, Source>;

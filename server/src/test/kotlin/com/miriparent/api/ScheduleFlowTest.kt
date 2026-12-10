@@ -173,4 +173,13 @@ class ScheduleFlowTest(
         }
         assertTrue("쉬게 해 준 날 1번" in get(mom, "/children/$id/report").body()["schedule"].asString())
     }
+
+    @Test
+    fun `나이가 지나면 예전 일정은 쉰다 - 놀이터는 12살까지`() {
+        val (mom, _, id) = couple()
+        blockNow(id, "playground")
+        assertTrue(!get(mom, "/children/$id/schedule/now").andReturn().response.contentAsString.isBlank())
+        jdbc.sql("update child set born_on = born_on - ? where id = ?").param(AgeClock.firstDayOfAge(13) - AgeClock.firstDayOfAge(8)).param(id).update()
+        assertTrue(get(mom, "/children/$id/schedule/now").andReturn().response.contentAsString.isBlank())
+    }
 }

@@ -147,11 +147,11 @@ class EconomyFlowTest(
         assertEquals(20, bought["kong"].asInt())
         assertTrue(repo.latestState(id)!!.second[Stat.STRESS] < stressBefore)
 
-        post(mom, "/children/$id/shop", """{"reply":"SUGGEST","itemId":"jelly"}""")
+        // 안 된다고 한 것도 하루 장 보기 횟수에 들어간다 (거절을 끝없이 반복할 수 없게)
         assertEquals(0, get(mom, "/children/$id/shop")["left"].asInt())
         post(mom, "/children/$id/shop", """{"reply":"NO"}""").andExpect { status { isTooManyRequests() } }
 
-        assertEquals("이번 주 가게에서 2번 사 줬고, 조를 때 다른 걸 권하거나 직접 고르게 했어요.", get(mom, "/children/$id/report")["shopping"].asString())
+        assertEquals("이번 주 가게에서 1번 사 줬고, 조를 때마다 다르게 대응했어요.", get(mom, "/children/$id/report")["shopping"].asString())
 
         val stranger = token("x")
         mvc.get("/children/$id/shop") { header("Authorization", "Bearer $stranger") }.andExpect { status { isNotFound() } }
@@ -161,7 +161,7 @@ class EconomyFlowTest(
     fun `세 살 전에는 편의점에 같이 못 간다`() {
         val (mom, _, id) = couple(age = 2)
         assertFalse(get(mom, "/children/$id/shop")["open"].asBoolean())
-        post(mom, "/children/$id/shop", """{"reply":"NO"}""").andExpect { status { isConflict() } }
+        post(mom, "/children/$id/shop", """{"reply":"NO"}""").andExpect { status { isForbidden() } } // 콩 부족(409)과 구분
         assertEquals(Economy.snacks.size, get(mom, "/children/$id/shop")["items"].size())
     }
 

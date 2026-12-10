@@ -71,7 +71,7 @@ class DevController(
                 .toInt()
                 .coerceAtLeast(0)
         val age = AgeClock.ageAt(days)
-        if (age.ended) throw ResponseStatusException(HttpStatus.CONFLICT, "이미 18살이다")
+        if (age.ended) throw ResponseStatusException(HttpStatus.CONFLICT, "이미 ${com.miriparent.engine.AgeClock.MAX_AGE}살이다")
         val skip = AgeClock.firstDayOfAge(age.years + 1) - days - 1
         jdbc
             // 건너뛴 시간은 '답하지 않은 날'로 치지 않는다 (시험 중에 할머니 댁으로 가지 않게)

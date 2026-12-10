@@ -93,6 +93,8 @@ const subByStage: Record<ChildView['stage'], string> = {
   TODDLER: '유아기예요',
   SCHOOL: '초등학생',
   TEEN: '청소년',
+  COLLEGE: '대학생',
+  ADULT: '청년',
 };
 
 /** 2026-12-04 → 12월 4일 */

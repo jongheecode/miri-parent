@@ -251,6 +251,11 @@ class EconomyController(
         )
     }
 
+    /** 커플이 동시에 써도 보상이 한 번은 들어가게 가족 단위로 줄을 세운다 */
+    private fun lock(familyId: Long) {
+        jdbc.sql("select id from family where id = ? for update").param(familyId).query(Long::class.java).list()
+    }
+
     private fun write(
         jwt: Jwt,
         missionId: String,
@@ -259,6 +264,7 @@ class EconomyController(
         val body = text.trim()
         if (body.isEmpty() || body.length > MAX_TEXT) throw ResponseStatusException(HttpStatus.BAD_REQUEST, "1~${MAX_TEXT}자")
         val family = familyOf(jwt.userId)
+        lock(family)
         // 둘 다 쓰기 전에는 고칠 수 있다. 끝난 뒤에는 그대로 둔다
         if (done(family, missionId, members(family))) throw ResponseStatusException(HttpStatus.CONFLICT, "이미 끝난 미션")
         jdbc
@@ -300,6 +306,7 @@ class EconomyController(
     ): MissionsView {
         val family = familyOf(jwt.userId)
         decodeImage(req.image, PHOTO_BYTES, PHOTO_SIDE)
+        lock(family)
         val uri = if (req.image.startsWith("data:")) req.image else "data:image/jpeg;base64,${req.image}"
         val saved =
             jdbc
@@ -320,6 +327,7 @@ class EconomyController(
         @AuthenticationPrincipal jwt: Jwt,
     ): MissionsView {
         val family = familyOf(jwt.userId)
+        lock(family)
         val owner = photoOwner(family) ?: throw ResponseStatusException(HttpStatus.CONFLICT, "아직 사진이 없다")
         if (owner == jwt.userId) throw ResponseStatusException(HttpStatus.CONFLICT, "짝꿍이 확인한다")
         jdbc
@@ -355,13 +363,15 @@ class EconomyController(
         userId: Long,
     ) = repo.find(id)?.takeIf { repo.isMember(it.familyId, userId) } ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
 
+    /** [onlyBought]가 false면 사지 않은 날(안 된다고 한 것)도 센다: 하루 횟수는 장 보러 간 횟수 */
     private fun boughtSince(
         childId: Long,
         shop: Economy.Shop,
         from: LocalDate,
+        onlyBought: Boolean = true,
     ): Int =
         jdbc
-            .sql("select count(*) from purchase where child_id = ? and shop = ? and day >= ? and item_id is not null")
+            .sql("select count(*) from purchase where child_id = ? and shop = ? and day >= ?" + if (onlyBought) " and item_id is not null" else "")
             .param(childId)
             .param(shop.name)
             .param(from)
@@ -392,7 +402,7 @@ class EconomyController(
         return ShopView(
             kong = kong(c.familyId),
             open = age in kind.minAge..kind.maxAge,
-            left = (kind.dailyLimit - boughtSince(c.id, kind, today())).coerceAtLeast(0),
+            left = (kind.dailyLimit - boughtSince(c.id, kind, today(), onlyBought = false)).coerceAtLeast(0),
             wanted = wanted.view(),
             line = Economy.begLine(wanted, soothed, age),
             items = Economy.itemsOf(kind).map { it.view() },
@@ -411,7 +421,7 @@ class EconomyController(
     ): ShopResult {
         val kind = req.kind
         val view = shop(jwt, id, kind)
-        if (!view.open) throw ResponseStatusException(HttpStatus.CONFLICT, "${kind.minAge}~${kind.maxAge}살")
+        if (!view.open) throw ResponseStatusException(HttpStatus.FORBIDDEN, "${kind.minAge}~${kind.maxAge}살") // 409(콩 부족)와 구분
         if (view.left == 0) throw ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "오늘은 여기까지")
         val c = child(id, jwt.userId)
         val wanted = Economy.wants(c.seed, today(), kind)

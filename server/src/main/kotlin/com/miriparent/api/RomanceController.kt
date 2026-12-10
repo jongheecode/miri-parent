@@ -141,9 +141,14 @@ class RomanceController(
                 if (!Romance.canStart(ageOf(ca, on), ageOf(cb, on), bond)) return@forEach
                 start(ca, cb, on)
             }
-        rows("stage in ('DATING', 'MARRIED')").forEach { r ->
+        rows("stage in ('DATING', 'PROPOSED', 'MARRIED')").forEach { r ->
             val a = repo.find(r.a) ?: return@forEach
             val b = repo.find(r.b) ?: return@forEach
+            // 한쪽이 다시 키우기·커플 해제로 멈췄으면 이 관계도 멈춘다
+            if (a.status != "growing" || b.status != "growing") {
+                stage(r.id, Romance.Stage.DECLINED)
+                return@forEach
+            }
             when (r.stage) {
                 // 2. 오래 만났고 둘 다 결혼할 나이면 청혼
                 Romance.Stage.DATING ->
@@ -309,6 +314,8 @@ class RomanceController(
     ): RomanceView? {
         val (child, r) = mine(jwt.userId)?.takeIf { it.second.id == id } ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
         if (r.stage != Romance.Stage.PROPOSED) throw ResponseStatusException(HttpStatus.CONFLICT, "청혼 단계가 아니다")
+        val partner = repo.find(if (r.a == child.id) r.b else r.a)
+        if (partner?.status != "growing") throw ResponseStatusException(HttpStatus.CONFLICT, "상대가 더 이상 자라지 않는다")
         val col = if (r.a == child.id) "consent_a" else "consent_b"
         val saved =
             jdbc

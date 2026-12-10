@@ -221,7 +221,9 @@ class ScheduleController(
     /** 지금 다룰 일정: 시작 10분 전부터 끝날 때까지. 없으면 null */
     private fun current(c: ChildRow): BlockView? {
         val t = now().toLocalTime().toSecondOfDay() / 60
+        val allowed = Schedule.allowed(ageOf(c)).map { it.id }.toSet() // 나이가 지나면 예전 일정은 쉰다 (놀이터는 12살까지, 성인은 없음)
         return blocks(c.id).firstOrNull { b ->
+            b.activity.id in allowed &&
             b.weekdays and dayBit(today()) != 0 && t >= b.start - Schedule.NOTICE_MINUTES && t < b.start + b.minutes
         }
     }
@@ -389,7 +391,7 @@ class ScheduleController(
         jdbc
             .sql(
                 """
-                select b.id, b.activity, b.start_min, c.id as child_id, c.family_id, c.name from schedule_block b join child c on c.id = b.child_id
+                select b.id, b.activity, b.start_min, c.id as child_id, c.family_id, c.name, c.born_on from schedule_block b join child c on c.id = b.child_id
                 where c.status = 'growing' and b.weekdays & ? <> 0 and b.start_min between ? and ?
                   and not exists (select 1 from schedule_notice n where n.block_id = b.id and n.day = ?)
                 """,
@@ -398,8 +400,13 @@ class ScheduleController(
             .param(t + Schedule.NOTICE_MINUTES)
             .param(today())
             .query { rs, _ ->
-                Due(rs.getLong("id"), rs.getString("activity"), rs.getInt("start_min"), rs.getLong("child_id"), rs.getLong("family_id"), rs.getString("name"))
+                Due(rs.getLong("id"), rs.getString("activity"), rs.getInt("start_min"), rs.getLong("child_id"), rs.getLong("family_id"), rs.getString("name")) to
+                    rs.getObject("born_on", LocalDate::class.java)
             }.list()
+            .filter { (d, born) ->
+                val age = AgeClock.ageAt(ChronoUnit.DAYS.between(born, today()).toInt().coerceAtLeast(0)).years
+                Schedule.allowed(age).any { it.id == d.activity }
+            }.map { it.first }
             .forEach { (blockId, activity, start, childId, familyId, name) ->
                 val saved =
                     jdbc

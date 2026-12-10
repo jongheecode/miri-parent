@@ -84,11 +84,13 @@ export default function ShopScreen() {
       setShop(await api.shop(child.id, kind));
     } catch (e) {
       setError(
-        e instanceof ApiError && e.status === 409
-          ? '콩이 모자라요. 미션을 하면 콩을 모을 수 있어요.'
-          : e instanceof ApiError && e.status === 429
-            ? '오늘은 여기까지예요.'
-            : '다시 골라 주세요.',
+        e instanceof ApiError && e.status === 403
+          ? '지금 나이에는 이 가게에 같이 갈 수 없어요.'
+          : e instanceof ApiError && e.status === 409
+            ? '콩이 모자라요. 미션을 하면 콩을 모을 수 있어요.'
+            : e instanceof ApiError && e.status === 429
+              ? '오늘은 여기까지예요.'
+              : '다시 골라 주세요.',
       );
     } finally {
       setBusy(false);

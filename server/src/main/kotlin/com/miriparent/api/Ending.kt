@@ -171,7 +171,30 @@ class EndingController(
                 .query(Boolean::class.java)
                 .single()
         if (already) throw ResponseStatusException(HttpStatus.CONFLICT, "이미 다시 키우는 중이다") // 두 사람이 같이 눌러도 한 아이만
-        val again = children.create(child.familyId, child.name, child.seed)
+        // 다음 판 아이(손주)면 사람 부모의 설문이 아니라 두 AI 부모의 기질로 다시 태어나고, 연대기도 이어진다
+        val line =
+            jdbc
+                .sql("select parent_a, parent_b, generation from lineage where child_id = ?")
+                .param(id)
+                .query { rs, _ -> Triple(rs.getObject(1) as Long?, rs.getObject(2) as Long?, rs.getInt(3)) }
+                .list()
+                .firstOrNull()
+        val pa = line?.first?.let { repo.find(it) }
+        val pb = line?.second?.let { repo.find(it) }
+        val again =
+            if (line != null && pa != null) {
+                children.createFrom(child.familyId, child.name, child.seed, pa.temperament.current, pb?.temperament?.current).also { n ->
+                    jdbc
+                        .sql("insert into lineage (child_id, parent_a, parent_b, generation) values (?, ?, ?, ?)")
+                        .param(n)
+                        .param(line.first)
+                        .param(line.second)
+                        .param(line.third)
+                        .update()
+                }
+            } else {
+                children.create(child.familyId, child.name, child.seed)
+            }
         children.morning(again)
         return mapOf("childId" to again)
     }
@@ -256,9 +279,11 @@ class EndingController(
         val interview = llmInterview(child.name, profile.map { it.name }, cards, recs, fallback) ?: fallback
         val previous =
             jdbc
-                .sql("select id from child where family_id = ? and id < ? and status = 'ended' order by id desc limit 1")
+                // 평행세계(같은 시드로 다시 키운 아이)만 비교한다. 세대 이음으로 끝난 부모 세대는 다른 아이다
+                .sql("select id from child where family_id = ? and id < ? and status = 'ended' and seed = ? order by id desc limit 1")
                 .param(child.familyId)
                 .param(childId)
+                .param(child.seed)
                 .query(Long::class.java)
                 .optional()
                 .orElse(null)

@@ -125,6 +125,13 @@ class RomanceFlowTest(
         assertEquals(listOf("하린", "도윤"), (0 until 2).map { chronicle[1]["parents"][it].asString() })
         val closing = get(a, "/children/$ca/ending").body()["closing"].asString() // 지난 판 회고에 끝 한 줄
         assertTrue("손주 ${ga.name}" in closing, closing)
+
+        // 손주를 18살에 다시 키우면: 같은 두 AI 부모의 기질로, 연대기도 이어진다. 비교 대상은 엄마(하린)가 아니라 앞의 손주
+        jdbc.sql("update child set born_on = born_on - ? where id = ?").param(AgeClock.firstDayOfAge(18)).param(babyA).update()
+        assertTrue(get(a, "/children/$babyA/ending").body()["previous"].isNull)
+        val again = post(a, "/children/$babyA/replay").body()["childId"].asLong()
+        assertEquals(ga.temperament.born, repo.find(again)!!.temperament.born)
+        assertEquals(2, jdbc.sql("select generation from lineage where child_id = ?").param(again).query(Int::class.java).single())
     }
 
     @Test
@@ -144,5 +151,17 @@ class RomanceFlowTest(
         romance.advance(today())
         assertTrue(get(c, "/romance").andReturn().response.contentAsString.isBlank()) // 17살은 연애가 없다
         assertTrue(get(d, "/romance").andReturn().response.contentAsString.isBlank())
+    }
+
+    @Test
+    fun `한쪽 아이가 더 자라지 않게 되면(다시 키우기) 연애도 멈춘다`() {
+        val (a, ca) = family("나린", 11, 24)
+        val (b, _) = family("시온", 12, 24)
+        friends(a, b, 80)
+        romance.advance(today())
+        assertEquals("DATING", get(a, "/romance").body()["stage"].asString())
+        jdbc.sql("update child set status = 'ended' where id = ?").param(ca).update()
+        romance.advance(today().plusDays(1))
+        assertTrue(get(b, "/romance").andReturn().response.contentAsString.isBlank())
     }
 }

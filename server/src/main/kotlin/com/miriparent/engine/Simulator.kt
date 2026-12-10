@@ -61,8 +61,9 @@ class Simulator(
             if (age.ended) break
             placeStatus = PlaceRules.update(places, age.years, placeStatus)
             val open = placeStatus.filterValues { it == PlaceStatus.OPEN }.keys
-            val window = answers.filter { it.first > day - 28 }
-            val days = minOf(day, 28)
+            // 서비스(Personalities)와 같은 창: 오늘 전 27일 (오늘 답은 아직 없다)
+            val window = answers.filter { it.first >= day - 27 }
+            val days = minOf(day, 27)
             val pattern =
                 Personality.Pattern(
                     window.map { it.second },
