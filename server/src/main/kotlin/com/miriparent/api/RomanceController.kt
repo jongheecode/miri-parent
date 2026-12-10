@@ -31,6 +31,17 @@ data class RomanceView(
     val myConsent: Boolean?, // 우리 집 결혼 허락 (청혼 단계에서만 의미)
     val theirConsent: Boolean?,
     val weddingOn: LocalDate?,
+    val wedding: WeddingView? = null, // 결혼식 카드 (결혼한 뒤)
+)
+
+/**
+ * 결혼식 카드 (PRD-v2 3-4): 하객(두 집의 친구 가족 수), 우리 아이의 기억 카드로 쓴 축사, 결혼식 사진.
+ * 사진은 두 집이 친구로 맺은 사이이고 둘 다 사진에 동의했을 때만 (실사 얼굴은 친구에게만). AI 생성 표시는 앱이 붙인다
+ */
+data class WeddingView(
+    val guests: Int,
+    val toast: String,
+    val photo: String?,
 )
 
 data class ConsentRequest(
@@ -51,6 +62,8 @@ class RomanceController(
     private val friends: FriendService,
     private val push: Push,
     private val clock: Clock,
+    private val memory: com.miriparent.llm.Memory,
+    private val faces: Faces,
 ) {
     private fun today() = LocalDate.now(clock)
 
@@ -226,7 +239,51 @@ class RomanceController(
             myConsent = if (meA) r.consentA else r.consentB,
             theirConsent = if (meA) r.consentB else r.consentA,
             weddingOn = r.weddingOn,
+            wedding = if (r.stage == Romance.Stage.MARRIED || r.stage == Romance.Stage.BORN) wedding(child, partner, r) else null,
         )
+    }
+
+    private fun josa(
+        w: String,
+        withFinal: String,
+        without: String,
+    ): String = w + if (w.lastOrNull()?.let { it in '가'..'힣' && (it - '가') % 28 != 0 } == true) withFinal else without
+
+    private fun wedding(
+        me: ChildRow,
+        partner: ChildRow,
+        r: Row,
+    ): WeddingView {
+        val families = listOf(me.familyId, partner.familyId)
+        val guests =
+            jdbc
+                .sql("select count(*) from friendship where (family_a in (?, ?) or family_b in (?, ?)) and not (family_a in (?, ?) and family_b in (?, ?))")
+                .apply { repeat(4) { families.forEach { f -> param(f) } } }
+                .query(Int::class.java)
+                .single()
+        // 축사는 우리 아이의 기억 카드로만 쓴다 (상대 집의 기록은 상대 집 것)
+        val card = memory.view(me.id).cards.firstOrNull()
+        val toast =
+            card?.let { "어릴 때 ${josa(me.name, "은", "는")} 이랬대요. \"$it\" 그 아이가 오늘 ${josa(partner.name, "과", "와")} 가족이 됐어요." }
+                ?: "${josa(me.name, "과", "와")} ${josa(partner.name, "이", "가")} 오늘 가족이 됐어요."
+        val (a, b) = if (me.familyId < partner.familyId) me.familyId to partner.familyId else partner.familyId to me.familyId
+        val friendsWith =
+            jdbc
+                .sql("select exists(select 1 from friendship where family_a = ? and family_b = ?)")
+                .param(a)
+                .param(b)
+                .query(Boolean::class.java)
+                .single()
+        val on = r.weddingOn ?: today()
+        val photo =
+            if (friendsWith && faces.has(me.familyId) && faces.has(partner.familyId)) {
+                com.miriparent.image.FaceArt.dataUri(
+                    com.miriparent.image.FaceArt.together(me.seed, ageOf(me, on).coerceAtMost(18), partner.seed, ageOf(partner, on).coerceAtMost(18), true),
+                )
+            } else {
+                null
+            }
+        return WeddingView(guests, toast, photo)
     }
 
     /** 결혼 허락: 두 집이 모두 허락하면 그날 결혼식, 한 집이라도 반대하면 없던 일이 된다 */

@@ -100,6 +100,9 @@ class RomanceFlowTest(
         assertEquals("PROPOSED", get(b, "/romance").body()["stage"].asString()) // 한 집만 허락
         val married = post(b, "/romance/$id/consent", """{"yes":true}""").body()
         assertEquals("MARRIED", married["stage"].asString())
+        val wedding = married["wedding"]
+        assertEquals("도윤과 하린이 오늘 가족이 됐어요.", wedding["toast"].asString()) // 기억 카드가 없으면 기본 축사
+        assertTrue(wedding["photo"].isNull) // 얼굴 사진 동의가 없으면 결혼식 사진도 없다
 
         romance.advance(today().plusDays(Romance.BIRTH_AFTER_DAYS.toLong()))
         assertEquals("ended", repo.find(ca)!!.status)

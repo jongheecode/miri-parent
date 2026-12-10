@@ -48,4 +48,21 @@ describe('연애와 결혼 소식', () => {
     });
     expect(screen.queryByText('도윤이랑 만나는 중')).toBeNull();
   });
+
+  test('결혼하면 축사와 하객이 보인다', async () => {
+    await render(
+      <RomanceCard
+        romance={{
+          ...proposed,
+          stage: 'MARRIED',
+          line: '와 줘서 고마워. 키워 줘서 고마워.',
+          wedding: { guests: 2, toast: '도윤과 하린이 오늘 가족이 됐어요.', photo: null },
+        }}
+        onChange={jest.fn()}
+      />,
+    );
+    expect(screen.getByText('도윤이와 결혼했어요')).toBeTruthy();
+    expect(screen.getByText('도윤과 하린이 오늘 가족이 됐어요.')).toBeTruthy();
+    expect(screen.getByText('친구 가족 2집이 축하하러 왔어요.')).toBeTruthy();
+  });
 });

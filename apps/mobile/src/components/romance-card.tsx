@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { api, type Romance } from '@/api';
-import { withTap } from '@/components/ui';
+import { AiPhoto, withTap } from '@/components/ui';
 import { callName, josa } from '@/lib/korean';
 import { colors, fonts, shadow } from '@/theme';
 
@@ -97,6 +97,21 @@ export function RomanceCard({
       <Text style={{ fontFamily: fonts.hand, fontSize: 19, lineHeight: 25, color: colors.ink }}>
         {romance.line}
       </Text>
+      {romance.wedding && (
+        <View style={{ gap: 6 }}>
+          {romance.wedding.photo && (
+            <AiPhoto uri={romance.wedding.photo} label="결혼식 사진" width={200} height={140} />
+          )}
+          <Text style={{ fontFamily: fonts.body, fontSize: 14, lineHeight: 21, color: colors.ink }}>
+            {romance.wedding.toast}
+          </Text>
+          {romance.wedding.guests > 0 && (
+            <Text style={{ fontFamily: fonts.body, fontSize: 13, color: colors.ink2 }}>
+              친구 가족 {romance.wedding.guests}집이 축하하러 왔어요.
+            </Text>
+          )}
+        </View>
+      )}
       {romance.stage === 'PROPOSED' && (
         <Text style={{ fontFamily: fonts.body, fontSize: 13, color: colors.ink2 }}>
           {romance.myConsent === null
