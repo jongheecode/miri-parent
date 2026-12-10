@@ -95,6 +95,8 @@ class RomanceFlowTest(
         val proposed = get(a, "/romance").body()
         assertEquals("PROPOSED", proposed["stage"].asString())
         val id = proposed["id"].asLong()
+        assertTrue("상견례" in proposed["meeting"].asString())
+        assertTrue("비슷하게" in proposed["meeting"].asString()) // 둘 다 아직 답한 적이 없어 같은 성향
         post(a, "/romance/$id/consent", """{"yes":true}""").andExpect { status { isOk() } }
         post(a, "/romance/$id/consent", """{"yes":false}""").andExpect { status { isConflict() } } // 이미 정했다
         assertEquals("PROPOSED", get(b, "/romance").body()["stage"].asString()) // 한 집만 허락

@@ -112,6 +112,11 @@ export function RomanceCard({
           )}
         </View>
       )}
+      {romance.meeting && (
+        <Text style={{ fontFamily: fonts.body, fontSize: 14, lineHeight: 21, color: colors.ink }}>
+          {romance.meeting}
+        </Text>
+      )}
       {romance.stage === 'PROPOSED' && (
         <Text style={{ fontFamily: fonts.body, fontSize: 13, color: colors.ink2 }}>
           {romance.myConsent === null

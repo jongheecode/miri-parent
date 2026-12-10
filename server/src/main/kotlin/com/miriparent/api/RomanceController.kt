@@ -32,6 +32,7 @@ data class RomanceView(
     val theirConsent: Boolean?,
     val weddingOn: LocalDate?,
     val wedding: WeddingView? = null, // 결혼식 카드 (결혼한 뒤)
+    val meeting: String? = null, // 상견례 (청혼 단계)
 )
 
 /**
@@ -240,7 +241,19 @@ class RomanceController(
             theirConsent = if (meA) r.consentB else r.consentA,
             weddingOn = r.weddingOn,
             wedding = if (r.stage == Romance.Stage.MARRIED || r.stage == Romance.Stage.BORN) wedding(child, partner, r) else null,
+            meeting = if (r.stage == Romance.Stage.PROPOSED) Romance.meeting(styleOf(child), styleOf(partner)) else null,
         )
+    }
+
+    /** 이 아이를 키우며 답한 평균 W·S로 본 양육 성향 */
+    private fun styleOf(c: ChildRow): String {
+        val (w, s) =
+            jdbc
+                .sql("select coalesce(avg(warmth), 0), coalesce(avg(structure), 0) from interaction where child_id = ?")
+                .param(c.id)
+                .query { rs, _ -> rs.getDouble(1) to rs.getDouble(2) }
+                .single()
+        return Romance.style(w, s)
     }
 
     private fun josa(

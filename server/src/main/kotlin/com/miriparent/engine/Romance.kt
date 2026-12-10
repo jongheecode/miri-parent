@@ -31,6 +31,32 @@ object Romance {
 
     fun grandchildName(seed: Long) = names[Math.floorMod(seed, names.size.toLong()).toInt()]
 
+    /** 부모의 양육 성향 한마디 (평균 W·S). 상견례에서 쓴다 */
+    fun style(
+        warmth: Double,
+        structure: Double,
+    ): String =
+        when {
+            warmth >= 1 && structure >= 1 -> "따뜻하게 들어 주면서 규칙도 분명한 편"
+            warmth >= 1 -> "마음을 먼저 들어 주는 편"
+            structure >= 1 -> "규칙을 분명히 정하는 편"
+            else -> "한발 물러서서 지켜보는 편"
+        }
+
+    /**
+     * 상견례 (PRD-v2 3-3): 두 집의 양육 성향이 대화로 부딪힌다. 상대 집 성향은 자세히 보이지 않고 비슷한지 다른지만
+     */
+    fun meeting(
+        mine: String,
+        theirs: String,
+    ): String =
+        "상견례 자리에서 육아 이야기가 나왔어요. 우리 집은 ${mine}이었대요. " +
+            if (mine == theirs) {
+                "상대 집도 비슷하게 키워서 이야기가 잘 통했어요."
+            } else {
+                "상대 집은 조금 다르게 키워서 이야기가 엇갈렸지만, 아이들 어릴 적 이야기에 다 같이 웃었어요."
+            }
+
     /** 단계마다 부모에게 보이는 아이의 말 (성인 말투) */
     fun line(
         stage: Stage,

@@ -335,6 +335,7 @@ export type Romance = {
   theirConsent: boolean | null;
   weddingOn: string | null;
   wedding?: { guests: number; toast: string; photo: string | null } | null; // 결혼식 카드
+  meeting?: string | null; // 상견례 (청혼 단계)
 };
 // 커뮤니티 소개팅 주선: 모르는 가족에게는 아바타·이름 첫 글자·나이·성격 한 줄만
 export type MatchCard = {
