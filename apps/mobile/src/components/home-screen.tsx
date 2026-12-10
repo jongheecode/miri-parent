@@ -42,7 +42,7 @@ import {
 import { callName, josa } from '@/lib/korean';
 import { nextRoutine, routine } from '@/lib/routine';
 import { colors, fonts } from '@/theme';
-import type { ChildView, PlanNow } from '@/api';
+import type { ChildView, PlanNow, Romance } from '@/api';
 import type { Look } from '@/components/kid';
 
 // Main.dc.html: 홈 동네 지도
@@ -204,6 +204,8 @@ export type RealChild = {
   next?: { where: string; doing: string; at: Date; inMin: number } | null; // 다음 일정 (일과 기준)
   doing?: string; // 지금 하는 일 (일과 기준, 홈의 '지금' 칸)
   plan?: PlanNow | null; // 일과표: 지금 다룰 일정 (알림 카드)
+  romance?: Romance | null; // 성인 아이의 연애·결혼 소식
+  onRomance?: (r: Romance | null) => void;
   onPlan?: (p: PlanNow | null) => void;
   temperament?: Record<string, number>; // 프로필: 기질 5축
   daysOld?: number;

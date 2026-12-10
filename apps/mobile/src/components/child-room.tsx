@@ -18,6 +18,7 @@ import Animated, {
 import type { RealChild } from '@/components/home-screen';
 import { Icon, type IconName } from '@/components/icons';
 import { PlanCard } from '@/components/plan-card';
+import { RomanceCard } from '@/components/romance-card';
 import { Kid, kidAspect, type KidMood, type KidPose } from '@/components/kid';
 import { phaseOf } from '@/components/scene';
 import { STAGE_H, STAGE_W, Stage } from '@/components/screen';
@@ -458,6 +459,9 @@ export function ChildRoom({ real }: { real: RealChild }) {
           gap: 10,
         }}
       >
+        {real.romance && real.onRomance && (
+          <RomanceCard romance={real.romance} onChange={real.onRomance} />
+        )}
         {real.plan && real.onPlan && real.id !== undefined && (
           <PlanCard childId={real.id} called={called} plan={real.plan} onChange={real.onPlan} />
         )}

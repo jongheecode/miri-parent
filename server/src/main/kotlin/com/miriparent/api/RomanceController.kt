@@ -1,0 +1,250 @@
+package com.miriparent.api
+
+import com.miriparent.auth.userId
+import com.miriparent.child.ChildRepository
+import com.miriparent.child.ChildRow
+import com.miriparent.child.ChildService
+import com.miriparent.engine.AgeClock
+import com.miriparent.engine.Romance
+import org.springframework.http.HttpStatus
+import org.springframework.jdbc.core.simple.JdbcClient
+import org.springframework.scheduling.annotation.Scheduled
+import org.springframework.security.core.annotation.AuthenticationPrincipal
+import org.springframework.security.oauth2.jwt.Jwt
+import org.springframework.transaction.annotation.Transactional
+import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.RequestBody
+import org.springframework.web.bind.annotation.RestController
+import org.springframework.web.server.ResponseStatusException
+import java.time.Clock
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
+
+data class RomanceView(
+    val id: Long,
+    val partner: String, // 상대 아이 이름
+    val stage: Romance.Stage,
+    val line: String, // 우리 아이가 하는 말
+    val since: LocalDate,
+    val myConsent: Boolean?, // 우리 집 결혼 허락 (청혼 단계에서만 의미)
+    val theirConsent: Boolean?,
+    val weddingOn: LocalDate?,
+)
+
+data class ConsentRequest(
+    val yes: Boolean,
+)
+
+/**
+ * 성인 관계와 다음 판 (PRD-v2 3-3, 3-4). 친구 가족의 아이와 단짝이었고 둘 다 19살 이상이면 연애가 시작된다.
+ * 단계는 하루 한 번 규칙(Romance)으로 넘어가고, 결혼만은 두 집이 모두 허락해야 한다.
+ * 출산이 이 판의 엔딩: 지금 아이는 끝나고, 두 집은 각자 같은 손주를 0살부터 키운다.
+ * ponytail: 커뮤니티 소개팅(모르는 가족과 주선), 상견례·결혼식 사진·하객은 다음 단계
+ */
+@RestController
+class RomanceController(
+    private val jdbc: JdbcClient,
+    private val repo: ChildRepository,
+    private val children: ChildService,
+    private val friends: FriendService,
+    private val push: Push,
+    private val clock: Clock,
+) {
+    private fun today() = LocalDate.now(clock)
+
+    private fun ageOf(
+        c: ChildRow,
+        on: LocalDate,
+    ) = AgeClock.ageAt(ChronoUnit.DAYS.between(c.bornOn, on).toInt().coerceAtLeast(0)).years
+
+    private data class Row(
+        val id: Long,
+        val a: Long,
+        val b: Long,
+        val stage: Romance.Stage,
+        val startedOn: LocalDate,
+        val consentA: Boolean?,
+        val consentB: Boolean?,
+        val weddingOn: LocalDate?,
+        val seed: Long,
+    )
+
+    private fun rows(where: String, vararg params: Any): List<Row> {
+        var spec = jdbc.sql("select * from romance where $where")
+        params.forEach { spec = spec.param(it) }
+        return spec
+            .query { rs, _ ->
+                Row(
+                    rs.getLong("id"),
+                    rs.getLong("child_a"),
+                    rs.getLong("child_b"),
+                    Romance.Stage.valueOf(rs.getString("stage")),
+                    rs.getObject("started_on", LocalDate::class.java),
+                    rs.getObject("consent_a") as Boolean?,
+                    rs.getObject("consent_b") as Boolean?,
+                    rs.getObject("wedding_on", LocalDate::class.java),
+                    rs.getLong("seed"),
+                )
+            }.list()
+    }
+
+    private fun stage(
+        id: Long,
+        s: Romance.Stage,
+        extra: String = "",
+        vararg params: Any,
+    ) {
+        var spec = jdbc.sql("update romance set stage = ?$extra where id = ?").param(s.name)
+        params.forEach { spec = spec.param(it) }
+        spec.param(id).update()
+    }
+
+    private fun tell(
+        r: Row,
+        s: Romance.Stage,
+    ) {
+        val a = repo.find(r.a) ?: return
+        val b = repo.find(r.b) ?: return
+        push.toFamily(a.familyId, a.name, Romance.line(s, b.name), mapOf("type" to "romance"))
+        push.toFamily(b.familyId, b.name, Romance.line(s, a.name), mapOf("type" to "romance"))
+    }
+
+    /** 하루 한 번: 연애 시작 → 청혼 → (두 집 허락) 결혼 → 출산 */
+    @Transactional
+    fun advance(on: LocalDate = today()) {
+        // 1. 단짝 친구 가족의 성인 아이들 사이에서 연애가 시작된다
+        jdbc
+            .sql("select family_a, family_b, bond from friendship where bond >= ?")
+            .param(Romance.START_BOND)
+            .query { rs, _ -> Triple(rs.getLong(1), rs.getLong(2), rs.getInt(3)) }
+            .list()
+            .forEach { (fa, fb, bond) ->
+                val ca = friends.childOf(fa)?.takeIf { it.status == "growing" } ?: return@forEach
+                val cb = friends.childOf(fb)?.takeIf { it.status == "growing" } ?: return@forEach
+                if (!Romance.canStart(ageOf(ca, on), ageOf(cb, on), bond)) return@forEach
+                val busy = rows("(child_a in (?, ?) or child_b in (?, ?)) and stage <> 'DECLINED'", ca.id, cb.id, ca.id, cb.id)
+                if (busy.isNotEmpty()) return@forEach
+                val (x, y) = if (ca.id < cb.id) ca to cb else cb to ca
+                val saved =
+                    jdbc
+                        .sql("insert into romance (child_a, child_b, stage, started_on, seed) values (?, ?, 'DATING', ?, ?) on conflict do nothing")
+                        .param(x.id)
+                        .param(y.id)
+                        .param(on)
+                        .param(x.seed xor (y.seed * 31))
+                        .update()
+                if (saved == 1) tell(rows("child_a = ? and child_b = ?", x.id, y.id).first(), Romance.Stage.DATING)
+            }
+        rows("stage in ('DATING', 'MARRIED')").forEach { r ->
+            val a = repo.find(r.a) ?: return@forEach
+            val b = repo.find(r.b) ?: return@forEach
+            when (r.stage) {
+                // 2. 오래 만났고 둘 다 결혼할 나이면 청혼
+                Romance.Stage.DATING ->
+                    if (Romance.canPropose(ageOf(a, on), ageOf(b, on), ChronoUnit.DAYS.between(r.startedOn, on))) {
+                        stage(r.id, Romance.Stage.PROPOSED)
+                        tell(r, Romance.Stage.PROPOSED)
+                    }
+                // 4. 신혼 뒤 출산: 이 판의 엔딩, 두 집이 각자 손주를 키운다
+                Romance.Stage.MARRIED ->
+                    if (r.weddingOn != null && ChronoUnit.DAYS.between(r.weddingOn, on) >= Romance.BIRTH_AFTER_DAYS) born(r, a, b, on)
+                else -> Unit
+            }
+        }
+    }
+
+    private fun generation(childId: Long): Int =
+        jdbc
+            .sql("select generation from lineage where child_id = ?")
+            .param(childId)
+            .query(Int::class.java)
+            .list()
+            .firstOrNull() ?: 1
+
+    private fun born(
+        r: Row,
+        a: ChildRow,
+        b: ChildRow,
+        on: LocalDate,
+    ) {
+        stage(r.id, Romance.Stage.BORN, ", born_on = ?", on)
+        val name = Romance.grandchildName(r.seed)
+        val gen = maxOf(generation(a.id), generation(b.id)) + 1
+        for (c in listOf(a, b)) {
+            jdbc.sql("update child set status = 'ended' where id = ?").param(c.id).update()
+            // 같은 시드, 같은 두 부모(우리 아이와 배우자)의 기질 → 두 집에서 같은 손주가 태어난다
+            val baby = children.createFrom(c.familyId, name, r.seed, a.temperament.current, b.temperament.current)
+            jdbc
+                .sql("insert into lineage (child_id, parent_a, parent_b, generation) values (?, ?, ?, ?)")
+                .param(baby)
+                .param(a.id)
+                .param(b.id)
+                .param(gen)
+                .update()
+            children.morning(baby)
+        }
+        tell(r, Romance.Stage.BORN)
+    }
+
+    @Scheduled(cron = "0 10 5 * * *", zone = "Asia/Seoul")
+    fun nightly() = advance()
+
+    private fun mine(userId: Long): Pair<ChildRow, Row>? {
+        val child = friends.childOf(friends.familyOf(userId)) ?: return null
+        val r = rows("(child_a = ? or child_b = ?) and stage <> 'DECLINED' order by id desc", child.id, child.id).firstOrNull() ?: return null
+        return child to r
+    }
+
+    @GetMapping("/romance")
+    fun view(
+        @AuthenticationPrincipal jwt: Jwt,
+    ): RomanceView? {
+        val (child, r) = mine(jwt.userId) ?: return null
+        val partner = repo.find(if (r.a == child.id) r.b else r.a) ?: return null
+        val meA = r.a == child.id
+        return RomanceView(
+            id = r.id,
+            partner = partner.name,
+            stage = r.stage,
+            line = Romance.line(r.stage, partner.name),
+            since = r.startedOn,
+            myConsent = if (meA) r.consentA else r.consentB,
+            theirConsent = if (meA) r.consentB else r.consentA,
+            weddingOn = r.weddingOn,
+        )
+    }
+
+    /** 결혼 허락: 두 집이 모두 허락하면 그날 결혼식, 한 집이라도 반대하면 없던 일이 된다 */
+    @PostMapping("/romance/{id}/consent")
+    @Transactional
+    fun consent(
+        @AuthenticationPrincipal jwt: Jwt,
+        @PathVariable id: Long,
+        @RequestBody req: ConsentRequest,
+    ): RomanceView? {
+        val (child, r) = mine(jwt.userId)?.takeIf { it.second.id == id } ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
+        if (r.stage != Romance.Stage.PROPOSED) throw ResponseStatusException(HttpStatus.CONFLICT, "청혼 단계가 아니다")
+        val col = if (r.a == child.id) "consent_a" else "consent_b"
+        val saved =
+            jdbc
+                .sql("update romance set $col = ? where id = ? and $col is null")
+                .param(req.yes)
+                .param(id)
+                .update()
+        if (saved == 0) throw ResponseStatusException(HttpStatus.CONFLICT, "이미 정했다") // 커플 중 먼저 정한 사람
+        val now = rows("id = ?", id).first()
+        when {
+            now.consentA == false || now.consentB == false -> {
+                stage(id, Romance.Stage.DECLINED)
+                tell(now, Romance.Stage.DECLINED)
+            }
+            now.consentA == true && now.consentB == true -> {
+                stage(id, Romance.Stage.MARRIED, ", wedding_on = ?", today())
+                tell(now, Romance.Stage.MARRIED)
+            }
+        }
+        return view(jwt)
+    }
+}

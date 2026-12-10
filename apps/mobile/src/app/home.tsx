@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
-import { api, type PlanNow } from '@/api';
+import { api, type PlanNow, type Romance } from '@/api';
 import { ChildRoom } from '@/components/child-room';
 import { toRealChild } from '@/components/home-screen';
 import { SecondaryButton } from '@/components/ui';
@@ -14,6 +14,7 @@ import { colors } from '@/theme';
 export default function Home() {
   const { child, error, load, friendAlert, now } = useHomeChild();
   const [plan, setPlan] = useState<PlanNow | null>(null);
+  const [romance, setRomance] = useState<Romance | null>(null);
   useRegisterPush();
   const childId = child?.id;
   // 일과표: 지금 다룰 일정을 1분마다 새로 본다 (짝꿍이 먼저 보냈으면 바로 반영)
@@ -28,6 +29,15 @@ export default function Home() {
     const t = setInterval(pull, 60_000);
     return () => clearInterval(t);
   }, [childId]);
+  const adult = (child?.ageYears ?? 0) >= 19;
+  // 성인 아이의 연애·결혼 소식 (19살부터)
+  useEffect(() => {
+    if (!adult) return;
+    api
+      .romance()
+      .then(setRomance)
+      .catch(() => {});
+  }, [adult]);
 
   if (!child) {
     return (
@@ -70,6 +80,8 @@ export default function Home() {
         id: child.id,
         plan,
         onPlan: setPlan,
+        romance,
+        onRomance: setRomance,
         onGrow: grow,
       }}
     />

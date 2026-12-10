@@ -52,7 +52,21 @@ class ChildService(
     ): Long {
         val parents = repo.parentTraits(familyId)
         if (parents.isEmpty()) throw ResponseStatusException(HttpStatus.CONFLICT, "성향 설문이 먼저 필요하다")
-        val inherited = inherit(parents[0], parents.getOrNull(1), seed)
+        return createFrom(familyId, name, seed, parents[0], parents.getOrNull(1))
+    }
+
+    /**
+     * 정해진 두 부모의 기질로 아이를 만든다. 다음 판(세대 이음, PRD-v2 3-4)에서는 두 AI 아이(우리 아이와 배우자)가 부모다
+     */
+    @Transactional
+    fun createFrom(
+        familyId: Long,
+        name: String,
+        seed: Long,
+        parent1: com.miriparent.engine.Temperament,
+        parent2: com.miriparent.engine.Temperament?,
+    ): Long {
+        val inherited = inherit(parent1, parent2, seed)
         val doc = TemperamentDoc(inherited.temperament, inherited.temperament, inherited.source)
         val born = today()
         val id = repo.insert(familyId, name, seed, born, AgeClock.stageOf(0).name, doc)

@@ -319,6 +319,17 @@ export type PlanNow = {
   phase?: 'HOME' | 'GOING' | 'THERE' | 'PC'; // 아이가 지금 어디쯤인지
   notice?: string | null; // 학원 연락처럼 나중에 드러난 일
 };
+// 성인 관계와 다음 판 (PRD-v2 3-3, 3-4): 19살 이상 단짝 친구 가족의 아이와
+export type Romance = {
+  id: number;
+  partner: string;
+  stage: 'DATING' | 'PROPOSED' | 'MARRIED' | 'BORN' | 'DECLINED';
+  line: string;
+  since: string;
+  myConsent: boolean | null;
+  theirConsent: boolean | null;
+  weddingOn: string | null;
+};
 export type ShopResult = { kong: number; bought: ShopItem | null; line: string };
 
 export const api = {
@@ -431,6 +442,9 @@ export const api = {
     call<PlanNow>('POST', `/children/${childId}/schedule/${blockId}/send`, { rest }),
   replyPlan: (childId: number, blockId: number, reply: string) =>
     call<PlanNow>('POST', `/children/${childId}/schedule/${blockId}/reply`, { reply }),
+  romance: () => call<Romance | undefined>('GET', '/romance').then((v) => v ?? null),
+  consent: (id: number, yes: boolean) =>
+    call<Romance | undefined>('POST', `/romance/${id}/consent`, { yes }).then((v) => v ?? null),
   registerDevice: (token: string) => call<void>('POST', '/devices', { token }),
   devNextDay: (childId: number) => call<void>('POST', `/dev/children/${childId}/next-day`),
   /** 시험용: 다음 생일로 건너뛴다 */
