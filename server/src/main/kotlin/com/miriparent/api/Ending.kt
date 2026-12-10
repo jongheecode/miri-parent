@@ -54,6 +54,7 @@ data class Ending(
     val previous: EndingRun?, // 평행세계: 같은 아이를 먼저 키운 결과
     val notice: String,
     val face: String? = null, // 18살 얼굴 사진. 저장하지 않고 열 때마다 붙인다 (사진 동의를 거두면 사라지게)
+    val closing: String? = null, // 이 판이 어떻게 끝났는지 (18살 회고 뒤 계속 키웠으면). 저장하지 않고 열 때마다 붙인다
 )
 
 /**
@@ -111,7 +112,8 @@ class EndingController(
         val child = myChild(jwt.userId, id)
         if (child.status != "ended" && ageOf(child) < AgeClock.PART1_AGE) throw ResponseStatusException(HttpStatus.CONFLICT, "아직 18살이 되지 않았다")
         val face = faces.of(child, 18)
-        stored(id)?.let { return it.copy(face = face) }
+        val closing = closing(child)
+        stored(id)?.let { return it.copy(face = face, closing = closing) }
         val e = build(id)
         // 두 사람이 동시에 열어도 한 장만 남는다 (report_ending 고유 인덱스). 늦은 쪽은 먼저 저장된 엔딩을 본다
         jdbc
@@ -120,7 +122,28 @@ class EndingController(
             .param(id.toString())
             .param(json.writeValueAsString(e))
             .update()
-        return (stored(id) ?: e).copy(face = face)
+        return (stored(id) ?: e).copy(face = face, closing = closing)
+    }
+
+    /** 다음 판의 부모가 되었거나(출산), 30살 독립한 어른으로 끝났을 때 한 줄 (PRD-v2 3-1, 3-4) */
+    private fun closing(child: com.miriparent.child.ChildRow): String? {
+        if (child.status != "ended") return null
+        val grandchild =
+            jdbc
+                .sql("select c.name from lineage l join child c on c.id = l.child_id where (l.parent_a = ? or l.parent_b = ?) and c.family_id = ?")
+                .param(child.id)
+                .param(child.id)
+                .param(child.familyId)
+                .query(String::class.java)
+                .list()
+                .firstOrNull()
+        val fin = { w: String -> w.lastOrNull()?.let { it in '가'..'힣' && (it - '가') % 28 != 0 } == true }
+        val called = if (fin(child.name)) child.name + "이" else child.name
+        return when {
+            grandchild != null -> "${called}에게 아이가 태어났어요. 이제 손주 $grandchild${if (fin(grandchild)) "을" else "를"} 처음부터 키워요."
+            ageOf(child) >= AgeClock.MAX_AGE -> "${called}는 서른 살, 독립한 어른이 되었어요."
+            else -> null
+        }
     }
 
     /** 평행세계 리플레이: 같은 시드로 같은 아이를 처음부터 다시 키운다. 앞의 아이 기록은 엔딩 비교용으로 남는다 */

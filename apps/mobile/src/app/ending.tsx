@@ -88,6 +88,20 @@ export default function EndingScreen() {
         <OutlineTitle size={40} style={{ alignSelf: 'center' }}>
           {`18살 ${called}`}
         </OutlineTitle>
+        {e.closing && (
+          <Text
+            style={{
+              marginTop: 8,
+              textAlign: 'center',
+              fontFamily: fonts.title,
+              fontSize: 17,
+              lineHeight: 24,
+              color: colors.pinkInk,
+            }}
+          >
+            {e.closing}
+          </Text>
+        )}
         {e.face && (
           <AiPhoto
             uri={e.face}

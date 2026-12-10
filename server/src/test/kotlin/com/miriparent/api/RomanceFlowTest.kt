@@ -114,6 +114,8 @@ class RomanceFlowTest(
         assertEquals(ga.temperament.born, gb.temperament.born) // 같은 손주
         assertEquals(2, jdbc.sql("select generation from lineage where child_id = ?").param(babyA).query(Int::class.java).single())
         assertTrue(get(a, "/romance").andReturn().response.contentAsString.isBlank()) // 새 판에는 아직 연애가 없다
+        val closing = get(a, "/children/$ca/ending").body()["closing"].asString() // 지난 판 회고에 끝 한 줄
+        assertTrue("손주 ${ga.name}" in closing, closing)
     }
 
     @Test

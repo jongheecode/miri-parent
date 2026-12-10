@@ -173,6 +173,7 @@ export type Ending = {
     interview: { question: string; answer: string }[];
   } | null;
   notice: string;
+  closing?: string | null; // 이 판이 어떻게 끝났는지 (손주 탄생, 30살 독립)
   face?: string | null; // 18살 얼굴 사진
 };
 export type Friend = {
