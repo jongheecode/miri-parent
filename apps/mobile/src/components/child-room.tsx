@@ -17,6 +17,7 @@ import Animated, {
 
 import type { RealChild } from '@/components/home-screen';
 import { Icon, type IconName } from '@/components/icons';
+import { NewsCard, newsOf } from '@/components/news-card';
 import { PlanCard } from '@/components/plan-card';
 import { RomanceCard } from '@/components/romance-card';
 import { Kid, kidAspect, type KidMood, type KidPose } from '@/components/kid';
@@ -463,6 +464,10 @@ export function ChildRoom({ real }: { real: RealChild }) {
           gap: 10,
         }}
       >
+        {(() => {
+          const news = newsOf(real);
+          return news ? <NewsCard key={news.key} news={news} /> : null;
+        })()}
         {real.romance && real.onRomance && (
           <RomanceCard romance={real.romance} onChange={real.onRomance} />
         )}
