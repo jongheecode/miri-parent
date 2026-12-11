@@ -201,6 +201,21 @@ export function Kid({
         strokeLinecap="round"
       />
 
+      {/* 나이별 소품 (PRD-v2 1-2): 7~9살 책가방 멜빵 */}
+      {age >= 7 && age <= 9 && !sitting && (
+        <G>
+          {([-1, 1] as const).map((side) => (
+            <Path
+              key={side}
+              d={`M${cx + side * bodyW * 0.3} ${bodyTop + 3} L${cx + side * bodyW * 0.26} ${bodyTop + bodyH * 0.72}`}
+              stroke={f('#8A5A3C')}
+              strokeWidth={4 + (paper ? 7 : 0)}
+              strokeLinecap="round"
+            />
+          ))}
+        </G>
+      )}
+
       {/* 팔과 손 */}
       {([-1, 1] as const).map((side) => {
         const h = hand(side);
@@ -359,6 +374,30 @@ export function Kid({
           />
         )}
       </G>
+      {/* 10~12살 휴대폰, 13살부터 이어폰 (서 있을 때만) */}
+      {age >= 10 && age <= 12 && !sitting && pose !== 'cheer' && (
+        <Rect
+          x={hand(1).hx - 4}
+          y={hand(1).hy - 13}
+          width={8}
+          height={13}
+          rx={2}
+          fill={f('#3A3A46')}
+          {...sp}
+        />
+      )}
+      {age >= 13 && pose !== 'sleep' && (
+        <G>
+          <Circle cx={cx - headR * 0.97} cy={headCy + 5} r={3.2} fill={f('#FFFFFF')} {...sp} />
+          <Circle cx={cx + headR * 0.97} cy={headCy + 5} r={3.2} fill={f('#FFFFFF')} {...sp} />
+          <Path
+            d={`M${cx - headR * 0.97} ${headCy + 8} Q${cx - headR * 0.6} ${bodyTop + 6} ${cx} ${bodyTop + bodyH * 0.4}`}
+            stroke={f('#FFFFFF')}
+            strokeWidth={1.5 + (paper ? 7 : 0)}
+            fill="none"
+          />
+        </G>
+      )}
     </Svg>
   );
 }

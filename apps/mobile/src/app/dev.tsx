@@ -202,14 +202,15 @@ export default function Dev() {
             [
               [0, 'happy', 'stand'],
               [3, 'normal', 'stepA'],
-              [7, 'happy', 'cheer'],
-              [11, 'sad', 'stand'],
-              [15, 'normal', 'stepB'],
+              [8, 'happy', 'stand'], // 책가방
+              [11, 'normal', 'stand'], // 휴대폰
+              [14, 'normal', 'shy'], // 이어폰, 움츠림
+              [16, 'normal', 'cross'], // 팔짱
               [17, 'normal', 'sleep'],
             ] as const
           ).map(([age, mood, pose]) => (
             <Kid
-              key={age}
+              key={`${age}-${pose}`}
               age={age}
               mood={mood}
               pose={pose}
