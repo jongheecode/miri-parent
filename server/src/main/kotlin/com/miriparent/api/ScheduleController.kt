@@ -252,7 +252,13 @@ class ScheduleController(
                     else -> a.doing
                 },
             phase = phase,
-            notice = if (phase == Schedule.Phase.PC) "학원에서 연락이 왔어요. 오늘 ${called(c.name)}가 수업에 안 왔대요." else null,
+            notice =
+                when {
+                    phase == Schedule.Phase.PC -> "학원에서 연락이 왔어요. 오늘 ${called(c.name)}가 수업에 안 왔대요."
+                    // 화내며 강요를 골랐으면 아동학대 예방 안내 (PRD-v2 2-3, 대화와 같은 문구)
+                    r?.reply == Schedule.Reply.FORCE.label -> com.miriparent.llm.Safety.ABUSE_NOTICE
+                    else -> null
+                },
         )
     }
 

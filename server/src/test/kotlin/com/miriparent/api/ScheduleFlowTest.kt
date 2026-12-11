@@ -154,6 +154,7 @@ class ScheduleFlowTest(
         assertTrue("사실" in replied["line"].asString())
         assertNotEquals(trust, repo.latestState(id)!!.second[Stat.TRUST])
         post(mom, "/children/$id/schedule/$blockId/reply", """{"reply":"FORCE"}""").andExpect { status { isConflict() } }
+        assertTrue(get(mom, "/children/$id/schedule/now").body()["notice"].isNull) // 이유를 물었으면 안내 없음
         assertTrue("가기 싫다고 한 날 1번" in get(mom, "/children/$id/report").body()["schedule"].asString())
     }
 
@@ -181,5 +182,16 @@ class ScheduleFlowTest(
         assertTrue(!get(mom, "/children/$id/schedule/now").andReturn().response.contentAsString.isBlank())
         jdbc.sql("update child set born_on = born_on - ? where id = ?").param(AgeClock.firstDayOfAge(13) - AgeClock.firstDayOfAge(8)).param(id).update()
         assertTrue(get(mom, "/children/$id/schedule/now").andReturn().response.contentAsString.isBlank())
+    }
+
+    @Test
+    fun `화내며 강요하면 아동학대 예방 안내가 보인다`() {
+        val (mom, _, id) = couple()
+        val blockId = blockNow(id)
+        val (date, stats) = repo.latestState(id)!!
+        repo.saveState(id, date, stats.plus(mapOf(Stat.STRESS to 100.0, Stat.TRUST to -100.0)), false)
+        if (post(mom, "/children/$id/schedule/$blockId/send").body()["run"]["first"].asString() != "REFUSED") return
+        val after = post(mom, "/children/$id/schedule/$blockId/reply", """{"reply":"FORCE"}""").body()
+        assertTrue("1577-1391" in after["notice"].asString())
     }
 }
