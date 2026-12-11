@@ -102,6 +102,18 @@ export default function EndingScreen() {
             {e.closing}
           </Text>
         )}
+        {!!e.letter30?.length && (
+          <Panel style={{ marginTop: 14, padding: 16, gap: 6 }}>
+            {e.letter30.map((l) => (
+              <Text
+                key={l}
+                style={{ fontFamily: fonts.hand, fontSize: 20, lineHeight: 27, color: colors.ink }}
+              >
+                {l}
+              </Text>
+            ))}
+          </Panel>
+        )}
         {e.face && (
           <AiPhoto
             uri={e.face}

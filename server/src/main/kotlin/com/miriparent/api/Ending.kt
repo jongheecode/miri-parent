@@ -55,6 +55,7 @@ data class Ending(
     val notice: String,
     val face: String? = null, // 18살 얼굴 사진. 저장하지 않고 열 때마다 붙인다 (사진 동의를 거두면 사라지게)
     val closing: String? = null, // 이 판이 어떻게 끝났는지 (18살 회고 뒤 계속 키웠으면). 저장하지 않고 열 때마다 붙인다
+    val letter30: List<String>? = null, // 30살 독립한 어른의 짧은 편지 (결혼하지 않고 끝났을 때). 실제 기록으로만
 )
 
 /**
@@ -113,7 +114,8 @@ class EndingController(
         if (child.status != "ended" && ageOf(child) < AgeClock.PART1_AGE) throw ResponseStatusException(HttpStatus.CONFLICT, "아직 18살이 되지 않았다")
         val face = faces.of(child, 18)
         val closing = closing(child)
-        stored(id)?.let { return it.copy(face = face, closing = closing) }
+        val letter = letter30(child)
+        stored(id)?.let { return it.copy(face = face, closing = closing, letter30 = letter) }
         val e = build(id)
         // 두 사람이 동시에 열어도 한 장만 남는다 (report_ending 고유 인덱스). 늦은 쪽은 먼저 저장된 엔딩을 본다
         jdbc
@@ -122,7 +124,40 @@ class EndingController(
             .param(id.toString())
             .param(json.writeValueAsString(e))
             .update()
-        return (stored(id) ?: e).copy(face = face, closing = closing)
+        return (stored(id) ?: e).copy(face = face, closing = closing, letter30 = letter)
+    }
+
+    /**
+     * 30살 '독립한 어른' 편지 (PRD-v2 3-1): 결혼하지 않은 삶도 하나의 끝이다. 지금 지표로 본 어른 유형과
+     * 어른이 된 뒤의 기억 카드로만 쓴다 (지어내지 않는다)
+     */
+    private fun letter30(child: com.miriparent.child.ChildRow): List<String>? {
+        if (child.status != "ended" || ageOf(child) < AgeClock.MAX_AGE) return null
+        val hasGrandchild =
+            jdbc
+                .sql("select exists(select 1 from lineage where parent_a = ? or parent_b = ?)")
+                .param(child.id)
+                .param(child.id)
+                .query(Boolean::class.java)
+                .single()
+        if (hasGrandchild) return null
+        val type = repo.latestState(child.id)?.second?.let { Adulthood.profile(it).first() }
+        // 19살이 된 날 뒤의 기억 카드
+        val adultFrom = child.bornOn.plusDays(AgeClock.firstDayOfAge(19).toLong())
+        val card =
+            jdbc
+                .sql("select content from memory where child_id = ? and kind = 'card' and created_at >= ?::date order by importance desc, id desc limit 1")
+                .param(child.id)
+                .param(adultFrom)
+                .query(String::class.java)
+                .list()
+                .firstOrNull()
+        return listOfNotNull(
+            "엄마 아빠에게. 저 서른이 됐어요.",
+            type?.let { "요즘 저는 '${it.name}'에 가까운 어른이래요. ${it.text}" },
+            card?.let { "어른이 된 뒤에 이런 일도 있었죠. \"$it\"" },
+            "이제는 제 힘으로 살아 볼게요. 키워 줘서 고마워요.",
+        )
     }
 
     /** 다음 판의 부모가 되었거나(출산), 30살 독립한 어른으로 끝났을 때 한 줄 (PRD-v2 3-1, 3-4) */

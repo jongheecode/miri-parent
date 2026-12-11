@@ -179,6 +179,7 @@ export type Ending = {
   } | null;
   notice: string;
   closing?: string | null; // 이 판이 어떻게 끝났는지 (손주 탄생, 30살 독립)
+  letter30?: string[] | null; // 30살 독립한 어른의 짧은 편지
   face?: string | null; // 18살 얼굴 사진
 };
 export type Friend = {

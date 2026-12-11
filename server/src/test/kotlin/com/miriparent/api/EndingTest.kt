@@ -122,4 +122,26 @@ class EndingTest(
         val letter = get(t, "/children/$id/ending").body()["interview"].toString()
         kotlin.test.assertFalse(letter.contains("맞을래"))
     }
+
+    @Test
+    fun `서른 살까지 결혼하지 않고 자라면 독립한 어른의 편지가 붙는다`() {
+        val t =
+            mvc
+                .post("/auth/dev") {
+                    contentType = MediaType.APPLICATION_JSON
+                    content = """{"token":"e30-${System.nanoTime()}"}"""
+                }.body()["accessToken"]
+                .asString()
+        post(t, "/me/survey", """{"answers":${List(20) { 4 }}}""")
+        post(t, "/families", """{"role":"dad"}""")
+        val id = post(t, "/children", """{"name":"하린","seed":31}""").body()["childId"].asLong()
+        jdbc.sql("update child set born_on = born_on - ? where id = ?").param(AgeClock.firstDayOfAge(30)).param(id).update()
+        post(t, "/dev/children/$id/next-day").andExpect { status { isOk() } }
+        assertEquals("ended", repo.find(id)!!.status)
+        val e = get(t, "/children/$id/ending").andExpect { status { isOk() } }.body()
+        assertTrue("서른 살" in e["closing"].asString())
+        val letter = e["letter30"]
+        assertEquals("엄마 아빠에게. 저 서른이 됐어요.", letter[0].asString())
+        assertEquals("이제는 제 힘으로 살아 볼게요. 키워 줘서 고마워요.", letter[letter.size() - 1].asString())
+    }
 }
