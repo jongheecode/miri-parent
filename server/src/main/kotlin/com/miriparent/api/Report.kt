@@ -442,13 +442,47 @@ class ReportController(
                 .param(to)
                 .query { rs, _ -> Triple(rs.getString("first"), rs.getString("reply"), rs.getBoolean("sneaked")) }
                 .list()
-        return Schedule.weekLine(
-            runs.size,
-            runs.count { it.first == "REFUSED" },
-            runs.count { it.first == "SKIPPED" },
-            runs.mapNotNull { it.second?.let { r -> Schedule.Reply.valueOf(r) } },
-            runs.count { it.third },
-        )
+        val runLine =
+            Schedule.weekLine(
+                runs.size,
+                runs.count { it.first == "REFUSED" },
+                runs.count { it.first == "SKIPPED" },
+                runs.mapNotNull { it.second?.let { r -> Schedule.Reply.valueOf(r) } },
+                runs.count { it.third },
+            )
+        // 그 주 끝에 있던 일정으로 자유 시간을 세고 지난주와 비교한다 (일정을 한 번도 안 짰으면 말하지 않는다)
+        val blocksAt = { end: LocalDate ->
+            jdbc
+                .sql(
+                    "select weekdays, minutes from schedule_block where child_id = ? and created_at < ?::date and (deleted_at is null or deleted_at >= ?::date)",
+                ).param(childId)
+                .param(end.plusDays(1))
+                .param(end.plusDays(1))
+                .query { rs, _ -> rs.getInt(1) to rs.getInt(2) }
+                .list()
+        }
+        val ever =
+            jdbc
+                .sql("select exists(select 1 from schedule_block where child_id = ? and created_at < ?::date)")
+                .param(childId)
+                .param(to.plusDays(1))
+                .query(Boolean::class.java)
+                .single()
+        val freeLine =
+            if (ever) {
+                val lastWeek = blocksAt(from.minusDays(1))
+                val hadLast =
+                    jdbc
+                        .sql("select exists(select 1 from schedule_block where child_id = ? and created_at < ?::date)")
+                        .param(childId)
+                        .param(from)
+                        .query(Boolean::class.java)
+                        .single()
+                Schedule.freeLine(Schedule.freeHours(blocksAt(minOf(to, LocalDate.now(clock)))), if (hadLast) Schedule.freeHours(lastWeek) else null) + "."
+            } else {
+                null
+            }
+        return listOfNotNull(freeLine, runLine).joinToString(" ").ifEmpty { null }
     }
 
     private fun startCoord(userId: Long): Coord? =

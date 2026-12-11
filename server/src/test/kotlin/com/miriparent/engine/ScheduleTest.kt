@@ -77,4 +77,13 @@ class ScheduleTest {
         assertEquals(Schedule.Phase.PC, Schedule.phase(Schedule.Outcome.SNEAKED, Schedule.Place.ACADEMY, 1020, 1050))
         assertTrue("다른 데 간 날 1번" in Schedule.weekLine(2, 0, 0, emptyList(), sneaked = 1)!!)
     }
+
+    @Test
+    fun `자유 시간은 일정만큼 줄고, 지난주와 비교한다`() {
+        assertEquals(98, Schedule.freeHours(emptyList()))
+        assertEquals(93, Schedule.freeHours(listOf(21 to 90))) // 월수금 1시간 반
+        assertEquals("자유 시간 일주일 93시간", Schedule.freeLine(93, null))
+        assertEquals("자유 시간 일주일 93시간, 지난주보다 5시간 줄었어요", Schedule.freeLine(93, 98))
+        assertEquals("자유 시간 일주일 98시간, 지난주보다 5시간 늘었어요", Schedule.freeLine(98, 93))
+    }
 }

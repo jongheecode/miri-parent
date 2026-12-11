@@ -194,4 +194,17 @@ class ScheduleFlowTest(
         val after = post(mom, "/children/$id/schedule/$blockId/reply", """{"reply":"FORCE"}""").body()
         assertTrue("1577-1391" in after["notice"].asString())
     }
+
+    @Test
+    fun `결산에 자유 시간과 지난주 비교가 나오고, 지운 일정도 지난주 계산에는 남는다`() {
+        val (mom, _, id) = couple()
+        val first = post(mom, "/children/$id/schedule", """{"weekdays":21,"start":1020,"minutes":90,"activity":"english"}""").body()["blocks"][0]["id"].asLong()
+        assertTrue(get(mom, "/children/$id/report").body()["schedule"].asString().startsWith("자유 시간 일주일 93시간."))
+        // 지난주부터 있던 일정으로 돌리고, 이번 주에 하나 더 넣었다가 처음 것을 지운다
+        jdbc.sql("update schedule_block set created_at = now() - interval '14 days' where id = ?").param(first).update()
+        post(mom, "/children/$id/schedule", """{"weekdays":127,"start":600,"minutes":60,"activity":"art"}""")
+        mvc.delete("/children/$id/schedule/$first") { header("Authorization", "Bearer $mom") }
+        assertEquals(1, get(mom, "/children/$id/schedule").body()["blocks"].size())
+        assertTrue("자유 시간 일주일 91시간, 지난주보다 2시간 줄었어요" in get(mom, "/children/$id/report").body()["schedule"].asString())
+    }
 }

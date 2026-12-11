@@ -235,6 +235,21 @@ object Schedule {
         }
     }
 
+    /** 일주일 자유 시간 (7~21시, 하루 14시간에서 정한 일정을 뺀 것) */
+    fun freeHours(blocks: List<Pair<Int, Int>>): Int = ((14 * 7 * 60 - blocks.sumOf { (days, minutes) -> Integer.bitCount(days) * minutes }) / 60).coerceAtLeast(0)
+
+    /** 자유 시간 한 줄: "자유 시간 일주일 84시간, 지난주보다 3시간 줄었어요" */
+    fun freeLine(
+        now: Int,
+        last: Int?,
+    ): String =
+        "자유 시간 일주일 ${now}시간" +
+            when {
+                last == null || last == now -> ""
+                now < last -> ", 지난주보다 ${last - now}시간 줄었어요"
+                else -> ", 지난주보다 ${now - last}시간 늘었어요"
+            }
+
     /** 주간 결산 한 줄: 보낸 일정 수, 거부 수, 자주 쓴 대응. 일정이 없으면 null */
     fun weekLine(
         total: Int,

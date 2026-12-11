@@ -112,7 +112,7 @@ class ScheduleController(
 
     private fun blocks(childId: Long): List<BlockView> =
         jdbc
-            .sql("select id, weekdays, start_min, minutes, activity from schedule_block where child_id = ? order by start_min, id")
+            .sql("select id, weekdays, start_min, minutes, activity from schedule_block where child_id = ? and deleted_at is null order by start_min, id")
             .param(childId)
             .query { rs, _ ->
                 Schedule.activity(rs.getString("activity"))?.let {
@@ -175,7 +175,7 @@ class ScheduleController(
     ): ScheduleView {
         val c = child(id, jwt.userId)
         jdbc
-            .sql("delete from schedule_block where id = ? and child_id = ?")
+            .sql("update schedule_block set deleted_at = now() where id = ? and child_id = ? and deleted_at is null")
             .param(blockId)
             .param(c.id)
             .update()
@@ -398,7 +398,7 @@ class ScheduleController(
             .sql(
                 """
                 select b.id, b.activity, b.start_min, c.id as child_id, c.family_id, c.name, c.born_on from schedule_block b join child c on c.id = b.child_id
-                where c.status = 'growing' and b.weekdays & ? <> 0 and b.start_min between ? and ?
+                where c.status = 'growing' and b.deleted_at is null and b.weekdays & ? <> 0 and b.start_min between ? and ?
                   and not exists (select 1 from schedule_notice n where n.block_id = b.id and n.day = ?)
                 """,
             ).param(bit)
