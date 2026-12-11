@@ -14,6 +14,7 @@ import {
   type ShopResult,
 } from '@/api';
 import { Kid, type KidMood } from '@/components/kid';
+import { Scene } from '@/components/scene';
 import { LoadState, Stage } from '@/components/screen';
 import { Choice, IconButton, Panel, PrimaryButton, SecondaryButton } from '@/components/ui';
 import { interiorImages } from '@/data';
@@ -112,16 +113,14 @@ export default function ShopScreen() {
             contentFit="cover"
           />
         ) : (
-          <View
-            style={{
-              position: 'absolute',
-              left: 0,
-              top: 0,
-              right: 0,
-              bottom: 0,
-              backgroundColor: kind === 'BOOKS' ? colors.skySoft : colors.butterSoft,
-            }}
-          >
+          <View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}>
+            <Scene
+              place={kind === 'BOOKS' ? 'books' : 'toys'}
+              phase="day"
+              dark={false}
+              width={390}
+              height={400}
+            />
             <Text
               style={{
                 position: 'absolute',

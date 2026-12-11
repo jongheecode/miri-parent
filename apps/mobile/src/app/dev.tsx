@@ -15,6 +15,7 @@ import {
   SecondaryButton,
 } from '@/components/ui';
 import { Kid } from '@/components/kid';
+import { Scene } from '@/components/scene';
 import { colors, fonts } from '@/theme';
 
 // 개발용: design-guide.md와 눈으로 비교하는 화면
@@ -221,6 +222,14 @@ export default function Dev() {
                   : undefined
               }
             />
+          ))}
+        </View>
+      </Section>
+
+      <Section title="사진이 없는 곳 (크레용 그림)">
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+          {(['office', 'campus', 'studio', 'books', 'toys'] as const).map((k) => (
+            <Scene key={k} place={k} phase="day" dark={false} width={112} height={130} />
           ))}
         </View>
       </Section>

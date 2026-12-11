@@ -296,6 +296,162 @@ function Shop({
   );
 }
 
+/** 사진이 아직 없는 곳 (대학생·청년, 서점·장난감 가게): 같은 크레용 결로 그린다 */
+function Extra({ phase, dark, kind }: { phase: Phase; dark: boolean; kind: ExtraKind }) {
+  const wall = dark
+    ? night.sceneWall
+    : {
+        office: colors.skySoft,
+        campus: colors.plumSoft,
+        studio: colors.sceneWall,
+        books: colors.leafSoft,
+        toys: colors.butterSoft,
+      }[kind];
+  const floor = dark ? night.sceneFloor : colors.sceneFloor;
+  const palette = [colors.pink, colors.butter, colors.leaf, colors.sky, colors.plum, colors.rose];
+  let props: ReactNode = null;
+  if (kind === 'office') {
+    props = (
+      <>
+        <Window x={214} y={46} w={96} h={96} phase={phase} dark={dark} />
+        {[26, 150].map((x) => (
+          <G key={x}>
+            <Rect
+              x={x + 18}
+              y={196}
+              width={70}
+              height={48}
+              rx={5}
+              fill={dark ? '#3B4A6B' : colors.panel}
+              {...line}
+            />
+            <Path d={`M${x + 53} 244v14`} {...line} />
+            <Rect x={x} y={258} width={110} height={10} rx={3} fill={floor} {...line} />
+            <Path d={`M${x + 10} 268v40M${x + 100} 268v40`} {...line} />
+          </G>
+        ))}
+        <Rect x={34} y={60} width={120} height={70} rx={6} fill={colors.panel} {...line} />
+        <Path d="M50 110l22 -20 18 12 24 -26 24 16" {...strokeOnly} />
+        <Ellipse cx={300} cy={300} rx={14} ry={6} fill={floor} {...thin} />
+        <Path d="M300 296c-8 -20 -2 -34 0 -40c2 6 8 20 0 40z" fill={colors.leaf} {...thin} />
+      </>
+    );
+  } else if (kind === 'campus') {
+    props = (
+      <>
+        <Rect
+          x={40}
+          y={40}
+          width={256}
+          height={110}
+          rx={6}
+          fill={dark ? '#2E3A33' : colors.panel}
+          {...line}
+        />
+        <Path
+          d="M66 74h140M66 98h190M66 122h100"
+          stroke={colors.plum}
+          strokeWidth={4}
+          strokeLinecap="round"
+          opacity={0.7}
+        />
+        {[214, 258, 302].map((y, row) => (
+          <Rect
+            key={y}
+            x={20 - row * 4}
+            y={y}
+            width={296 + row * 8}
+            height={14}
+            rx={4}
+            fill={floor}
+            {...line}
+          />
+        ))}
+      </>
+    );
+  } else if (kind === 'studio') {
+    props = (
+      <>
+        <Window x={36} y={52} w={90} h={90} phase={phase} dark={dark} />
+        <Rect x={186} y={238} width={134} height={40} rx={10} fill={colors.panel} {...line} />
+        <Rect x={186} y={226} width={40} height={20} rx={8} fill={colors.skySoft} {...thin} />
+        <Rect x={30} y={236} width={110} height={10} rx={3} fill={floor} {...line} />
+        <Path d="M40 246v40M130 246v40" {...line} />
+        <Path d="M62 236l10 -26h46l-8 26z" fill={dark ? '#3B4A6B' : colors.skySoft} {...line} />
+        <Rect x={200} y={80} width={100} height={8} rx={3} fill={floor} {...thin} />
+        {[206, 224, 242, 260].map((x, i) => (
+          <Rect key={x} x={x} y={56} width={14} height={24} rx={3} fill={palette[i]} {...thin} />
+        ))}
+      </>
+    );
+  } else if (kind === 'books') {
+    props = (
+      <>
+        {[60, 126, 192].map((y, row) => (
+          <G key={y}>
+            <Rect x={18} y={y + 46} width={300} height={8} rx={3} fill={floor} {...line} />
+            {Array.from({ length: 14 }, (_, i) => (
+              <Rect
+                key={i}
+                x={24 + i * 21}
+                y={y + (i % 3) * 4}
+                width={17}
+                height={46 - (i % 3) * 4}
+                rx={2}
+                fill={palette[(i + row * 2) % palette.length]}
+                {...thin}
+              />
+            ))}
+          </G>
+        ))}
+        <Rect x={196} y={262} width={124} height={20} rx={5} fill={floor} {...line} />
+      </>
+    );
+  } else {
+    props = (
+      <>
+        {[86, 170].map((y) => (
+          <Rect key={y} x={18} y={y} width={300} height={8} rx={3} fill={floor} {...line} />
+        ))}
+        {[40, 110, 180, 250].map((x, i) => (
+          <Circle key={x} cx={x} cy={70} r={15} fill={palette[i]} {...thin} />
+        ))}
+        {[30, 70, 110, 150].map((x, i) => (
+          <Rect
+            key={x}
+            x={x}
+            y={140}
+            width={28}
+            height={28}
+            rx={4}
+            fill={palette[(i + 2) % palette.length]}
+            {...thin}
+          />
+        ))}
+        <G>
+          <Circle cx={250} cy={146} r={18} fill={colors.butter} {...line} />
+          <Circle cx={236} cy={130} r={7} fill={colors.butter} {...thin} />
+          <Circle cx={264} cy={130} r={7} fill={colors.butter} {...thin} />
+        </G>
+        <Rect x={40} y={250} width={90} height={32} rx={6} fill={colors.rose} {...line} />
+        <Circle cx={60} cy={286} r={8} fill={C} />
+        <Circle cx={110} cy={286} r={8} fill={C} />
+      </>
+    );
+  }
+  return (
+    <G>
+      <Rect width={SCENE_W} height={SCENE_H} fill={wall} />
+      <Rect y={SCENE_FLOOR} width={SCENE_W} height={SCENE_H - SCENE_FLOOR} fill={floor} />
+      <Path d={`M0 ${SCENE_FLOOR}h${SCENE_W}`} {...strokeOnly} />
+      {props}
+    </G>
+  );
+}
+
+export type ExtraKind = 'office' | 'campus' | 'studio' | 'books' | 'toys';
+const extraKinds: ExtraKind[] = ['office', 'campus', 'studio', 'books', 'toys'];
+
 /** 장소별 장면. room은 아이 방 기준 장소(어린이집·유치원은 school) */
 export function Scene({
   place,
@@ -304,7 +460,7 @@ export function Scene({
   width,
   height,
 }: {
-  place: PlaceId | 'street';
+  place: PlaceId | 'street' | ExtraKind;
   phase: Phase;
   dark: boolean;
   width: number;
@@ -317,14 +473,16 @@ export function Scene({
       viewBox={`0 0 ${SCENE_W} ${SCENE_H}`}
       preserveAspectRatio="xMidYMid slice"
     >
-      {place === 'home' ? (
+      {(extraKinds as string[]).includes(place) ? (
+        <Extra phase={phase} dark={dark} kind={place as ExtraKind} />
+      ) : place === 'home' ? (
         <Room phase={phase} dark={dark} />
       ) : place === 'school' || place === 'academy' ? (
         <Classroom phase={phase} dark={dark} />
       ) : place === 'park' || place === 'street' ? (
         <Outdoors phase={phase} dark={dark} kind={place === 'park' ? 'park' : 'street'} />
       ) : (
-        <Shop phase={phase} dark={dark} kind={place} />
+        <Shop phase={phase} dark={dark} kind={place as 'store' | 'pc' | 'karaoke'} />
       )}
     </Svg>
   );

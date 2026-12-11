@@ -43,6 +43,7 @@ import { callName, josa } from '@/lib/korean';
 import { nextRoutine, routine } from '@/lib/routine';
 import { colors, fonts } from '@/theme';
 import type { ChildView, PlanNow, Romance } from '@/api';
+import type { ExtraKind } from '@/components/scene';
 import type { Look } from '@/components/kid';
 
 // Main.dc.html: 홈 동네 지도
@@ -164,6 +165,16 @@ export function toRealChild(
     // 지도에 없는 곳: 어린이집·유치원은 일과가 집 핀에 두는 시간이라 '집'과 구분한다
     offMap: c.grandparentCare || (!resting && !unanswered && daycare),
     room: !resting && !unanswered && !c.grandparentCare && daycare ? offRoom : place,
+    scene:
+      resting || unanswered || c.grandparentCare
+        ? undefined
+        : day.where === '회사'
+          ? 'office'
+          : day.where === '대학교'
+            ? 'campus'
+            : day.where === '자취방' || day.where === '자기 집'
+              ? 'studio'
+              : undefined,
     next: resting || c.grandparentCare ? null : nextRoutine(c.ageYears, openSet, now),
     doing: c.grandparentCare ? '할머니 댁에 있어요' : resting ? '쉬고 있어요' : day.doing,
     face: c.face ?? null,
@@ -205,6 +216,7 @@ export type RealChild = {
   awayText?: string; // 방이 비었을 때 문구 (기본: 할머니 댁)
   resting?: boolean; // 휴가 중이거나 성장이 멈춰 돌아다니지 않는다
   offMap?: boolean; // 지도에 없는 곳(어린이집·유치원·할머니 댁)에 있어 지도에 핀이 없다
+  scene?: ExtraKind; // 사진이 아직 없는 곳은 크레용 그림으로 (회사·대학교·자취방)
   room?: PlaceId; // 아이 방(홈)에 깔 실내 사진: 아이가 지금 있는 곳. 어린이집·유치원은 교실(school)
   next?: { where: string; doing: string; at: Date; inMin: number } | null; // 다음 일정 (일과 기준)
   doing?: string; // 지금 하는 일 (일과 기준, 홈의 '지금' 칸)

@@ -21,7 +21,7 @@ import { NewsCard, newsOf } from '@/components/news-card';
 import { PlanCard } from '@/components/plan-card';
 import { RomanceCard } from '@/components/romance-card';
 import { Kid, kidAspect, type KidMood, type KidPose } from '@/components/kid';
-import { phaseOf } from '@/components/scene';
+import { Scene, phaseOf } from '@/components/scene';
 import { STAGE_H, STAGE_W, Stage } from '@/components/screen';
 import { interiorImages } from '@/data';
 import { feelTap, withTap } from '@/components/ui';
@@ -231,8 +231,6 @@ export function ChildRoom({ real }: { real: RealChild }) {
   const [later, setLater] = useState(false); // '조금 있다가'를 누르면 말풍선만 접는다 (대화 화면에는 남는다)
   const asking = real.say !== '' && !later; // 아이가 먼저 말을 건 상태
   const where = real.title.split(' · ')[0];
-  const now = new Date();
-  void phaseOf(now); // 그림 장면(Scene)은 쓰지 않지만 시각 구분은 남겨 둔다
   const roomPlace = real.room ?? real.place;
   const photo =
     roomPlace === 'home'
@@ -264,11 +262,26 @@ export function ChildRoom({ real }: { real: RealChild }) {
   return (
     <Stage edge={dark ? night.paper : colors.paper} bg={dark ? night.paper : colors.paper}>
       {/* 배경: 아이가 있는 곳의 실내 사진을 화면 전체에 */}
-      <Image
-        source={photo}
-        accessibilityLabel={`${called}, ${age}살. ${where}에 있어요.`}
-        style={{ position: 'absolute', left: -46, top: 0, width: 482, height: STAGE_H }}
-      />
+      {real.scene ? (
+        <View
+          accessibilityLabel={`${called}, ${age}살. ${where}에 있어요.`}
+          style={{ position: 'absolute', left: 0, top: 0 }}
+        >
+          <Scene
+            place={real.scene}
+            phase={phaseOf(new Date())}
+            dark={dark}
+            width={390}
+            height={STAGE_H}
+          />
+        </View>
+      ) : (
+        <Image
+          source={photo}
+          accessibilityLabel={`${called}, ${age}살. ${where}에 있어요.`}
+          style={{ position: 'absolute', left: -46, top: 0, width: 482, height: STAGE_H }}
+        />
+      )}
       <View
         style={{
           position: 'absolute',
