@@ -421,7 +421,16 @@ class ScheduleController(
                         .param(today())
                         .update()
                 val a = Schedule.activity(activity) ?: return@forEach
-                if (saved == 1) {
+                // 알림 피로를 막는다: 가족마다 하루 일과 알림은 정해진 수까지 (홈 카드는 그대로 뜬다)
+                val sentToday =
+                    jdbc
+                        .sql(
+                            "select count(*) from schedule_notice n join schedule_block b on b.id = n.block_id join child c on c.id = b.child_id where c.family_id = ? and n.day = ?",
+                        ).param(familyId)
+                        .param(today())
+                        .query(Int::class.java)
+                        .single()
+                if (saved == 1 && sentToday <= Schedule.DAILY_PUSHES) {
                     val left = start - t
                     push.toFamily(
                         familyId,

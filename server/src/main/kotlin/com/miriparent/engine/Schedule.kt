@@ -55,6 +55,7 @@ object Schedule {
     const val EARLIEST = 6 * 60 // 6:00부터
     const val LATEST = 21 * 60 + 30 // 21:30까지 시작
     const val NOTICE_MINUTES = 10 // 10분 전 알림
+    const val DAILY_PUSHES = 3 // 가족마다 하루 일과 알림 상한 (PRD-v2 8 '알림 피로', 기본값)
     val LENGTHS = setOf(30, 60, 90, 120, 180)
 
     enum class Outcome { WENT, GRUDGING, REFUSED, LATE, STAYED, SKIPPED, SNEAKED }
