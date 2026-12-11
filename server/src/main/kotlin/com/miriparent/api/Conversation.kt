@@ -230,7 +230,20 @@ class Conversation(
             val importance = if (event.type == EventType.DAILY) 2 else 3
             memory.card(open.childId, "${open.date} 아이: \"${event.childLine}\" → 부모: \"$said\"", importance)
         }
-        return result.copy(stats = choiceStats(event))
+        // 가장 차가운 선택지(W −2)를 처음 고르면 아동학대 예방 안내 (PRD-v2 2-3: 선택은 할 수 있지만 게임은 보상하지 않는다)
+        val harshNotice =
+            if (choice != null && choice.warmth <= -2 && result.notice == null) {
+                val harsh =
+                    jdbc
+                        .sql("select count(*) from interaction where child_id = ? and warmth <= -2 and choice_id is not null")
+                        .param(open.childId)
+                        .query(Int::class.java)
+                        .single()
+                if (harsh <= 1) Safety.ABUSE_NOTICE else null
+            } else {
+                result.notice
+            }
+        return result.copy(stats = choiceStats(event), notice = harshNotice)
     }
 
     /** 기획서 커뮤니티 '선택 통계': 같은 이벤트에서 선택지별 비율. 소수 응답으로 특정 집을 짐작하지 못하게 100건 미만은 숨긴다 */
