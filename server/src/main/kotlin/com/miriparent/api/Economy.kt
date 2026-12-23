@@ -220,7 +220,15 @@ class EconomyController(
         }
     }
 
+    /** 아이 말에 답하면 그 자리에서 '아이 말에 답하기' 미션 콩을 준다 (원장 유일 키로 하루 한 번) */
+    @Transactional
+    fun rewardAnswer(
+        familyId: Long,
+        userId: Long,
+    ) = reward(familyId, userId, "answer")
+
     @GetMapping("/missions")
+    @Transactional
     fun missions(
         @AuthenticationPrincipal jwt: Jwt,
     ): MissionsView {

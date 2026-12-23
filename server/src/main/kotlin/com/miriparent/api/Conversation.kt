@@ -55,6 +55,7 @@ class Conversation(
     private val jdbc: JdbcClient,
     private val clock: Clock,
     private val push: Push,
+    private val economy: EconomyController,
     private val personalities: com.miriparent.child.Personalities,
     @org.springframework.beans.factory.annotation.Value("\${miri.free-talk-turns:10}")
     private val dailyTurns: Int, // 기획서: 무료 사용자 하루 자유 대화 10턴 (시험 때는 설정으로 늘린다)
@@ -172,7 +173,8 @@ class Conversation(
             val child = repo.find(open.childId)!!
             push.toFamily(familyId, child.name, "${me}가 먼저 답했어요. 같이 답해 주세요", mapOf("childId" to open.childId), exceptUser = userId)
             val mood = repo.state(open.childId, today())?.first?.let { moodWords(it) } ?: emptyList()
-            return TalkResult(null, null, emptyList(), mood, left, null, sent = true, waitingFor = Roles.label(partnerRole))
+            economy.rewardAnswer(familyId, userId)
+            return TalkResult(null, null, emptyList(), mood, left, harshNotice(choice, open.childId, userId), sent = true, waitingFor = Roles.label(partnerRole))
         }
 
         val split = first != null && Couple.mismatch(first.response, mine)
@@ -231,19 +233,28 @@ class Conversation(
             memory.card(open.childId, "${open.date} 아이: \"${event.childLine}\" → 부모: \"$said\"", importance)
         }
         // 가장 차가운 선택지(W −2)를 처음 고르면 아동학대 예방 안내 (PRD-v2 2-3: 선택은 할 수 있지만 게임은 보상하지 않는다)
-        val harshNotice =
-            if (choice != null && choice.warmth <= -2 && result.notice == null) {
-                val harsh =
-                    jdbc
-                        .sql("select count(*) from interaction where child_id = ? and warmth <= -2 and choice_id is not null")
-                        .param(open.childId)
-                        .query(Int::class.java)
-                        .single()
-                if (harsh <= 1) Safety.ABUSE_NOTICE else null
-            } else {
-                result.notice
-            }
-        return result.copy(stats = choiceStats(event), notice = harshNotice)
+        if (result.sent) economy.rewardAnswer(familyId, userId) // 아이 말에 답하기 미션 (그날 바로 콩)
+        return result.copy(stats = choiceStats(event), notice = result.notice ?: harshNotice(choice, open.childId, userId))
+    }
+
+    /**
+     * 가장 차가운 선택지(W −2)를 처음 고르면 아동학대 예방 안내 (PRD-v2 2-3). 커플이면 사람마다 처음 한 번:
+     * 방금 쓴 내 답까지 세어 하나뿐이면 처음이다
+     */
+    private fun harshNotice(
+        choice: com.miriparent.engine.ChoiceDef?,
+        childId: Long,
+        userId: Long,
+    ): String? {
+        if (choice == null || choice.warmth > -2) return null
+        val mine =
+            jdbc
+                .sql("select count(*) from interaction where child_id = ? and user_id = ? and warmth <= -2 and choice_id is not null")
+                .param(childId)
+                .param(userId)
+                .query(Int::class.java)
+                .single()
+        return if (mine <= 1) Safety.ABUSE_NOTICE else null
     }
 
     /** 기획서 커뮤니티 '선택 통계': 같은 이벤트에서 선택지별 비율. 소수 응답으로 특정 집을 짐작하지 못하게 100건 미만은 숨긴다 */

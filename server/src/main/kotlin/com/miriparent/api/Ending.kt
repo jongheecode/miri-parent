@@ -133,14 +133,18 @@ class EndingController(
      */
     private fun letter30(child: com.miriparent.child.ChildRow): List<String>? {
         if (child.status != "ended" || ageOf(child) < AgeClock.MAX_AGE) return null
-        val hasGrandchild =
+        // 결혼했거나(아직 손주 전이어도) 손주가 있으면 독립한 어른 편지가 아니다
+        val married =
             jdbc
-                .sql("select exists(select 1 from lineage where parent_a = ? or parent_b = ?)")
+                .sql(
+                    "select exists(select 1 from romance where (child_a = ? or child_b = ?) and stage in ('MARRIED', 'BORN')) or exists(select 1 from lineage where parent_a = ? or parent_b = ?)",
+                ).param(child.id)
+                .param(child.id)
                 .param(child.id)
                 .param(child.id)
                 .query(Boolean::class.java)
                 .single()
-        if (hasGrandchild) return null
+        if (married) return null
         val type = repo.latestState(child.id)?.second?.let { Adulthood.profile(it).first() }
         // 19살이 된 날 뒤의 기억 카드
         val adultFrom = child.bornOn.plusDays(AgeClock.firstDayOfAge(19).toLong())

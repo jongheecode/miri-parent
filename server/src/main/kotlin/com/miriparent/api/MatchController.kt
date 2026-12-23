@@ -210,17 +210,17 @@ class MatchController(
             .param(id)
             .update()
         val other = repo.find(from) ?: throw ResponseStatusException(HttpStatus.NOT_FOUND)
-        // 신청한 가족에게 답을 알린다 (상대 아이 이름 대신 나이만)
+        if (yes) {
+            if (!romance.start(me, other)) throw ResponseStatusException(HttpStatus.CONFLICT, "둘 중 누군가 이미 만나는 사람이 있다")
+            jdbc.sql("delete from match_listing where child_id in (?, ?)").param(me.id).param(other.id).update()
+        }
+        // 연애가 실제로 시작된 뒤에 알린다 (실패하면 위에서 409로 되돌린다). 상대 이름 대신 나이만
         push.toFamily(
             other.familyId,
             "소개팅 주선",
             if (yes) "${ageOf(me)}살 아이네가 소개팅을 수락했어요." else "이번 소개팅은 성사되지 않았어요.",
             mapOf("type" to "match"),
         )
-        if (yes) {
-            if (!romance.start(me, other)) throw ResponseStatusException(HttpStatus.CONFLICT, "둘 중 누군가 이미 만나는 사람이 있다")
-            jdbc.sql("delete from match_listing where child_id in (?, ?)").param(me.id).param(other.id).update()
-        }
         return view(jwt)
     }
 
