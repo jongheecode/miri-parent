@@ -38,7 +38,7 @@ export default function Onboarding() {
       <View style={{ position: 'absolute', left: 0, right: 0, top: 120, alignItems: 'center' }}>
         <OutlineTitle size={44}>에이아기</OutlineTitle>
         <Text style={{ marginTop: 10, fontFamily: fonts.title, fontSize: 17, color: colors.ink }}>
-          우리 둘을 닮은 아이, 0살부터 18살까지
+          우리 둘을 닮은 아이, 0살부터 손주까지
         </Text>
       </View>
       <Panel
